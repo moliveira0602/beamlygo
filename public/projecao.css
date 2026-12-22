@@ -1,0 +1,82 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+}
+
+#fundo {
+  position: fixed;
+  inset: 0;
+  background-color: #000;
+  background-size: cover;
+  background-position: center;
+  transition: opacity 350ms ease;
+  z-index: 0;
+}
+
+/* Camada escura por cima da foto de fundo, só pra manter o texto legível
+   independente de quão clara a imagem escolhida seja. */
+#fundo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+#fundo.transicionando {
+  opacity: 0;
+}
+
+#tela {
+  position: relative;
+  z-index: 1;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6vh 8vw;
+}
+
+#conteudo {
+  /* Transição suave (fade) entre slides: o JS troca o texto e alterna esta
+     classe; a opacidade anima em CSS em vez de o texto trocar bruscamente. */
+  opacity: 1;
+  transition: opacity 350ms ease;
+}
+
+#conteudo.transicionando {
+  opacity: 0;
+}
+
+#referencia {
+  display: block;
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-weight: 600;
+  color: #ffcc00;
+  text-align: center;
+  font-size: clamp(1.2rem, 3vw, 2.2rem);
+  margin-bottom: 1.2rem;
+}
+
+#referencia:empty {
+  display: none;
+}
+
+#texto {
+  font-family: "Segoe UI", Arial, sans-serif;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: center;
+  white-space: pre-wrap;
+  line-height: 1.4;
+  /* tamanho de fonte fluido: cresce/encolhe com a janela, mantendo legibilidade */
+  font-size: clamp(2rem, 6vw, 5.5rem);
+}

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Beamly — Apresentador</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="apresentador.css" />
+</head>
+<body>
+  <!-- Tela de seleção de sessão: aparece quando ainda não há sessão ao vivo -->
+  <section id="tela-selecao" class="tela-selecao">
+    <h1>Beamly</h1>
+    <p class="subtitulo">Escolha a sessão para apresentar</p>
+    <ul id="lista-sessoes-selecao" class="lista-sessoes-selecao"></ul>
+    <a href="/preparacao" class="link-preparacao">Nenhuma sessão pronta? Monte uma no Painel de Preparação →</a>
+  </section>
+
+  <!-- Painel principal do apresentador: aparece quando há sessão ao vivo -->
+  <section id="painel" class="painel oculto">
+    <header>
+      <div class="header-info">
+        <strong id="nome-sessao">—</strong>
+        <span id="progresso">Slide 0 de 0</span>
+      </div>
+      <div class="header-acoes">
+        <span id="status" class="status">conectando…</span>
+        <button id="btn-trocar-sessao" class="btn-chip">Trocar sessão</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="previews">
+        <div id="preview-atual" class="preview preview-atual">
+          <span class="rotulo">No ar agora</span>
+          <div class="conteudo-slide">
+            <span id="atual-referencia" class="referencia oculto"></span>
+            <p id="atual-texto">—</p>
+          </div>
+        </div>
+
+        <div class="preview preview-proximo">
+          <span class="rotulo">Próximo</span>
+          <div class="conteudo-slide">
+            <span id="proximo-referencia" class="referencia oculto"></span>
+            <p id="proximo-texto">—</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="nota-privada">
+        <label for="nota-texto">Anotação privada deste slide (só aparece aqui, nunca na projeção)</label>
+        <textarea id="nota-texto" rows="2" placeholder="Ex: lembrar de mencionar o versículo 15 aqui..."></textarea>
+      </div>
+
+      <div class="tira-miniaturas-wrap">
+        <ol id="tira-miniaturas" class="tira-miniaturas"></ol>
+      </div>
+    </main>
+
+    <footer>
+      <button id="btn-branco" class="btn-branco" title="Slide em branco / pausar projeção">⬛ Branco</button>
+      <button id="btn-prev" class="btn-nav" aria-label="Slide anterior">◀</button>
+      <button id="btn-next" class="btn-nav" aria-label="Próximo slide">▶</button>
+    </footer>
+  </section>
+
+  <script src="ws-client.js"></script>
+  <script src="apresentador.js"></script>
+</body>
+</html>

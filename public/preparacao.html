@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Beamly — Preparação</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="preparacao.css" />
+</head>
+<body>
+  <header>
+    <h1>Beamly <span class="papel">· Preparação</span></h1>
+    <nav class="troca-papel">
+      <a href="/apresentador">Painel do Apresentador →</a>
+    </nav>
+  </header>
+
+  <main>
+    <!-- Lista de sessões salvas -->
+    <section id="tela-lista" class="tela">
+      <div class="cabecalho-secao">
+        <h2>Sessões salvas</h2>
+        <button id="btn-nova-sessao" class="btn btn-primario">+ Nova sessão</button>
+      </div>
+      <ul id="lista-sessoes" class="lista-sessoes"></ul>
+    </section>
+
+    <!-- Editor de uma sessão -->
+    <section id="tela-editor" class="tela oculto">
+      <div class="cabecalho-secao">
+        <button id="btn-voltar-lista" class="btn btn-link">← Sessões</button>
+        <input id="input-nome-sessao" class="input-nome" placeholder="Nome da sessão (ex: Culto de Domingo - 21/09)" />
+        <button id="btn-salvar-sessao" class="btn btn-primario">Salvar</button>
+      </div>
+
+      <div class="editor-layout">
+        <div class="coluna-slides">
+          <h3>Slides da sessão (<span id="contador-slides">0</span>)</h3>
+          <ol id="lista-slides" class="lista-slides"></ol>
+          <p id="slides-vazio" class="dica-vazia">Nenhum slide ainda. Adicione músicas, versículos, tópicos ou avisos ao lado.</p>
+        </div>
+
+        <div class="coluna-adicionar">
+          <h3>Adicionar slide</h3>
+          <div class="abas-tipo">
+            <button class="aba-tipo ativa" data-tipo="song">Música</button>
+            <button class="aba-tipo" data-tipo="verse">Versículo</button>
+            <button class="aba-tipo" data-tipo="topic">Tópico</button>
+            <button class="aba-tipo" data-tipo="notice">Aviso</button>
+          </div>
+
+          <div id="form-song" class="form-tipo">
+            <label>Nome da música</label>
+            <input id="song-titulo" placeholder="Ex: Grande é o Senhor" />
+            <label>Letra (separe estrofes por linha em branco)</label>
+            <textarea id="song-letra" rows="6" placeholder="Cole a letra aqui..."></textarea>
+            <label class="checkbox"><input type="checkbox" id="song-salvar-biblioteca" /> Salvar na biblioteca para reusar depois</label>
+            <button id="btn-add-song" class="btn btn-secundario">Adicionar música à sessão</button>
+          </div>
+
+          <div id="form-verse" class="form-tipo oculto">
+            <label>Referência</label>
+            <input id="verse-ref" placeholder="Ex: João 3:16" />
+            <label>Texto do versículo</label>
+            <textarea id="verse-texto" rows="4" placeholder="Cole o texto aqui..."></textarea>
+            <label class="checkbox"><input type="checkbox" id="verse-salvar-biblioteca" /> Salvar na biblioteca para reusar depois</label>
+            <button id="btn-add-verse" class="btn btn-secundario">Adicionar versículo à sessão</button>
+          </div>
+
+          <div id="form-topic" class="form-tipo oculto">
+            <label>Título (opcional)</label>
+            <input id="topic-titulo" placeholder="Ex: Tópico da pregação" />
+            <label>Texto</label>
+            <textarea id="topic-texto" rows="4" placeholder="Texto livre..."></textarea>
+            <button id="btn-add-topic" class="btn btn-secundario">Adicionar tópico à sessão</button>
+          </div>
+
+          <div id="form-notice" class="form-tipo oculto">
+            <label>Aviso</label>
+            <textarea id="notice-texto" rows="4" placeholder="Texto do aviso..."></textarea>
+            <button id="btn-add-notice" class="btn btn-secundario">Adicionar aviso à sessão</button>
+          </div>
+
+          <div class="fundo-picker">
+            <h3>Fundo <span class="dica">(opcional — banco de imagens gratuito)</span></h3>
+            <div class="fundo-busca-linha">
+              <input id="fundo-busca" placeholder="Ex: montanha, luz, céu, adoração..." />
+              <button id="btn-buscar-fundo" class="btn btn-secundario-inline">Buscar</button>
+            </div>
+            <p id="fundo-erro" class="fundo-erro oculto"></p>
+            <div id="fundo-resultados" class="fundo-resultados"></div>
+            <div id="fundo-selecionado-box" class="fundo-selecionado-box oculto">
+              <img id="fundo-selecionado-img" alt="Fundo selecionado" />
+              <span>Fundo selecionado para o próximo slide</span>
+              <button id="btn-remover-fundo" class="btn-remover">✕</button>
+            </div>
+          </div>
+
+          <div class="biblioteca">
+            <h3>Biblioteca <span class="dica">(clique para inserir)</span></h3>
+            <ul id="lista-biblioteca" class="lista-biblioteca"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="preparacao.js"></script>
+</body>
+</html>

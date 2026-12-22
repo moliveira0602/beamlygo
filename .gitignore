@@ -1,0 +1,14 @@
+node_modules/
+*.log
+.env
+.env.*
+!.env.example
+data/*.json
+dist/
+out/
+release/
+coverage/
+.DS_Store
+.kilo/
+.vscode/
+*.tar.gz
