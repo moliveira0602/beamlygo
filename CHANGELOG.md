@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.11 — 2026-12-23
+- **Testes:** o e2e do Esc na janela de projeção espera que a página esteja montada e repete a tecla até a janela fechar; no runner macOS do GitHub, lento e sem foco, a primeira tecla perdia-se. Sem alterações ao código do app.
+
 ## 0.3.10 — 2026-12-23
 - **CI:** o push no `main` corre só `checks` e `audit`; os e2e, os instaladores e a Release só correm em tags `v*`, para não compilar duas vezes cada versão. Sem alterações ao código do app.
 

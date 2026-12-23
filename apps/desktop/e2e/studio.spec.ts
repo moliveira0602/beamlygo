@@ -569,8 +569,13 @@ test('Projeção: abrir e fechar com um clique, pelo botão do ecrã de projeç�
     // Esc na janela de projeção fecha-a
     await btn.click();
     const d2 = await displayWindow(app);
-    await d2.keyboard.press('Escape').catch(() => {}); // a janela fecha-se enquanto a tecla ainda está a ser enviada
-    await expect.poll(displays, { timeout: 10_000 }).toBe(0);
+    // espera que a página esteja montada (o ouvinte de Esc só existe depois) e repete a tecla até a janela fechar:
+    // num runner lento a primeira pode chegar antes de a página estar pronta
+    await d2.waitForSelector('a[href="/display/close"]', { state: 'attached', timeout: 15_000 });
+    await expect.poll(async () => {
+      if (displays() > 0) await d2.keyboard.press('Escape').catch(() => {}); // a janela fecha-se enquanto a tecla ainda está a ser enviada
+      return displays();
+    }, { timeout: 20_000, intervals: [250, 500, 1000] }).toBe(0);
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
