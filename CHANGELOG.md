@@ -1,7 +1,8 @@
 # Changelog
 
-## Não lançado — Fase 2 (Remote por QR, Ready Check, Safe Mode, Quick Find, Flow, Stage)
+## 0.3.0 — Fase 2 (Remote por QR, Ready Check, Safe Mode, Quick Find, Flow, Stage) — 2026-12-23
 ### Novo
+- **Splash** com tempo mínimo de 2,5 s (`BEAMLY_SPLASH_MS`) e acabamento tipográfico da Inter (dígitos tabulares, l com cauda).
 - **Motor bíblico offline**: referências ("jo 3:16-17", "1 co 13", em pt/en/es), pesquisa por palavras (FTS5, sem acentos), comparação de duas traduções, ajuste por blocos de texto longo, slides de versículos no culto (Preview, nunca no ar), resultado "Bíblia" no Quick Find. **Sem texto incluído**: importação de JSON `beamly-bible-1` ou Zefania XML com declaração de direitos obrigatória e licença registada. Migração da BD v4→v5.
 - **Fontes Manrope e Inter embutidas** (OFL), a funcionar offline em Studio, Remote e Stage.
 - **Beamly Stage**: app `apps/stage` (`/stage/`), papel `stage` só de leitura, 4 layouts (pastor, líder de louvor, músicos, apresentador); janela local no Studio e tablet por QR (layout no QR); letra atual/próxima, momento, tempo restante/decorrido, relógio com correção de desfasamento, nota para o palco (campo novo no Editor, migração BD v4 `slide.stage_note`), próximo momento e mensagens silenciosas (`PUT /api/stage/message`, só em memória, fora do estado ao vivo). Pairing por papel (`POST /api/remote/pair` aceita `role: stage` e `layout`).
