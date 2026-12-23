@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.10 — 2026-12-23
+- **CI:** o push no `main` corre só `checks` e `audit`; os e2e, os instaladores e a Release só correm em tags `v*`, para não compilar duas vezes cada versão. Sem alterações ao código do app.
+
 ## 0.3.9 — 2026-12-23
 - **CI:** os testes e2e fixam o idioma em pt-PT (o runner do GitHub está em inglês e dois testes falhavam por isso). Sem alterações ao código do app.
 
