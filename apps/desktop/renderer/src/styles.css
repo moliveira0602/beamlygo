@@ -78,3 +78,32 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; }
 /* Ícones da interface e ponto "ao vivo" */
 .ic { display: inline-block; flex-shrink: 0; vertical-align: -0.2em; }
 .live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--color-live); box-shadow: 0 0 0 3px rgba(255, 90, 95, .22); flex-shrink: 0; }
+
+/* ── Produção: o que está no ar manda; o painel de edição fica à parte ───────────────────────── */
+.svc-col { width: clamp(176px, 16vw, 230px); }
+.prod-list { width: clamp(240px, 21vw, 300px); }
+.prod-main { container: prod / inline-size; }
+.prod-monitors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.prod-monitors .mon-live { order: -1; }
+@container prod (min-width: 600px) {
+  .prod-monitors { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  .prod-monitors .mon-live { order: 0; }
+}
+.prod-panel { width: 340px; background: var(--color-bg); }
+@media (max-width: 1199px) {
+  /* Janelas estreitas: o painel sobrepõe-se em vez de espremer os monitores. */
+  .prod-panel { position: absolute; top: 0; right: 0; bottom: 0; z-index: 20; max-width: 100%; box-shadow: -14px 0 32px rgba(0, 0, 0, .5); }
+}
+@media (max-width: 1099px) {
+  /* Barra lateral compacta: só ícones (os nomes ficam no title). */
+  .side { width: 64px; }
+  .side-logo { padding: 4px 0 14px 17px; }
+  .side-logo img { width: 30px; object-fit: cover; object-position: left center; }
+  .side-search { margin: 0 10px 12px; justify-content: center; padding: 9px 0; }
+  .side-search span, .side-search .kbd, .nav-item span, .side-btn span, .side-btn .kbd, .side-status span { display: none; }
+  .side-group, .side-actions { padding-left: 10px; padding-right: 10px; }
+  .nav-item { justify-content: center; padding: 10px 0; }
+  .nav-item[data-active='true']::before { left: -10px; }
+  .side-btn { justify-content: center; padding: 9px 0; }
+  .side-status { justify-content: center; padding: 4px 0; }
+}

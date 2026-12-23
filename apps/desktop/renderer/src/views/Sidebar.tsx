@@ -29,7 +29,7 @@ function NavButton({ item }: { item: Item }) {
   const active = view === item.id;
   const Icon = item.icon;
   return (
-    <button type="button" className="nav-item" data-active={active} aria-current={active ? 'page' : undefined} onClick={() => setView(item.id)} data-testid={`nav-${item.id}`}>
+    <button type="button" className="nav-item" data-active={active} aria-current={active ? 'page' : undefined} onClick={() => setView(item.id)} data-testid={`nav-${item.id}`} title={t(item.key)}>
       <Icon {...ICON} />
       <span>{t(item.key)}</span>
     </button>
@@ -63,7 +63,7 @@ export function Sidebar() {
       </div>
 
       <div className="side-actions">
-        <button type="button" className="btn side-btn" data-testid="quick-bible-open" onClick={() => setQuickBible(true)}>
+        <button type="button" className="btn side-btn" data-testid="quick-bible-open" title={t('qb.nav')} onClick={() => setQuickBible(true)}>
           <BookOpenText size={16} strokeWidth={1.75} aria-hidden />
           <span>{t('qb.nav')}</span>
           <kbd className="kbd">{mod}B</kbd>
@@ -73,7 +73,7 @@ export function Sidebar() {
       </div>
       <div className="side-status" role="status" data-online={online}>
         {online ? <Wifi size={14} strokeWidth={1.75} aria-hidden /> : <WifiOff size={14} strokeWidth={1.75} aria-hidden />}
-        {online ? t('conn.connected') : t('conn.reconnecting')}
+        <span>{online ? t('conn.connected') : t('conn.reconnecting')}</span>
       </div>
     </nav>
   );

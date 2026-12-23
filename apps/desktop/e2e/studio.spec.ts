@@ -24,6 +24,11 @@ async function launch(dir = dataDir): Promise<{ app: ElectronApplication; studio
   return { app, studio: titles.find(([, t]) => t === 'Beamly Studio')![0] };
 }
 
+/** O painel (editar, adicionar, fluxo) fica fechado por defeito; abre-o se ainda não estiver à vista. */
+const openPanel = async (studio: Page) => {
+  if (!(await studio.getByTestId('prod-panel').isVisible())) await studio.getByTestId('panel-toggle').click();
+  await expect(studio.getByTestId('prod-panel')).toBeVisible();
+};
 const displayWindow = async (app: ElectronApplication) => {
   await expect.poll(() => app.windows().filter((w) => w.url().includes('/display/')).length, { timeout: 15_000 }).toBeGreaterThan(0);
   return app.windows().find((w) => w.url().includes('/display/'))!;
@@ -102,13 +107,14 @@ test('fluxo completo: criar culto, projetar, segurança do renderer e recuperaç
   await expect(qf).toHaveCount(0);
 
   // ── Beamly Flow: fluxo padrão, agrupar slides em momentos, notas privadas ──
+  await openPanel(studio);
   await studio.getByRole('button', { name: /^Fluxo$|^Flow$|^Flujo$/ }).click();
   await studio.getByTestId('flow-default').click();
   await expect(studio.getByTestId('moment')).toHaveCount(7);
   await studio.getByTestId('moment').nth(2).getByRole('button', { expanded: false }).click(); // Louvor
   await studio.getByTestId('moment-notes').fill('NOTA-PRIVADA-FLOW');
   await studio.getByTestId('moment').nth(2).getByRole('textbox').first().click(); // tira o foco da nota ⇒ grava
-  await studio.getByRole('button', { name: /^Editar$|^Edit$/ }).click();
+  await studio.getByTestId('prod-panel').getByRole('button', { name: /^Editar$|^Edit$/ }).click();
   const rows = studio.locator('ol li[draggable]');
   for (const [text, momentIndex] of [['Estrofe um', 3], ['Estrofe dois', 3], ['pastor', 6]] as const) { // 3 = Louvor, 6 = Pregação (0 = sem momento)
     const row = rows.filter({ hasText: text });
@@ -310,7 +316,8 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
   const display = await displayWindow(app);
 
   // Nota para o palco, escrita no Editor (separada da nota privada)
-  await studio.getByRole('button', { name: /^Editar$|^Edit$/ }).click();
+  await openPanel(studio);
+  await studio.getByTestId('prod-panel').getByRole('button', { name: /^Editar$|^Edit$/ }).click();
   await studio.locator('ol li[draggable]').first().click();
   await studio.getByTestId('stage-note-input').fill('Tom G · 72 bpm');
   await studio.waitForTimeout(1200); // autosave (700 ms)

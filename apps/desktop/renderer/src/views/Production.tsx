@@ -5,7 +5,7 @@ import type { Slide, SlideContentInput } from '@beamly/protocol';
 import { SlideStage } from '@beamly/ui';
 import { api, mediaUrl, type MediaRow } from '../api';
 import { useSafe, useStore, useT } from '../store';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Lock, Pencil, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Lock, PanelRight, Pencil, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
 import { Empty, Ic, Modal } from '../ui';
 import { LibraryList } from './LibraryView';
 import { FlowPanel, fmtDuration, StateChip, useMomentViews } from './Flow';
@@ -61,7 +61,7 @@ export function BackgroundPicker({ value, onChange }: { value: string | null; on
   );
 }
 
-function SlideList({ onRemove }: { onRemove(s: Slide): void }) {
+function SlideList({ onRemove, onEdit }: { onRemove(s: Slide): void; onEdit(s: Slide): void }) {
   const { slides, live, serviceId, send, openService, moments } = useStore();
   const t = useT();
   const viewOf = useMomentViews();
@@ -118,7 +118,10 @@ function SlideList({ onRemove }: { onRemove(s: Slide): void }) {
               </div>
               <div className="line-clamp-2 whitespace-pre-line text-[13px]">{s.content.text}</div>
             </div>
-            <button className="btn btn-ghost self-start px-1.5 opacity-0 group-hover:opacity-100" title={t('slide.remove')} onClick={(e) => { e.stopPropagation(); onRemove(s); }} aria-label={t('slide.remove')}><Ic icon={X} size={14} /></button>
+            <div className="flex flex-col gap-0.5 self-start">
+              <button className="btn btn-ghost px-1.5 opacity-0 focus-visible:opacity-100 group-hover:opacity-100" style={isPrev ? { opacity: 1 } : undefined} title={t('slide.edit')} data-testid="slide-edit" onClick={(e) => { e.stopPropagation(); onEdit(s); }} aria-label={t('slide.edit')}><Ic icon={Pencil} size={14} /></button>
+              <button className="btn btn-ghost px-1.5 opacity-0 focus-visible:opacity-100 group-hover:opacity-100" title={t('slide.remove')} onClick={(e) => { e.stopPropagation(); onRemove(s); }} aria-label={t('slide.remove')}><Ic icon={X} size={14} /></button>
+            </div>
           </li>
           </Fragment>
         );
@@ -259,9 +262,9 @@ function AddPanel() {
   );
 }
 
-function Monitor({ label, color, children }: { label: string; color: string; children: React.ReactNode }) {
+function Monitor({ label, color, className, children }: { label: string; color: string; className?: string; children: React.ReactNode }) {
   return (
-    <div className="min-w-0 flex-1">
+    <div className={`min-w-0 ${className ?? ''}`}>
       <div className="mb-1 flex items-center gap-2 text-xs font-bold tracking-wider" style={{ color }}><span className="inline-block h-2 w-2 rounded-full" style={{ background: color }} />{label}</div>
       {children}
     </div>
@@ -275,6 +278,14 @@ export function Production() {
   const [overflow, setOverflow] = useState(false);
   const [toRemove, setToRemove] = useState<Slide | null>(null);
   const [panel, setPanel] = useState<'edit' | 'add' | 'library' | 'flow'>('edit');
+  // O painel (editar, adicionar, biblioteca, fluxo) fica fechado por defeito para o ecrã mostrar o que está no ar.
+  // Um culto vazio abre-o sempre em "Adicionar"; a escolha do operador fica guardada.
+  const [panelPref, setPanelPref] = useState(() => localStorage.getItem('beamly.panel') === '1');
+  const setPanelOpen = (v: boolean) => { setPanelPref(v); localStorage.setItem('beamly.panel', v ? '1' : '0'); };
+  const empty = slides.length === 0;
+  const panelOpen = panelPref || empty;
+  useEffect(() => { if (empty) setPanel('add'); }, [empty, serviceId]);
+  const editSlide = (s: Slide) => { send({ type: 'preview.select', slideId: s.id }); setPanel('edit'); setPanelOpen(true); };
   const svc = useStore((s) => s.services.find((x) => x.id === serviceId));
   const preview = useMemo(() => (previewSlide ? { id: previewSlide.id, rev: previewSlide.rev, content: previewSlide.content } : null), [previewSlide]);
   const outdated = !!(live?.preview && live.live && live.preview.slideId === live.live.slideId && live.preview.rev > live.live.rev);
@@ -289,22 +300,24 @@ export function Production() {
         <button className="btn" style={{ borderColor: live?.blank ? 'var(--color-warn)' : undefined }} onClick={() => send({ type: 'live.blank' })} data-testid="live-blank"><Ic icon={live?.blank ? Eye : EyeOff} /> {live?.blank ? t('live.unblank') : t('live.blank')} <span className="kbd">B</span></button>
         <button className="btn" onClick={() => send({ type: 'live.stop' })} disabled={!live?.live}>{t('live.stop')}</button>
         <ReadyCheck />
-        <label className="ml-auto flex items-center gap-2 text-[13px]" title={t('live.directHint')}>
+        <button className="btn ml-auto" data-testid="panel-toggle" aria-pressed={panelOpen} aria-controls="prod-panel" title={t(panelOpen ? 'panel.hide' : 'panel.show')}
+          onClick={() => setPanelOpen(!panelOpen)} style={{ borderColor: panelOpen ? 'var(--color-brand)' : undefined }}><Ic icon={PanelRight} /> {t('panel.label')}</button>
+        <label className="flex flex items-center gap-2 text-[13px]" title={t('live.directHint')}>
           <input type="checkbox" style={{ width: 'auto' }} checked={!!live?.direct} onChange={(e) => send({ type: 'live.direct', on: e.target.checked })} />{t('live.direct')}
         </label>
       </div>
 
-      <div className="flex min-h-0 flex-1">
-        <div className="flex w-[300px] shrink-0 flex-col border-r border-line">
-          <SlideList onRemove={setToRemove} />
+      <div className="relative flex min-h-0 flex-1">
+        <div className="prod-list flex shrink-0 flex-col border-r border-line">
+          <SlideList onRemove={setToRemove} onEdit={editSlide} />
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-3 overflow-auto p-4">
-          <div className="flex gap-4">
+        <div className="prod-main flex min-w-0 flex-1 flex-col gap-3 overflow-auto p-4">
+          <div className="prod-monitors">
             <Monitor label={t('live.preview').toUpperCase()} color="var(--color-preview)">
               <SlideStage slide={preview} marginPct={margin} mediaUrl={mediaUrl} onOverflow={setOverflow} style={{ width: '100%', border: '2px solid var(--color-preview)', borderRadius: 6 }} />
             </Monitor>
-            <Monitor label={`${t('live.live').toUpperCase()}${live?.blank ? ' · ' + t('live.blanked') : ''}`} color="var(--color-live)">
+            <Monitor className="mon-live" label={`${t('live.live').toUpperCase()}${live?.blank ? ' · ' + t('live.blanked') : ''}`} color="var(--color-live)">
               <SlideStage slide={liveSlide} blank={live?.blank} marginPct={margin} mediaUrl={mediaUrl} style={{ width: '100%', border: '2px solid var(--color-live)', borderRadius: 6 }} />
             </Monitor>
           </div>
@@ -315,19 +328,20 @@ export function Production() {
           <div className="mt-auto text-[11px] text-muted">{slides.length} slides</div>
         </div>
 
-        <div className="flex w-[340px] shrink-0 flex-col border-l border-line">
+        {panelOpen && <div id="prod-panel" data-testid="prod-panel" className="prod-panel flex shrink-0 flex-col border-l border-line">
           <div className="flex border-b border-line">
             {(['edit', 'add', 'library', 'flow'] as const).map((p) => (
               <button key={p} className="flex-1 border-0 bg-transparent px-2 py-2.5" style={{ borderBottom: panel === p ? '2px solid var(--color-brand)' : '2px solid transparent', color: panel === p ? 'var(--color-ink)' : 'var(--color-muted)' }} onClick={() => setPanel(p)}>
                 {p === 'edit' ? t('slide.edit') : p === 'add' ? t('slide.add') : p === 'library' ? t('nav.library') : t('flow.tab')}
               </button>
             ))}
+            <button className="border-0 bg-transparent px-2.5 text-muted hover:text-ink" aria-label={t('panel.hide')} title={t('panel.hide')} onClick={() => setPanelOpen(false)}><Ic icon={X} size={15} /></button>
           </div>
           {panel === 'edit' && <Editor />}
           {panel === 'add' && <AddPanel />}
           {panel === 'library' && <LibraryList insertInto={serviceId} />}
           {panel === 'flow' && <FlowPanel />}
-        </div>
+        </div>}
       </div>
 
       <Modal open={!!live?.recovery} onOpenChange={() => {}} title={t('recovery.title')}>
