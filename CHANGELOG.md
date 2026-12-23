@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.9 — 2026-12-23
+- **CI:** os testes e2e fixam o idioma em pt-PT (o runner do GitHub está em inglês e dois testes falhavam por isso). Sem alterações ao código do app.
+
 ## 0.3.8 — 2026-12-23
 - **Base de dados:** se a abertura falha (base de uma versão futura ou migração que falha), a ligação ao ficheiro é fechada em vez de ficar aberta. No Windows um ficheiro aberto não se apaga nem restaura.
 - **CI:** prazo largo nos testes das Bíblias incluídas, que num runner Windows demoram vários segundos.
