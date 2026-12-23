@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5 — 2026-12-23
+
+- Atalhos de teclado personalizáveis (Configurações): várias teclas por ação, conflitos recusados, letras configuráveis para a Pesquisa rápida, a Bíblia rápida e o atalho global de projeção, e repor. As dicas dos botões seguem os atalhos escolhidos.
+
 ## 0.3.4 — 2026-12-23
 
 - Cronómetros livres: contagem decrescente e cronómetro (até 8), com iniciar, pausar e repor no Studio e no Remote, pastilhas na barra de controlo, tempos no Palco e contagem em ecrã inteiro no Display. Sobrevivem a reinícios.
