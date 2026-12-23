@@ -1,11 +1,12 @@
 import { mkdtempSync, writeFileSync, cpSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { BeamlyDb } from '@beamly/database';
 import { installBundledBibles } from '../src/bundled-bibles';
 
-const REAL = new URL('../../../apps/desktop/bundled/bibles/', import.meta.url).pathname;
+const REAL = fileURLToPath(new URL('../../../apps/desktop/bundled/bibles/', import.meta.url));
 const mk = () => BeamlyDb.open(join(mkdtempSync(join(tmpdir(), 'bb-')), 'x.db'), { backupDir: join(tmpdir(), 'bb-bk') });
 
 describe('Bíblias incluídas (domínio público)', () => {

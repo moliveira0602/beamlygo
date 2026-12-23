@@ -2,11 +2,21 @@ import { mkdtempSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { BeamlyDb, importLegacyV0, LATEST_VERSION, MIGRATIONS } from '../src/index';
+import { BeamlyDb as RealDb, importLegacyV0, LATEST_VERSION, MIGRATIONS } from '../src/index';
 
+// Guarda todas as bases abertas pelo teste: no Windows não se apaga um ficheiro .db que ainda está aberto (EBUSY),
+// por isso fecham-se todas antes de remover as pastas temporárias.
+type BeamlyDb = RealDb;
+const opened: RealDb[] = [];
+const BeamlyDb = {
+  open: (...args: Parameters<typeof RealDb.open>): RealDb => { const db = RealDb.open(...args); opened.push(db); return db; },
+};
 const dirs: string[] = [];
 const tmp = () => { const d = mkdtempSync(join(tmpdir(), 'beamly-db-')); dirs.push(d); return d; };
-afterEach(() => { while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true }); });
+afterEach(() => {
+  while (opened.length) { try { opened.pop()!.close(); } catch { /* já estava fechada */ } }
+  while (dirs.length) rmSync(dirs.pop()!, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+});
 
 const song = (text: string) => ({ kind: 'song' as const, title: 'Bloco', text, reference: null, groupLabel: 'Música', backgroundMediaId: null });
 
