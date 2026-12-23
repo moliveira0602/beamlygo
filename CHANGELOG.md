@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.7 — 2026-12-23
+- **CI no Windows:** os testes da base de dados fecham as ligações antes de apagar os ficheiros temporários (EBUSY) e o teste das Bíblias incluídas usa um caminho de ficheiro válido em Windows. Sem alterações ao código do app.
+
 ## 0.3.6 — 2026-12-23
 - **Windows:** instalador NSIS x64 (`pnpm dist:win`), gerado por cross-build; ainda por validar num Windows real e sem assinatura.
 - **CI:** workflow reescrito (tipos, lint e testes em Linux e Windows; e2e e instaladores em macOS e Windows; Release no GitHub nas tags `v*`).
