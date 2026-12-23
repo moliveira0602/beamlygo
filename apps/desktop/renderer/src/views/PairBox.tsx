@@ -2,6 +2,8 @@ import QRCode from 'qrcode';
 import { useCallback, useEffect, useState } from 'react';
 import { api, type RemoteInfo, type RemotePair } from '../api';
 import { useT } from '../store';
+import { TriangleAlert } from 'lucide-react';
+import { Ic } from '../ui';
 
 /**
  * Código + QR de emparelhamento (2 min, uso único) para um telemóvel de controlo ou um monitor de palco.
@@ -36,7 +38,7 @@ export function PairBox({ info, role, layout, testId }: { info: RemoteInfo; role
     return () => clearInterval(id);
   }, [pair]);
 
-  if (info.addresses.length === 0) return <div className="text-warn">⚠ {t('remote.noNetwork')}</div>;
+  if (info.addresses.length === 0) return <div className="text-warn"><Ic icon={TriangleAlert} /> {t('remote.noNetwork')}</div>;
   return (
     <div className="flex flex-wrap gap-6">
       <div className="text-center">

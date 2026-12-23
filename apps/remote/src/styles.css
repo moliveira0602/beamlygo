@@ -42,3 +42,7 @@ input { font: inherit; color: inherit; background: var(--panel); border: 1px sol
 .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #1d2128; border: 1px solid var(--line); padding: 10px 16px; border-radius: 999px; font-size: 14px; }
 
 h1, h2, h3 { font-family: 'Manrope', 'Inter', system-ui, sans-serif; font-weight: 600; }
+.ic { display: inline-block; flex-shrink: 0; vertical-align: -0.2em; }
+.live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px rgba(255, 90, 95, .25); }
+.big, .mid { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.extra-back { display: inline-flex; align-items: center; gap: 6px; }

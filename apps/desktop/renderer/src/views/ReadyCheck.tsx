@@ -3,9 +3,10 @@ import type { ReadyItem, ReadyReport } from '@beamly/protocol';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useStore, useT } from '../store';
-import { Modal } from '../ui';
+import { Ic, Modal } from '../ui';
+import { CircleCheck, CircleX, Info, TriangleAlert } from 'lucide-react';
 
-const ICON = { critical: '✗', attention: '⚠', info: 'ℹ', ok: '✓' } as const;
+const ICON = { critical: CircleX, attention: TriangleAlert, info: Info, ok: CircleCheck } as const;
 const COLOR = { critical: 'var(--color-live)', attention: 'var(--color-warn)', info: 'var(--color-muted)', ok: 'var(--color-preview)' } as const;
 const STATUS_COLOR = { ready: 'var(--color-preview)', attention: 'var(--color-warn)', critical: 'var(--color-live)' } as const;
 
@@ -72,7 +73,7 @@ export function ReadyCheck() {
             const fl = fixLabel(it.code);
             return (
               <li key={it.code} className="flex items-start gap-2 border-b border-line py-2 text-[13px]">
-                <span style={{ color: COLOR[it.severity] }} className="w-4 text-center font-bold">{ICON[it.severity]}</span>
+                <span style={{ color: COLOR[it.severity] }} className="w-4 text-center font-bold"><Ic icon={ICON[it.severity]} /></span>
                 <span className="flex-1">{t(label(it.code), it.params)}</span>
                 {fl && it.severity !== 'ok' && <button className="btn px-2 py-1 text-xs" onClick={() => void fix(it)}>{t(fl)}</button>}
               </li>

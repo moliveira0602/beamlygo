@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import type { ReactNode } from 'react';
+import type { LucideIcon } from 'lucide-react';
 
 export function Modal({ open, onOpenChange, title, children, wide = false }: { open: boolean; onOpenChange(o: boolean): void; title: string; children: ReactNode; wide?: boolean }) {
   return (
@@ -13,6 +14,11 @@ export function Modal({ open, onOpenChange, title, children, wide = false }: { o
       </Dialog.Portal>
     </Dialog.Root>
   );
+}
+
+/** Ícone da interface: traço fino consistente, alinhado com o texto. */
+export function Ic({ icon: I, size = 16 }: { icon: LucideIcon; size?: number }) {
+  return <I size={size} strokeWidth={1.75} aria-hidden className="ic" />;
 }
 
 export function Empty({ children }: { children: ReactNode }) {

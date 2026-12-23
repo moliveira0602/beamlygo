@@ -5,7 +5,8 @@ import type { Slide, SlideContentInput } from '@beamly/protocol';
 import { SlideStage } from '@beamly/ui';
 import { api, mediaUrl, type MediaRow } from '../api';
 import { useSafe, useStore, useT } from '../store';
-import { Empty, Modal } from '../ui';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Lock, Pencil, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
+import { Empty, Ic, Modal } from '../ui';
 import { LibraryList } from './LibraryView';
 import { FlowPanel, fmtDuration, StateChip, useMomentViews } from './Flow';
 import { ReadyCheck } from './ReadyCheck';
@@ -117,7 +118,7 @@ function SlideList({ onRemove }: { onRemove(s: Slide): void }) {
               </div>
               <div className="line-clamp-2 whitespace-pre-line text-[13px]">{s.content.text}</div>
             </div>
-            <button className="btn btn-ghost self-start px-1.5 opacity-0 group-hover:opacity-100" title={t('slide.remove')} onClick={(e) => { e.stopPropagation(); onRemove(s); }}>✕</button>
+            <button className="btn btn-ghost self-start px-1.5 opacity-0 group-hover:opacity-100" title={t('slide.remove')} onClick={(e) => { e.stopPropagation(); onRemove(s); }} aria-label={t('slide.remove')}><Ic icon={X} size={14} /></button>
           </li>
           </Fragment>
         );
@@ -186,10 +187,10 @@ function Editor() {
       <MomentSelect slide={slide} />
       <label className="lbl">{t('slide.note')}</label>
       <textarea rows={3} value={note} onChange={(e) => { setNote(e.target.value); queue({ note: e.target.value }); }} />
-      <div className="mt-1 text-xs text-muted">🔒 {t('slide.noteHint')}</div>
+      <div className="mt-1 text-xs text-muted"><Ic icon={Lock} size={13} /> {t('slide.noteHint')}</div>
       <label className="lbl">{t('stage.noteLabel')}</label>
       <textarea rows={2} data-testid="stage-note-input" value={stageNote} onChange={(e) => { setStageNote(e.target.value); queue({ stageNote: e.target.value }); }} />
-      <div className="mt-1 text-xs text-muted">🎛 {t('stage.noteHint')}</div>
+      <div className="mt-1 text-xs text-muted"><Ic icon={SlidersHorizontal} size={13} /> {t('stage.noteHint')}</div>
     </div>
   );
 }
@@ -282,10 +283,10 @@ export function Production() {
     <div className="flex h-full min-w-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-2">
         <strong className="mr-2 truncate text-[15px]">{svc?.name}</strong>
-        <button className="btn" onClick={() => send({ type: 'live.prev' })}>◀ {t('live.prev')} <span className="kbd">←</span></button>
-        <button className="btn" onClick={() => send({ type: 'live.next' })}>{t('live.next')} ▶ <span className="kbd">Space</span></button>
+        <button className="btn" onClick={() => send({ type: 'live.prev' })}><Ic icon={ChevronLeft} /> {t('live.prev')} <span className="kbd">←</span></button>
+        <button className="btn" onClick={() => send({ type: 'live.next' })} data-testid="live-next">{t('live.next')} <Ic icon={ChevronRight} /> <span className="kbd">Space</span></button>
         <button className="btn btn-live" onClick={() => send({ type: 'live.take' })} disabled={!live?.preview}>{t('live.take')} <span className="kbd" style={{ color: '#fff' }}>Enter</span></button>
-        <button className="btn" style={{ borderColor: live?.blank ? 'var(--color-warn)' : undefined }} onClick={() => send({ type: 'live.blank' })}>⬛ {live?.blank ? t('live.unblank') : t('live.blank')} <span className="kbd">B</span></button>
+        <button className="btn" style={{ borderColor: live?.blank ? 'var(--color-warn)' : undefined }} onClick={() => send({ type: 'live.blank' })} data-testid="live-blank"><Ic icon={live?.blank ? Eye : EyeOff} /> {live?.blank ? t('live.unblank') : t('live.blank')} <span className="kbd">B</span></button>
         <button className="btn" onClick={() => send({ type: 'live.stop' })} disabled={!live?.live}>{t('live.stop')}</button>
         <ReadyCheck />
         <label className="ml-auto flex items-center gap-2 text-[13px]" title={t('live.directHint')}>
@@ -308,8 +309,8 @@ export function Production() {
             </Monitor>
           </div>
           <StageMessageBar />
-          {overflow && <div className="rounded-md border border-warn px-3 py-2 text-[13px] text-warn">⚠ {t('slide.overflow')}</div>}
-          {outdated && <div className="rounded-md border border-warn px-3 py-2 text-[13px] text-warn">✎ {t('live.outdated')}</div>}
+          {overflow && <div className="rounded-md border border-warn px-3 py-2 text-[13px] text-warn"><Ic icon={TriangleAlert} /> {t('slide.overflow')}</div>}
+          {outdated && <div className="rounded-md border border-warn px-3 py-2 text-[13px] text-warn"><Ic icon={Pencil} /> {t('live.outdated')}</div>}
           {!live?.live && <div className="text-muted">{t('live.nothing')}</div>}
           <div className="mt-auto text-[11px] text-muted">{slides.length} slides</div>
         </div>

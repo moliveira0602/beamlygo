@@ -74,3 +74,7 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; }
 .side-status[data-online='true'] svg { color: var(--color-preview); }
 .side-status[data-online='false'] svg { color: var(--color-live); }
 @media (prefers-reduced-motion: reduce) { .nav-item { transition: none; } }
+
+/* Ícones da interface e ponto "ao vivo" */
+.ic { display: inline-block; flex-shrink: 0; vertical-align: -0.2em; }
+.live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--color-live); box-shadow: 0 0 0 3px rgba(255, 90, 95, .22); flex-shrink: 0; }

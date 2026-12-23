@@ -53,7 +53,7 @@ test('fluxo completo: criar culto, projetar, segurança do renderer e recuperaç
 
   // ── Criar culto e slides ──
   expect(await studio.locator('.btn-primary').first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(40, 118, 95)'); // #28765F
-  await studio.getByRole('button', { name: /^＋/ }).click();
+  await studio.getByTestId('svc-new').click();
   await studio.getByRole('dialog').locator('input').fill('Culto de teste');
   await studio.getByRole('dialog').getByRole('button').last().click();
   await studio.getByRole('button', { name: /^Adicionar$|^Add$|^Añadir$/ }).click();
@@ -187,7 +187,7 @@ test('Remote por QR: emparelhar, controlar o Display pela rede, isolamento, revo
   const nav = (re: RegExp) => studio.getByRole('button', { name: re }).first();
 
   // culto com 2 slides + saída de projeção
-  await studio.getByRole('button', { name: /^＋/ }).click();
+  await studio.getByTestId('svc-new').click();
   await studio.getByRole('dialog').locator('input').fill('Culto Remote');
   await studio.getByRole('dialog').getByRole('button').last().click();
   await studio.getByRole('button', { name: /^Adicionar$|^Add$|^Añadir$/ }).click();
@@ -223,7 +223,7 @@ test('Remote por QR: emparelhar, controlar o Display pela rede, isolamento, revo
   }, `${base}#${code}`);
   await expect.poll(() => app.windows().some((w) => w.url().includes('/remote/')), { timeout: 15_000 }).toBe(true);
   const phone = app.windows().find((w) => w.url().includes('/remote/'))!;
-  const next = phone.getByRole('button', { name: /Seguinte ▶|Next ▶|Próximo ▶|Siguiente ▶/ });
+  const next = phone.getByTestId('rc-next');
   await expect(next).toBeVisible({ timeout: 15_000 });
   expect(await phone.evaluate(() => location.hash)).toBe(''); // o código saiu do URL
 
@@ -291,7 +291,7 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
   const json = { 'content-type': 'application/json' };
 
   // culto com 2 slides, num momento "Louvor" de 10 min; saída de projeção aberta
-  await studio.getByRole('button', { name: /^＋/ }).click();
+  await studio.getByTestId('svc-new').click();
   await studio.getByRole('dialog').locator('input').fill('Culto Palco');
   await studio.getByRole('dialog').getByRole('button').last().click();
   await studio.getByRole('button', { name: /^Adicionar$|^Add$|^Añadir$/ }).click();
@@ -327,7 +327,7 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
 
   // Põe o 1.º slide no ar (Seguinte) e confere o palco: atual + próximo + nota; músicos não veem momento/cronómetro
   await nav(/Cultos|Services|Servicios/).click();
-  await studio.getByRole('button', { name: /(Seguinte|Next|Próximo|Siguiente) ▶/ }).first().click();
+  await studio.getByTestId('live-next').click();
   await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Alfa');
   await expect(stage.locator('.current')).toContainText('Alfa', { timeout: 8000 });
   await expect(stage.getByTestId('stage-next')).toContainText('Beta');
@@ -356,11 +356,11 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
   await expect(stage.getByTestId('stage-message')).toHaveCount(0, { timeout: 8000 });
 
   // Ecrã preto no Display: o palco continua a mostrar a letra e avisa que o Display está preto
-  await studio.getByRole('button', { name: /⬛/ }).first().click();
+  await studio.getByTestId('live-blank').click();
   await expect(stage.getByTestId('stage-blank')).toBeVisible({ timeout: 8000 });
   await expect(stage.locator('.current')).toContainText('Alfa');
   await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).not.toContain('Alfa'); // fade para preto e camada esvaziada
-  await studio.getByRole('button', { name: /⬛/ }).first().click();
+  await studio.getByTestId('live-blank').click();
 
   // Isolamento do monitor local: só lê
   const probe = await stage.evaluate(async (h) => ({
@@ -432,7 +432,7 @@ test('Bíblia: importar com declaração de licença, pesquisar por referência,
       return ((await (await fetch(`/api/services/${svc[0]!.id}/slides`)).json()) as unknown[]).length;
     });
 
-    await studio.getByRole('button', { name: /^＋/ }).click();
+    await studio.getByTestId('svc-new').click();
     await studio.getByRole('dialog').locator('input').fill('Culto Bíblia');
     await studio.getByRole('dialog').getByRole('button').last().click();
     await expect.poll(slideCount).toBe(0);

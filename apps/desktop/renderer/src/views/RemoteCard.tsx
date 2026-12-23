@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { api, type RemoteDiag, type RemoteInfo } from '../api';
 import { useSafe, useStore, useT } from '../store';
 import { PairBox } from './PairBox';
+import { CircleCheck, CircleX } from 'lucide-react';
+import { Ic } from '../ui';
 
 export function RemoteCard({ info, setInfo }: { info: RemoteInfo | null; setInfo(i: RemoteInfo): void }) {
   const t = useT();
@@ -55,7 +57,7 @@ export function RemoteCard({ info, setInfo }: { info: RemoteInfo | null; setInfo
             <button className="btn" onClick={async () => setDiag(await api.remoteDiag())}>{t('remote.diag.run')}</button>
             {diag && (
               <div className="mt-2 text-[13px]" data-testid="remote-diag" style={{ color: diag.selfCheck === 'ok' ? 'var(--color-preview)' : 'var(--color-live)' }}>
-                {diag.selfCheck === 'ok' ? `✓ ${t('remote.diag.ok', { ip: diag.addresses[0]?.ip ?? '', port: diag.port })}` : `✗ ${t('remote.diag.fail')}`}
+                {diag.selfCheck === 'ok' ? <><Ic icon={CircleCheck} /> {t('remote.diag.ok', { ip: diag.addresses[0]?.ip ?? '', port: diag.port })}</> : <><Ic icon={CircleX} /> {t('remote.diag.fail')}</>}
               </div>
             )}
           </details>

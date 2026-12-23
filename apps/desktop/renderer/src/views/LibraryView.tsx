@@ -1,6 +1,7 @@
 import { api } from '../api';
 import { useSafe, useStore, useT } from '../store';
-import { Empty } from '../ui';
+import { Empty, Ic } from '../ui';
+import { BookOpen, Music, X } from 'lucide-react';
 
 /** Lista da biblioteca. Com `insertInto`, permite inserir no culto (mantém o fundo guardado). */
 export function LibraryList({ insertInto }: { insertInto?: string | null }) {
@@ -13,13 +14,13 @@ export function LibraryList({ insertInto }: { insertInto?: string | null }) {
       {library.map((it) => (
         <li key={it.id} className="mb-1.5 flex items-center gap-2 rounded-md border border-line bg-panel p-2">
           <div className="min-w-0 flex-1">
-            <div className="truncate font-semibold">{it.kind === 'song' ? '🎵' : '📖'} {it.title}</div>
+            <div className="truncate font-semibold"><Ic icon={it.kind === 'song' ? Music : BookOpen} /> {it.title}</div>
             <div className="text-xs text-muted">{t('lib.items', { n: it.contents.length })}</div>
           </div>
           {insertInto && (
             <button className="btn" onClick={async () => { await api.addSlides(insertInto, it.contents); await openService(insertInto); }}>{t('lib.insert')}</button>
           )}
-          <button className="btn btn-ghost btn-danger" title={safe.active ? t('safe.locked') : t('common.delete')} disabled={safe.active} onClick={async () => { if (await guarded(() => api.deleteLibrary(it.id))) await refresh('library'); }}>✕</button>
+          <button className="btn btn-ghost btn-danger" title={safe.active ? t('safe.locked') : t('common.delete')} disabled={safe.active} aria-label={t('common.delete')} onClick={async () => { if (await guarded(() => api.deleteLibrary(it.id))) await refresh('library'); }}><Ic icon={X} /></button>
         </li>
       ))}
     </ul>

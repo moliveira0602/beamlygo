@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { api, mediaUrl } from '../api';
 import { useStore, useT } from '../store';
-import { Empty } from '../ui';
+import { Empty, Ic } from '../ui';
+import { Upload } from 'lucide-react';
 
 const fmt = (n: number) => (n > 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 
@@ -22,7 +23,7 @@ export function MediaView() {
     <div className="flex-1 overflow-auto p-6">
       <div className="mb-1 flex items-center gap-3">
         <h2 className="m-0">{t('nav.media')}</h2>
-        <button className="btn btn-primary" onClick={() => input.current?.click()}>⬆ {t('media.upload')}</button>
+        <button className="btn btn-primary" onClick={() => input.current?.click()}><Ic icon={Upload} /> {t('media.upload')}</button>
         <input ref={input} type="file" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" onChange={(e) => void onFiles(e.target.files)} />
       </div>
       <p className="mt-1 text-muted">{t('media.hint')}</p>

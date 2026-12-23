@@ -4,6 +4,8 @@ import { MOMENT_KINDS, MomentState, type Moment, type MomentKind } from '@beamly
 import { useState } from 'react';
 import { api } from '../api';
 import { useSafe, useStore, useT } from '../store';
+import { ArrowDown, ArrowUp, Lock } from 'lucide-react';
+import { Ic } from '../ui';
 
 export const VIEW_COLOR: Record<MomentView, string> = {
   pending: 'var(--color-muted)', prepared: 'var(--color-brand)', in_progress: 'var(--color-live)', done: 'var(--color-preview)', skipped: '#6b7280',
@@ -82,8 +84,8 @@ export function FlowPanel() {
               </div>
               <div className="mt-1.5 flex gap-1">
                 <button className="btn px-2 py-1 text-xs" disabled={!first} onClick={() => first && send({ type: 'preview.select', slideId: first.id })}>{t('flow.preview')}</button>
-                <button className="btn px-2 py-1 text-xs" title={t('flow.up')} disabled={i === 0} onClick={() => void move(i, -1)}>↑</button>
-                <button className="btn px-2 py-1 text-xs" title={t('flow.down')} disabled={i === moments.length - 1} onClick={() => void move(i, 1)}>↓</button>
+                <button className="btn px-2 py-1 text-xs" title={t('flow.up')} disabled={i === 0} onClick={() => void move(i, -1)} aria-label={t('flow.up')}><Ic icon={ArrowUp} size={14} /></button>
+                <button className="btn px-2 py-1 text-xs" title={t('flow.down')} disabled={i === moments.length - 1} onClick={() => void move(i, 1)} aria-label={t('flow.down')}><Ic icon={ArrowDown} size={14} /></button>
               </div>
               {isOpen && (
                 <div className="mt-2 border-t border-line pt-2">
@@ -111,7 +113,7 @@ export function FlowPanel() {
                       <input type="number" min={0} max={600} defaultValue={Math.round(m.plannedSeconds / 60)} onBlur={(e) => { const s = Math.max(0, Math.min(600, Number(e.target.value) || 0)) * 60; if (s !== m.plannedSeconds) void patch(m.id, { plannedSeconds: s }); }} />
                     </div>
                   </div>
-                  <label className="lbl">🔒 {t('flow.notes')}</label>
+                  <label className="lbl"><Ic icon={Lock} /> {t('flow.notes')}</label>
                   <textarea rows={3} defaultValue={m.notes} onBlur={(e) => e.target.value !== m.notes && void patch(m.id, { notes: e.target.value })} data-testid="moment-notes" />
                   <div className="mt-1 text-xs text-muted">{t('flow.notesHint')}</div>
                   <div className="mt-2 flex items-center justify-between gap-2">

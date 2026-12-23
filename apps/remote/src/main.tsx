@@ -4,6 +4,10 @@ import '@beamly/ui/fonts.css';
 import { detectLocale, translate, type MessageKey } from '@beamly/i18n';
 import type { LiveState, PublicSlide, ServerMessage, Slide } from '@beamly/protocol';
 import { connect, SlideStage, type Command, type ConnStatus, type Connection } from '@beamly/ui';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Undo2, type LucideIcon } from 'lucide-react';
+
+/** Ícone da interface: traço fino consistente, alinhado com o texto. */
+function Ic({ icon: I, size = 20 }: { icon: LucideIcon; size?: number }) { return <I size={size} strokeWidth={1.9} aria-hidden className="ic" />; }
 
 const locale = detectLocale(navigator.languages ?? [navigator.language]);
 const t = (k: MessageKey, v?: Record<string, string | number>) => translate(locale, k, v);
@@ -128,8 +132,8 @@ function Remote({ onLost }: { onLost(reason: MessageKey): void }) {
       {!online && <div className="banner" style={{ margin: 14 }}><strong>{t('rc.offline')}</strong><br />{t('rc.offlineHelp')}</div>}
       {state?.overlay && (
         <div className="extra" role="status" data-testid="extra-bar">
-          <div className="extra-t"><strong>● {t('qb.extraBar')}</strong><span>{state.overlay.content.title}</span></div>
-          <button className="extra-back" disabled={!online} onClick={() => send({ type: 'overlay.clear' })} data-testid="extra-back">↩ {t('qb.back')}</button>
+          <div className="extra-t"><strong><span className="live-dot" /> {t('qb.extraBar')}</strong><span>{state.overlay.content.title}</span></div>
+          <button className="extra-back" disabled={!online} onClick={() => send({ type: 'overlay.clear' })} data-testid="extra-back"><Ic icon={Undo2} /> {t('qb.back')}</button>
         </div>
       )}
       <div className="tabs">
@@ -148,11 +152,11 @@ function Remote({ onLost }: { onLost(reason: MessageKey): void }) {
             <SlideStage slide={preview} mediaUrl={mediaUrl} style={{ width: '100%' }} />
           </div>
           <div className="row">
-            <button className="big" disabled={!online} onClick={() => send({ type: 'live.prev' })}>◀ {t('rc.prev')}</button>
-            <button className="big next" disabled={!online} onClick={() => send({ type: 'live.next' })}>{t('rc.next')} ▶</button>
+            <button className="big" disabled={!online} onClick={() => send({ type: 'live.prev' })}><Ic icon={ChevronLeft} size={26} /> {t('rc.prev')}</button>
+            <button className="big next" disabled={!online} onClick={() => send({ type: 'live.next' })} data-testid="rc-next">{t('rc.next')} <Ic icon={ChevronRight} size={26} /></button>
           </div>
           <div className="row">
-            <button className={`mid ${state?.blank ? 'on' : ''}`} disabled={!online} onClick={() => send({ type: 'live.blank' })}>⬛ {state?.blank ? t('rc.show') : t('rc.blank')}</button>
+            <button className={`mid ${state?.blank ? 'on' : ''}`} disabled={!online} onClick={() => send({ type: 'live.blank' })}><Ic icon={state?.blank ? Eye : EyeOff} /> {state?.blank ? t('rc.show') : t('rc.blank')}</button>
             <button className="mid take" disabled={!online || !state?.preview} onClick={() => send({ type: 'live.take' })}>{t('rc.take')}</button>
           </div>
         </div>

@@ -43,7 +43,7 @@ function ExitPill() {
   return (
     <a href="/display/close" aria-label={EXIT_TEXT}
       style={{ position: 'fixed', top: 18, right: 18, zIndex: 10, padding: '10px 16px', borderRadius: 999, background: 'rgba(20,24,29,.88)', color: '#fff', font: '600 15px system-ui, sans-serif', textDecoration: 'none', border: '1px solid rgba(255,255,255,.25)', opacity: show ? 1 : 0, pointerEvents: show ? 'auto' : 'none', transition: 'opacity .2s' }}>
-      ✕ {EXIT_TEXT} · Esc
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden style={{ marginRight: 8, verticalAlign: '-2px' }}><path d="M18 6 6 18M6 6l12 12" /></svg>{EXIT_TEXT} · Esc
     </a>
   );
 }

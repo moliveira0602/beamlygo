@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
 import { useT } from '../store';
+import { SlidersHorizontal } from 'lucide-react';
+import { Ic } from '../ui';
 
 /**
  * Mensagem silenciosa para os monitores de palco. Vai só para o papel `stage`
@@ -21,7 +23,7 @@ export function StageMessageBar() {
 
   return (
     <div className="rounded-md border border-line bg-panel px-3 py-2" data-testid="stage-message-bar">
-      <div className="mb-2 text-[13px] font-semibold">🎛 {t('stage.msgTitle')}</div>
+      <div className="mb-2 text-[13px] font-semibold"><Ic icon={SlidersHorizontal} /> {t('stage.msgTitle')}</div>
       <div className="flex items-center gap-2">
         <input
           style={{ width: 'auto' }} className="min-w-0 flex-1" maxLength={240} value={text} placeholder={t('stage.msgPlaceholder')} data-testid="stage-message-input"

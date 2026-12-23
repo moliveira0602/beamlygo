@@ -1,9 +1,11 @@
 import * as Dialog from '@radix-ui/react-dialog';
+import { BookOpenText, ChevronDown, ChevronUp, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BibleTranslation, PublicSlide } from '@beamly/protocol';
 import { SlideStage } from '@beamly/ui';
 import { api, mediaUrl, type BibleShown } from '../api';
 import { useStore, useT } from '../store';
+import { Ic } from '../ui';
 import { biblePreferred } from './BibleView';
 
 const SECOND_KEY = 'beamly.bible.quick2';
@@ -116,7 +118,7 @@ export function QuickBible() {
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog" aria-describedby={undefined} style={{ width: 'min(720px, 94vw)' }} data-testid="quick-bible">
-          <Dialog.Title style={{ margin: '0 0 10px', fontSize: 16 }}>📖 {t('qb.title')}</Dialog.Title>
+          <Dialog.Title style={{ margin: '0 0 10px', fontSize: 16 }}><Ic icon={BookOpenText} size={18} /> {t('qb.title')}</Dialog.Title>
           {bibles.length === 0 ? (
             <div className="py-4 text-muted">{t('qb.noBible')}</div>
           ) : (
@@ -137,16 +139,16 @@ export function QuickBible() {
                   <SlideStage slide={asSlide(preview)} mediaUrl={mediaUrl} style={{ width: '100%', border: '2px solid var(--color-preview)', borderRadius: 6 }} />
                 </div>
                 <div>
-                  <div className="mb-1 text-xs font-bold tracking-wider" style={{ color: 'var(--color-live)' }}>● {t('qb.onAir')}{shown && shown.chunks > 1 ? ` · ${t('qb.part', { i: shown.index + 1, n: shown.chunks })}` : ''}</div>
+                  <div className="mb-1 text-xs font-bold tracking-wider" style={{ color: 'var(--color-live)' }}><span className="live-dot" /> {t('qb.onAir')}{shown && shown.chunks > 1 ? ` · ${t('qb.part', { i: shown.index + 1, n: shown.chunks })}` : ''}</div>
                   <SlideStage slide={asSlide(shown)} mediaUrl={mediaUrl} style={{ width: '100%', border: '2px solid var(--color-live)', borderRadius: 6 }} />
                 </div>
               </div>
               <div className="mt-2 min-h-[18px] text-xs" style={{ color: msg ? 'var(--color-warn)' : 'var(--color-muted)' }} data-testid="qb-msg">{msg ?? t('qb.hint')}</div>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button className="btn btn-live" disabled={!preview} onClick={() => void show({ ref: q, chunk: chunk.current })} data-testid="qb-show">{t('qb.show')} <span className="kbd" style={{ color: '#fff' }}>Enter</span></button>
-                <button className="btn" disabled={!(onAir ?? preview)} onClick={() => next('prev')} data-testid="qb-prev">▲ {t('qb.prev')}</button>
-                <button className="btn" disabled={!(onAir ?? preview)} onClick={() => next('next')} data-testid="qb-next">▼ {t('qb.next')}</button>
-                <button className="btn ml-auto" disabled={!overlay} onClick={() => { send({ type: 'overlay.clear' }); cur.current = null; setOnAir(null); }} data-testid="qb-back">↩ {t('qb.back')}</button>
+                <button className="btn" disabled={!(onAir ?? preview)} onClick={() => next('prev')} data-testid="qb-prev"><Ic icon={ChevronUp} /> {t('qb.prev')}</button>
+                <button className="btn" disabled={!(onAir ?? preview)} onClick={() => next('next')} data-testid="qb-next"><Ic icon={ChevronDown} /> {t('qb.next')}</button>
+                <button className="btn ml-auto" disabled={!overlay} onClick={() => { send({ type: 'overlay.clear' }); cur.current = null; setOnAir(null); }} data-testid="qb-back"><Ic icon={Undo2} /> {t('qb.back')}</button>
               </div>
             </>
           )}
@@ -165,10 +167,10 @@ export function ExtraBar() {
   if (!overlay) return null;
   return (
     <div className="flex items-center gap-3 border-b px-4 py-2 text-sm" role="status" data-testid="extra-bar" style={{ background: '#3a1214', borderColor: 'var(--color-live)', color: '#ffd7d8' }}>
-      <strong style={{ color: 'var(--color-live)' }}>● {t('qb.extraBar')}</strong>
+      <strong className="flex items-center gap-2" style={{ color: 'var(--color-live)' }}><span className="live-dot" /> {t('qb.extraBar')}</strong>
       <span className="truncate">{overlay.content.title} <span className="text-muted">— {t('qb.extraHint')}</span></span>
-      <button className="btn ml-auto" onClick={() => setOpen(true)}>📖 {t('qb.title')}</button>
-      <button className="btn btn-primary" onClick={() => send({ type: 'overlay.clear' })} data-testid="extra-back">↩ {t('qb.back')} <span className="kbd" style={{ color: '#fff' }}>Esc</span></button>
+      <button className="btn ml-auto" onClick={() => setOpen(true)}><Ic icon={BookOpenText} /> {t('qb.title')}</button>
+      <button className="btn btn-primary" onClick={() => send({ type: 'overlay.clear' })} data-testid="extra-back"><Ic icon={Undo2} /> {t('qb.back')} <span className="kbd" style={{ color: '#fff' }}>Esc</span></button>
     </div>
   );
 }
