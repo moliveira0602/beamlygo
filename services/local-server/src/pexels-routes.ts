@@ -1,11 +1,11 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, RouteShorthandOptions } from 'fastify';
 import { z } from 'zod';
 import { isNaturePhoto, PEXELS_CATEGORIES } from '@beamly/core';
 import type { BeamlyDb } from '@beamly/database';
 import type { LiveService } from './live-service';
 import { sniffMime, type MediaStore } from './media';
 
-type Guard = { onRequest: unknown };
+type Guard = RouteShorthandOptions;
 const KEY_RE = /^[\w-]{20,200}$/;
 
 export interface PexelsRouteCtx {

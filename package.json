@@ -15,6 +15,7 @@
     "build": "pnpm -r --if-present build",
     "dev": "pnpm --filter @beamly/desktop dev",
     "dist:mac": "pnpm --filter @beamly/desktop dist:mac",
+    "dist:win": "pnpm --filter @beamly/desktop dist:win",
     "test:e2e": "pnpm --filter @beamly/desktop test:e2e"
   },
   "devDependencies": {

@@ -5,7 +5,7 @@ export type OrderedSlides = ReadonlyArray<{ id: string; rev: number }>;
 
 export type CommandResult =
   | { ok: true; state: LiveState; changed: boolean }
-  | { ok: false; code: 'no_service' | 'unknown_slide' | 'end_of_service' | 'start_of_service' | 'no_preview' | 'no_recovery' | 'recovery_pending'; state: LiveState };
+  | { ok: false; code: 'no_service' | 'unknown_slide' | 'end_of_service' | 'start_of_service' | 'no_preview' | 'no_recovery' | 'recovery_pending' | 'not_a_live_command'; state: LiveState };
 
 const RECOVERY_ALLOWED: ReadonlyArray<Command['type']> = ['live.resume', 'live.discard', 'service.load', 'preview.select', 'live.direct'];
 
@@ -90,6 +90,11 @@ export function applyCommand(state: LiveState, cmd: Command, slides: OrderedSlid
       return commit({ overlay: { id: `extra-${state.seq + 1}`, content: cmd.content }, blank: false });
     case 'overlay.clear':
       return state.overlay ? commit({ overlay: null }) : { ok: true, state, changed: false };
+    // Cronómetros não mexem no estado do ar: o servidor trata-os antes de chegar aqui (ver LiveService.execute).
+    case 'timer.start':
+    case 'timer.pause':
+    case 'timer.reset':
+      return { ok: false, code: 'not_a_live_command', state };
   }
 }
 

@@ -76,7 +76,7 @@ export function QuickBible() {
     return run;
   }, []);
 
-  const show = useCallback((body: Parameters<typeof api.bibleShow>[0]) => enqueue(() => showNow(body)), [enqueue, ids, locale, t]);
+  const show = useCallback((body: Omit<Parameters<typeof api.bibleShow>[0], 'translations'>) => enqueue(() => showNow(body)), [enqueue, ids, locale, t]);
 
   const next = (dir: 'next' | 'prev') => {
     if (!(cur.current ?? preview)) return;
@@ -93,7 +93,7 @@ export function QuickBible() {
     });
   };
   /** versão sem fila (já estamos dentro dela) */
-  async function showNow(body: Parameters<typeof api.bibleShow>[0]) {
+  async function showNow(body: Omit<Parameters<typeof api.bibleShow>[0], 'translations'>) {
     try {
       const r = await api.bibleShow({ translations: ids, locale, ...body });
       cur.current = r; setOnAir(r); setMsg(null); chunk.current = r.index;

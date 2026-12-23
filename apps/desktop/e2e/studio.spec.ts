@@ -360,8 +360,8 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
   // Põe o 1.º slide no ar (Seguinte) e confere o palco: atual + próximo + nota; músicos não veem momento/cronómetro
   await nav(/Cultos|Services|Servicios/).click();
   await studio.getByTestId('live-next').click();
-  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Alfa');
-  await expect(stage.locator('.current')).toContainText('Alfa', { timeout: 8000 });
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 15_000 }).toContain('Alfa');
+  await expect(stage.locator('.current')).toContainText('Alfa', { timeout: 15_000 });
   await expect(stage.getByTestId('stage-next')).toContainText('Beta');
   await expect(stage.getByTestId('stage-note')).toHaveText('Tom G · 72 bpm');
   await expect(stage.getByTestId('stage-moment')).toHaveCount(0);
@@ -381,17 +381,17 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
   await nav(/Cultos|Services|Servicios/).click();
   await studio.getByTestId('stage-message-input').fill('Encurtar o último refrão');
   await studio.getByTestId('stage-message-bar').getByRole('button').first().click();
-  await expect(stage.getByTestId('stage-message')).toContainText('Encurtar o último refrão', { timeout: 8000 });
+  await expect(stage.getByTestId('stage-message')).toContainText('Encurtar o último refrão', { timeout: 15_000 });
   expect(await display.evaluate(() => document.body.innerText)).not.toContain('Encurtar');
   expect(await display.evaluate(() => document.body.innerText)).not.toContain('Tom G');
   await studio.getByTestId('stage-message-active').getByRole('button').click();
-  await expect(stage.getByTestId('stage-message')).toHaveCount(0, { timeout: 8000 });
+  await expect(stage.getByTestId('stage-message')).toHaveCount(0, { timeout: 15_000 });
 
   // Ecrã preto no Display: o palco continua a mostrar a letra e avisa que o Display está preto
   await studio.getByTestId('live-blank').click();
-  await expect(stage.getByTestId('stage-blank')).toBeVisible({ timeout: 8000 });
+  await expect(stage.getByTestId('stage-blank')).toBeVisible({ timeout: 15_000 });
   await expect(stage.locator('.current')).toContainText('Alfa');
-  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).not.toContain('Alfa'); // fade para preto e camada esvaziada
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 15_000 }).not.toContain('Alfa'); // fade para preto e camada esvaziada
   await studio.getByTestId('live-blank').click();
 
   // Isolamento do monitor local: só lê

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest, RouteShorthandOptions } from 'fastify';
 import { z } from 'zod';
 import {
   BIBLE_LICENSES, BibleImportError, bibleId, chunkVerses, formatReference, MAX_BIBLE_BYTES, parseBibleFile, parseReference,
@@ -9,7 +9,7 @@ import type { BeamlyDb } from '@beamly/database';
 import type { BibleVerseDto, Slide, SlideContentInput } from '@beamly/protocol';
 import type { LiveService } from './live-service';
 
-type Guard = { onRequest: unknown };
+type Guard = RouteShorthandOptions;
 export interface BibleRouteCtx {
   app: FastifyInstance;
   db: BeamlyDb;

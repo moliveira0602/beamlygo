@@ -1,6 +1,7 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { FONT_STACKS, THEMES, resolveTheme, splitLyrics } from '@beamly/rendering';
+import type { MessageKey } from '@beamly/i18n';
 import type { Slide, SlideContentInput } from '@beamly/protocol';
 import { SlideStage, primaryKeyLabel, type ShortcutAction } from '@beamly/ui';
 import { api, mediaUrl, type MediaRow } from '../api';
@@ -29,11 +30,11 @@ function ThemePicker({ value, onChange, onApplyAll }: { value: string | null | u
     <>
       <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label={t('theme.label')} data-testid="theme-picker">
         {THEMES.map((th) => (
-          <button key={th.id} type="button" role="radio" aria-checked={current === th.id} data-testid={`theme-${th.id}`} title={t(`theme.${th.id}`)}
+          <button key={th.id} type="button" role="radio" aria-checked={current === th.id} data-testid={`theme-${th.id}`} title={t(`theme.${th.id}` as MessageKey)}
             onClick={() => { setDone(null); onChange(th.id); }}
             style={{ background: th.background, color: th.color, fontFamily: FONT_STACKS[th.font], fontWeight: th.weight, textTransform: th.uppercase ? 'uppercase' : 'none', border: `2px solid ${current === th.id ? 'var(--color-brand)' : 'var(--color-line)'}`, borderRadius: 6, padding: '10px 0 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
             <span style={{ fontSize: 20, lineHeight: 1 }}>Aa</span>
-            <span style={{ fontSize: 11, fontFamily: 'var(--font-sans)', fontWeight: 600, textTransform: 'none', color: th.color, opacity: 0.85 }}>{t(`theme.${th.id}`)}</span>
+            <span style={{ fontSize: 11, fontFamily: 'var(--font-sans)', fontWeight: 600, textTransform: 'none', color: th.color, opacity: 0.85 }}>{t(`theme.${th.id}` as MessageKey)}</span>
           </button>
         ))}
       </div>

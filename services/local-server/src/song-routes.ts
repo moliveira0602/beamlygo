@@ -1,11 +1,11 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, RouteShorthandOptions } from 'fastify';
 import { z } from 'zod';
 import { findDuplicateGroups, findSimilarSongs, parseSongFile, SongImportError, songFromText, songToSlides } from '@beamly/core';
 import type { BeamlyDb } from '@beamly/database';
 import { SongInput } from '@beamly/protocol';
 import type { LiveService } from './live-service';
 
-type Guard = { onRequest: unknown };
+type Guard = RouteShorthandOptions;
 export interface SongRouteCtx { app: FastifyInstance; db: BeamlyDb; live: LiveService; operatorOnly: Guard; destructive: Guard }
 
 const idParam = z.object({ id: z.string().min(1).max(64) });

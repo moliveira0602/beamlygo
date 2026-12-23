@@ -1,0 +1,14 @@
+# Fins de linha: o repositório guarda sempre LF. No Windows, `core.autocrlf` convertia ficheiros para CRLF,
+# o que parte hashes de ficheiros incluídos, scripts de shell e comparações de texto nos testes.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.icns binary
+*.woff2 binary
+*.woff binary
+*.mp4 binary
+*.webm binary
+*.dmg binary
+*.exe binary

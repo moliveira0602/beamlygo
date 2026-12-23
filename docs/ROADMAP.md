@@ -93,7 +93,8 @@ Envio de notas ao operador · cronómetros · permissões por função (pastor/l
 - ✅ **Importação de louvores** (2026-12-23): em lote, **OpenLyrics** (.xml) e texto simples (.txt, com marcadores [Verso 1], [Refrão] ou por linhas em branco; um bloco repetido vira um refrão reutilizado). Relatório por ficheiro e duplicados saltados por defeito. O Beamly não inclui nenhuma letra.
 - ⬜ Falta na biblioteca musical: **acordes e cifras** (só o tom é guardado), importadores de ProPresenter/EasyWorship/Holyrics (formatos binários, por documentar e testar), e a identificação de músicas por trecho cantado (Beamly Sense).
 - ✅ **Fundos de natureza da Pexels** (2026-12-23): na Multimédia, 12 categorias fixas (paisagens, florestas, montanhas, mar…), miniaturas, "Usar como fundo" (a foto fica guardada e funciona sem internet) e crédito ao fotógrafo. Chave gratuita do utilizador, guardada só neste computador. Filtro pelo texto alternativo exclui pessoas, objetos, construções, veículos e animais domésticos; **não é uma garantia**, por isso o utilizador vê sempre a miniatura. Testado com respostas simuladas; **ainda não com a API real** (precisa de uma chave).
-- ⬜ Cronómetros livres · atalhos personalizáveis · Windows e CI.
+- ✅ **Cronómetros livres** e **atalhos personalizáveis** (2026-12-23), já entregues.
+- 🟡 **Windows e CI** (2026-12-23): instalador `.exe` gerado por cross-build e workflow do GitHub reescrito (Linux e Windows, e2e, instaladores, Release em tags). Falta **correr no GitHub** e **abrir o `.exe` num Windows real**; sem assinatura Authenticode.
 
 ## Fase 3 — Comercialização ⬜
 Supabase Auth/organizações/RLS · licença assinada · entitlements · Stripe (test mode) · dispositivos · portal.
