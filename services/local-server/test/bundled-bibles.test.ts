@@ -13,12 +13,24 @@ describe('Bíblias incluídas (domínio público)', () => {
     const db = mk();
     const r = installBundledBibles(db, REAL);
     expect(r.errors).toEqual([]);
-    expect(r.installed).toHaveLength(1);
+    expect(r.installed).toHaveLength(2);
     const t = db.listBibles().find((b) => b.abbreviation === 'ALM1911')!;
     expect(t.license).toBe('public-domain');
     expect(t.verseCount).toBeGreaterThan(31000);
     const v = db.bibleVerses(t.id, 43, [{ from: { c: 3, v: 16 }, to: { c: 3, v: 16 } }]);
     expect(v[0]!.text).toMatch(/^Porque Deus amou o mundo/);
+  });
+  it('a Bíblia Livre vem como licença aberta, com o crédito, e completa', () => {
+    const db = mk();
+    installBundledBibles(db, REAL);
+    const t = db.listBibles().find((b) => b.abbreviation === 'BLIVRE')!;
+    expect(t.license).toBe('open');
+    expect(t.licenseNote).toMatch(/Atribuição 4\.0/);
+    expect(t.licenseNote).toMatch(/Diego Santos/);
+    expect(t.verseCount).toBeGreaterThan(31000);
+    const v = db.bibleVerses(t.id, 43, [{ from: { c: 3, v: 16 }, to: { c: 3, v: 16 } }]);
+    expect(v[0]!.text).toMatch(/^Porque Deus amou ao mundo/);
+    expect(v[0]!.text).toBe(v[0]!.text.trim());
   });
   it('instala uma só vez: depois de apagada não volta', () => {
     const db = mk();
@@ -26,7 +38,7 @@ describe('Bíblias incluídas (domínio público)', () => {
     const id = db.listBibles()[0]!.id;
     db.deleteBible(id);
     expect(installBundledBibles(db, REAL).installed).toEqual([]);
-    expect(db.listBibles()).toHaveLength(0);
+    expect(db.listBibles()).toHaveLength(1);
   });
   it('recusa licenças que não são públicas/abertas e nunca lança', () => {
     const db = mk();

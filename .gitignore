@@ -14,3 +14,9 @@ coverage/
 *.tar.gz
 test-results/
 playwright-report/
+
+# Bíblias com direitos de autor: nunca no repositório (importam-se na app, com licença do utilizador)
+/*.sqlite
+/*.sqlite-*
+/private-bibles/
+*.beamly-bible.json

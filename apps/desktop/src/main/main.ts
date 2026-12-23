@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, safeStorage,
 import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { actionForKey } from '@beamly/ui/shortcuts';
+import { openLpToBeamlyJson, OpenLpError } from './openlp';
 import { splashHtml, splashLang, splashStepScript, type SplashStep } from './splash';
 import { STAGE_LAYOUT_IDS } from '@beamly/core';
 import { hardenWebContents, loadBounds, lockDownSession, Outputs, saveBounds, StageWindow } from './windows';
@@ -168,17 +169,26 @@ function registerIpc() {
     let file: string | undefined;
     if (IS_TEST && process.env.BEAMLY_E2E_BIBLE_FILE) file = process.env.BEAMLY_E2E_BIBLE_FILE; // só nos testes automáticos (o diálogo nativo não é controlável)
     else {
-      const r = await dialog.showOpenDialog(studio, { properties: ['openFile'], filters: [{ name: 'Bible', extensions: ['json', 'xml'] }] });
+      const r = await dialog.showOpenDialog(studio, { properties: ['openFile'], filters: [{ name: 'Bible', extensions: ['json', 'xml', 'sqlite', 'db'] }] });
       if (r.canceled || !r.filePaths[0]) return { ok: false, canceled: true };
       file = r.filePaths[0];
     }
     try {
       if (statSync(file).size > 64 * 1024 * 1024) return { ok: false, error: 'import_failed', code: 'too_large' };
-      const content = readFileSync(file, 'utf-8');
+      let content: string;
+      if (/\.(sqlite|db)$/i.test(file)) {
+        // Bíblia em SQLite (formato OpenLP): lida só em leitura e convertida aqui; o servidor recebe o mesmo JSON de sempre.
+        const { DatabaseSync } = await import('node:sqlite');
+        const db = new DatabaseSync(file, { readOnly: true });
+        try { content = openLpToBeamlyJson(db, basename(file)); } finally { db.close(); }
+      } else content = readFileSync(file, 'utf-8');
       const res = await fetch(`${serverUrl}/api/bible/inspect`, { method: 'POST', headers: { authorization: `Bearer ${operatorToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ content }) });
       const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
       return res.ok ? { ok: true, fileName: basename(file), ...body } : { ok: false, status: res.status, ...body };
-    } catch (err) { return { ok: false, error: 'read_failed', detail: String(err) }; }
+    } catch (err) {
+      if (err instanceof OpenLpError) return { ok: false, error: 'import_failed', code: err.code, detail: err.message };
+      return { ok: false, error: 'read_failed', detail: String(err) };
+    }
   });
   ipcMain.handle('stage:open', (e, layout) => { if (trusted(e) && typeof layout === 'string' && (STAGE_LAYOUT_IDS as string[]).includes(layout)) stageWin.open(layout); });
   ipcMain.handle('stage:close', (e) => { if (trusted(e)) stageWin.close(); });

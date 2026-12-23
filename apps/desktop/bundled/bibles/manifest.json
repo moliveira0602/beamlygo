@@ -7,5 +7,14 @@
     "license": "public-domain",
     "licenseNote": "Tradução de João Ferreira de Almeida, edição de 1911 (grafia anterior à reforma ortográfica). Marcada como domínio público pela coletânea de origem.",
     "source": "https://github.com/damarals/biblias (ALM1911.xml, formato Zefania)"
+  },
+  {
+    "file": "BLIVRE.xml",
+    "name": "Bíblia Livre",
+    "abbreviation": "BLIVRE",
+    "language": "pt",
+    "license": "open",
+    "licenseNote": "Creative Commons Atribuição 4.0 Brasil. Crédito: Bíblia Livre (2018), Diego Santos, Mario Sérgio e Marco Teles.",
+    "source": "https://ebible.org/porbr2018/copyright.htm"
   }
 ]
