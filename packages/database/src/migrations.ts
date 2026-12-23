@@ -161,6 +161,15 @@ CREATE TABLE song_use (
 CREATE INDEX idx_song_use_song ON song_use(song_id, used_at DESC);
 `,
   },
+  {
+    version: 7,
+    name: 'media-credit',
+    // Crédito do autor de uma imagem (p.ex. fotos da Pexels): nome e ligação para a página da foto.
+    sql: `
+ALTER TABLE media_asset ADD COLUMN credit TEXT NOT NULL DEFAULT '';
+ALTER TABLE media_asset ADD COLUMN credit_url TEXT NOT NULL DEFAULT '';
+`,
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

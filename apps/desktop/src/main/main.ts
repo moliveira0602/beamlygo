@@ -6,6 +6,7 @@ import { openLpToBeamlyJson, OpenLpError } from './openlp';
 import { splashHtml, splashLang, splashStepScript, type SplashStep } from './splash';
 import { STAGE_LAYOUT_IDS } from '@beamly/core';
 import { hardenWebContents, loadBounds, lockDownSession, Outputs, saveBounds, StageWindow } from './windows';
+import { safeExternalUrl } from './external';
 
 app.setName('Beamly');
 const DATA_DIR = process.env.BEAMLY_DATA_DIR || join(app.getPath('appData'), 'Beamly');
@@ -157,6 +158,11 @@ const isId = (v: unknown): v is number => typeof v === 'number' && Number.isInte
 
 function registerIpc() {
   ipcMain.on('app:info', (e) => { e.returnValue = trusted(e) ? { version: app.getVersion(), platform: process.platform, dataDir: DATA_DIR } : { version: '', platform: '', dataDir: '' }; });
+  ipcMain.handle('external:open', async (e, url) => {
+    const safe = trusted(e) ? safeExternalUrl(url) : null;
+    if (safe) await shell.openExternal(safe);
+    return !!safe;
+  });
   ipcMain.handle('outputs:list', (e) => (trusted(e) ? outputs.list() : []));
   ipcMain.handle('outputs:open', (e, id) => { if (trusted(e) && isId(id)) outputs.open(id); });
   ipcMain.handle('outputs:test', (e, id) => { if (trusted(e) && isId(id)) outputs.open(id, true); });

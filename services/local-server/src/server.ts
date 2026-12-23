@@ -14,6 +14,7 @@ import { MAX_WS_MESSAGE_BYTES, MomentInput, MomentPatch, Role, SlideContent, typ
 import { evaluateReadiness, formatReference, momentToCompleteOnLeave, parseReference, SAFE_EDITABLE_SETTINGS, safeStatus, searchDocs, type MediaState, type SearchDoc } from '@beamly/core';
 import { registerBibleRoutes, resolveBible, bibleLocale } from './bible-routes';
 import { registerSongRoutes } from './song-routes';
+import { registerPexelsRoutes } from './pexels-routes';
 import { LiveService } from './live-service';
 import { MediaStore, sniffMime } from './media';
 import { SECURITY_HEADERS, buildCsp, isAllowedHost, isLanAllowedRoute, isLoopbackAddress, isSameOrigin, lanAddresses, localAddresses } from './security';
@@ -30,6 +31,8 @@ export interface LocalServerOptions {
   /** Porta preferida do listener de rede (Remote). 0 = livre. */
   lanPort?: number;
   db?: BeamlyDb;
+  /** Só para testes: `fetch` usado para falar com a Pexels. */
+  pexelsFetch?: typeof fetch;
 }
 
 export interface LocalServer {
@@ -66,7 +69,8 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
   const host = opts.host ?? '127.0.0.1';
   const isLan = (req: FastifyRequest) => !isLoopbackAddress(req.raw.socket.localAddress);
 
-  const app = Fastify({ logger: false, bodyLimit: 1024 * 1024, trustProxy: false });
+  // forceCloseConnections: ao encerrar, fecha também as ligações keep-alive (senão o close() espera por clientes parados).
+  const app = Fastify({ logger: false, bodyLimit: 1024 * 1024, trustProxy: false, forceCloseConnections: true });
   await app.register(fastifyCookie);
   await app.register(fastifyRateLimit, { global: false });
   await app.register(fastifyWebsocket, { options: { maxPayload: MAX_WS_MESSAGE_BYTES, clientTracking: false } });
@@ -363,6 +367,7 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
 
   registerBibleRoutes({ app, db, live, operatorOnly, heavy: destructive, destructive });
   registerSongRoutes({ app, db, live, operatorOnly, destructive });
+  registerPexelsRoutes({ app, db, live, media, operatorOnly, destructive, fetchImpl: opts.pexelsFetch });
 
   // ───────── Ready Check ─────────
   app.get('/api/services/:id/ready', localOperator, async (req, reply) => {

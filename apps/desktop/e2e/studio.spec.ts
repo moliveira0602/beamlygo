@@ -47,7 +47,7 @@ test('fluxo completo: criar culto, projetar, segurança do renderer e recuperaç
   expect(probe.require).toBe('undefined');
   expect(probe.process).toBe('undefined');
   expect(probe.cookie).not.toContain('beamly_token'); // httpOnly: JS não lê o token
-  expect(probe.api).toEqual(['bible', 'dataDir', 'onShortcut', 'outputs', 'platform', 'stage', 'version']);
+  expect(probe.api).toEqual(['bible', 'dataDir', 'onShortcut', 'openExternal', 'outputs', 'platform', 'stage', 'version']);
 
   // ── Preloader: aparece no arranque e sai quando os dados chegam (nunca fica a tapar a app) ──
   await expect(studio.locator('#boot')).toHaveCount(0, { timeout: 8000 });
@@ -782,4 +782,32 @@ test('biblioteca musical: importar, pesquisar, arranjos, inserir no culto, hist�
       await expect(again.studio.getByTestId('song-history')).toBeVisible();
     } finally { await again.app.close(); }
   } finally { await app.close().catch(() => undefined); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('fundos de natureza (Pexels): pede a chave, valida o formato e nunca a mostra', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-pexels-'));
+  const { app, studio } = await launch(dir);
+  try {
+    await studio.getByTestId('nav-media').click();
+    await expect(studio.getByTestId('media-tab-mine')).toHaveAttribute('aria-selected', 'true');
+    await studio.getByTestId('media-tab-pexels').click();
+    // sem chave: explica e pede, sem fazer pedidos à rede
+    await expect(studio.getByTestId('pexels-setup')).toBeVisible();
+    await expect(studio.getByTestId('pexels-key-save')).toBeDisabled();
+    // o campo esconde a chave e o botão de obter a chave existe como ligação segura (abre no navegador)
+    await expect(studio.getByTestId('pexels-key-input')).toHaveAttribute('type', 'password');
+    await expect(studio.getByTestId('pexels-setup').getByRole('button', { name: /chave gratuita|free key|clave gratuita/i })).toBeVisible();
+    // uma chave com formato errado é recusada pelo servidor e o ecrã continua a pedir a chave
+    await studio.getByTestId('pexels-key-input').fill('curta');
+    await studio.getByTestId('pexels-key-save').click();
+    await expect(studio.getByTestId('pexels-setup')).toBeVisible();
+    await expect(studio.getByTestId('pexels-grid')).toHaveCount(0);
+    // a chave nunca é uma definição legível pelo renderer
+    const status = await studio.evaluate(async () => ({ key: (await fetch('/api/settings/pexels.key')).status, st: await (await fetch('/api/pexels/status')).text() }));
+    expect(status.key).toBe(404);
+    expect(status.st).not.toContain('curta');
+    // voltar aos meus ficheiros
+    await studio.getByTestId('media-tab-mine').click();
+    await expect(studio.getByTestId('pexels-setup')).toHaveCount(0);
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });

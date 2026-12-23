@@ -27,6 +27,8 @@ contextBridge.exposeInMainWorld('beamly', {
     onChange: (cb: () => void) => subscribe('outputs:changed', cb),
   },
   bible: { pick: () => ipcRenderer.invoke('bible:pick') },
+  /** abre no navegador só páginas da Pexels (crédito e chave); o resto é recusado no processo principal */
+  openExternal: (url: string) => ipcRenderer.invoke('external:open', url) as Promise<boolean>,
   stage: {
     open: (layout: string) => ipcRenderer.invoke('stage:open', layout),
     close: () => ipcRenderer.invoke('stage:close'),

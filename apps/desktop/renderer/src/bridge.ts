@@ -30,6 +30,8 @@ export interface BeamlyBridge {
     setLayout(layout: string): Promise<void>;
     onChange(cb: () => void): () => void;
   };
+  /** abre uma página da Pexels no navegador do sistema; devolve false se o endereço não for permitido */
+  openExternal(url: string): Promise<boolean>;
   onShortcut(cb: (action: string) => void): () => void;
 }
 declare global { interface Window { beamly?: BeamlyBridge } }

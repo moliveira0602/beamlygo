@@ -183,3 +183,5 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; }
 .vol-btn:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
 .vol-btn .kbd { margin-left: 4px; font-size: 12px; opacity: .8; }
 @media (max-width: 1099px) { .vol-list { width: 230px; } .vol-controls > * { grid-column: 1 / -1 !important; } }
+.link-btn { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; padding: 0; color: var(--color-brand); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; font: inherit; text-align: left; }
+.link-btn:hover { color: var(--color-text); }

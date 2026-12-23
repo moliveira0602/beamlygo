@@ -8,3 +8,8 @@
 
 ## Fontes
 Inter, Manrope, Lora e Oswald — SIL Open Font License 1.1 (licenças em `packages/ui/fonts/`).
+
+## Fundos de natureza (opcional)
+Fotos descarregadas da **Pexels** (https://www.pexels.com), pela chave gratuita do próprio utilizador, sob a [Licença Pexels](https://www.pexels.com/license/).
+O Beamly não inclui fotos: cada foto guardada fica na Multimédia do utilizador com o nome do fotógrafo e a ligação para a página original, e a interface mostra "Fotos fornecidas pela Pexels".
+Só se pesquisa por categorias fixas de natureza, com um filtro pela descrição de cada foto que exclui pessoas e objetos. O filtro não é uma garantia.

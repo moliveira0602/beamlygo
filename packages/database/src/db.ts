@@ -39,7 +39,7 @@ export interface LibraryItem {
 export interface DeviceRow {
   id: string; name: string; role: Role; createdAt: string; lastSeenAt: string | null; revokedAt: string | null; expiresAt: string | null;
 }
-export interface MediaRow { hash: string; mime: string; size: number; originalName: string; createdAt: string }
+export interface MediaRow { hash: string; mime: string; size: number; originalName: string; createdAt: string; credit: string; creditUrl: string }
 
 type Row = Record<string, unknown>;
 
@@ -513,16 +513,19 @@ export class BeamlyDb {
   }
 
   // ─────────── Media ───────────
-  registerMedia(m: { hash: string; mime: string; size: number; originalName: string }) {
+  registerMedia(m: { hash: string; mime: string; size: number; originalName: string; credit?: string; creditUrl?: string }) {
     this.run('INSERT OR IGNORE INTO media_asset(hash,mime,size,original_name,created_at) VALUES (?,?,?,?,?)', m.hash, m.mime, m.size, m.originalName.slice(0, 200), now());
+    // O crédito acrescenta-se a um ficheiro já existente (mesma imagem enviada à mão antes), sem apagar um crédito que já lá esteja.
+    if (m.credit) this.run("UPDATE media_asset SET credit = ?, credit_url = ? WHERE hash = ? AND credit = ''", m.credit.slice(0, 200), (m.creditUrl ?? '').slice(0, 300), m.hash);
   }
   getMedia(hash: string): MediaRow | null {
     const r = this.get('SELECT * FROM media_asset WHERE hash = ?', hash);
-    return r ? { hash: r.hash as string, mime: r.mime as string, size: Number(r.size), originalName: r.original_name as string, createdAt: r.created_at as string } : null;
+    return r ? { hash: r.hash as string, mime: r.mime as string, size: Number(r.size), originalName: r.original_name as string, createdAt: r.created_at as string, credit: r.credit as string, creditUrl: r.credit_url as string } : null;
   }
   listMedia(): MediaRow[] {
     return this.all('SELECT * FROM media_asset ORDER BY created_at DESC').map((r) => ({
       hash: r.hash as string, mime: r.mime as string, size: Number(r.size), originalName: r.original_name as string, createdAt: r.created_at as string,
+      credit: r.credit as string, creditUrl: r.credit_url as string,
     }));
   }
 
