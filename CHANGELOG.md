@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.3 — 2026-12-23
+
+- Fundos de natureza da Pexels em Mídia: 12 categorias fixas, sem pessoas nem objetos (filtro por descrição, não é infalível), com crédito do fotógrafo. Precisa da chave gratuita da Pexels, guardada só neste computador.
+- Corrigido o encerramento do servidor local com ligações abertas.
+
 ## 0.3.2 — Primeiros passos em largura total — 2026-12-23
 ### Alterado
 - **Primeiros passos** ocupam a largura toda ao lado da barra lateral: três cartões lado a lado e a escolha Voluntário/Operador em duas colunas. A lista de cultos (vazia) fica escondida enquanto não há nenhum culto. Em janelas estreitas os cartões empilham.
