@@ -9,7 +9,8 @@ import { installBundledBibles } from '../src/bundled-bibles';
 const REAL = fileURLToPath(new URL('../../../apps/desktop/bundled/bibles/', import.meta.url));
 const mk = () => BeamlyDb.open(join(mkdtempSync(join(tmpdir(), 'bb-')), 'x.db'), { backupDir: join(tmpdir(), 'bb-bk') });
 
-describe('Bíblias incluídas (domínio público)', () => {
+// Instalar uma Bíblia completa (31 mil versículos + índice) demora uns segundos num runner Windows: prazo largo.
+describe('Bíblias incluídas (domínio público)', { timeout: 60_000 }, () => {
   it('a Almeida 1911 real instala-se completa e tem João 3:16', () => {
     const db = mk();
     const r = installBundledBibles(db, REAL);

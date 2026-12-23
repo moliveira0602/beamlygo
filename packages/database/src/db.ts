@@ -52,8 +52,15 @@ export class BeamlyDb {
     const raw = new DatabaseSync(file);
     raw.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;');
     const db = new BeamlyDb(raw);
-    db.migrate(file, opts);
-    if (db.schemaVersion >= 6) db.migrateLegacySongs();
+    try {
+      db.migrate(file, opts);
+      if (db.schemaVersion >= 6) db.migrateLegacySongs();
+    } catch (e) {
+      // Não deixar a ligação aberta quando a abertura falha (BD de versão futura, migração que falha):
+      // no Windows um ficheiro aberto não pode ser apagado nem restaurado a partir de uma cópia.
+      try { raw.close(); } catch { /* já fechada */ }
+      throw e;
+    }
     return db;
   }
 
