@@ -68,6 +68,11 @@ export const LiveState = z.object({
   direct: z.boolean(),
   /** após falha: conteúdo que SERIA retomado; o Display fica em preto até confirmação */
   recovery: SlideRef.nullable(),
+  /**
+   * "Extra culto": conteúdo avulso (p.ex. um versículo lido de improviso) projetado POR CIMA do culto, sem entrar no programa.
+   * `live` mantém o slide do programa: ao limpar o extra, o Display volta exatamente onde estava.
+   */
+  overlay: z.object({ id: z.string(), content: SlideContent }).nullable().default(null),
 });
 export type LiveState = z.infer<typeof LiveState>;
 
@@ -79,6 +84,7 @@ export const initialLiveState = (): LiveState => ({
   blank: false,
   direct: false,
   recovery: null,
+  overlay: null,
 });
 
 // ───────────── Comandos (cliente → servidor) ─────────────
@@ -94,6 +100,8 @@ export const Command = z.discriminatedUnion('type', [
   z.object({ type: z.literal('live.resume') }),
   z.object({ type: z.literal('live.discard') }),
   z.object({ type: z.literal('live.stop') }),
+  z.object({ type: z.literal('overlay.show'), content: SlideContent }),
+  z.object({ type: z.literal('overlay.clear') }),
 ]);
 export type Command = z.infer<typeof Command>;
 
@@ -101,9 +109,9 @@ export type Command = z.infer<typeof Command>;
 export const ROLE_COMMANDS: Record<Role, ReadonlyArray<Command['type']>> = {
   operator: [
     'service.load', 'preview.select', 'live.take', 'live.goto', 'live.next', 'live.prev',
-    'live.blank', 'live.direct', 'live.resume', 'live.discard', 'live.stop',
+    'live.blank', 'live.direct', 'live.resume', 'live.discard', 'live.stop', 'overlay.show', 'overlay.clear',
   ],
-  remote: ['preview.select', 'live.take', 'live.goto', 'live.next', 'live.prev', 'live.blank'],
+  remote: ['preview.select', 'live.take', 'live.goto', 'live.next', 'live.prev', 'live.blank', 'overlay.clear'],
   stage: [],
   display: [],
   viewer: [],

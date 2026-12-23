@@ -89,3 +89,63 @@ describe('máquina de estado ao vivo', () => {
     expect(discarded.ok && discarded.state.recovery).toBeNull();
   });
 });
+
+describe('extra culto (overlay)', () => {
+  const content = { kind: 'verse' as const, title: 'João 3:16', text: 'Porque Deus amou…', reference: 'João 3:16 · X', groupLabel: null, backgroundMediaId: null, backgroundKind: null, themeId: null };
+  const onAir = () => {
+    const r = applyCommand(loaded(), { type: 'live.goto', slideId: 'b' }, slides);
+    if (!r.ok) throw new Error('goto');
+    return r.state;
+  };
+
+  it('mostra por cima do culto sem mexer no slide do programa', () => {
+    const r = applyCommand(onAir(), { type: 'overlay.show', content }, slides);
+    expect(r.ok && r.state.overlay?.content.title).toBe('João 3:16');
+    expect(r.ok && r.state.live?.slideId).toBe('b');            // o programa fica onde estava
+  });
+  it('limpar volta ao slide do programa; limpar sem extra não faz nada', () => {
+    const shown = applyCommand(onAir(), { type: 'overlay.show', content }, slides);
+    if (!shown.ok) throw new Error('show');
+    const cleared = applyCommand(shown.state, { type: 'overlay.clear' }, slides);
+    expect(cleared.ok && cleared.state.overlay).toBeNull();
+    expect(cleared.ok && cleared.state.live?.slideId).toBe('b');
+    const again = applyCommand(cleared.ok ? cleared.state : onAir(), { type: 'overlay.clear' }, slides);
+    expect(again.ok && again.changed).toBe(false);
+  });
+  it('funciona sem culto carregado (pastor lê um texto antes de abrir o programa)', () => {
+    const r = applyCommand(initialLiveState(), { type: 'overlay.show', content }, []);
+    expect(r.ok && r.state.overlay?.content.text).toBe('Porque Deus amou…');
+  });
+  it('cada extra tem um id novo (o Display faz o crossfade)', () => {
+    const a = applyCommand(onAir(), { type: 'overlay.show', content }, slides);
+    if (!a.ok) throw new Error('a');
+    const b = applyCommand(a.state, { type: 'overlay.show', content: { ...content, title: 'João 3:17' } }, slides);
+    expect(b.ok && b.state.overlay?.id).not.toBe(a.state.overlay?.id);
+  });
+  it('ir a outro slide do programa (Take, ir para, próximo, parar) retira o extra', () => {
+    const shown = applyCommand(onAir(), { type: 'overlay.show', content }, slides);
+    if (!shown.ok) throw new Error('show');
+    for (const cmd of [{ type: 'live.goto', slideId: 'c' }, { type: 'live.next' }, { type: 'live.prev' }, { type: 'live.stop' }] as const) {
+      const r = applyCommand(shown.state, cmd, slides);
+      expect(r.ok && r.state.overlay, cmd.type).toBeNull();
+    }
+    const withPreview = applyCommand(shown.state, { type: 'preview.select', slideId: 'c' }, slides);
+    expect(withPreview.ok && withPreview.state.overlay).not.toBeNull(); // só escolher no Preview não tira o extra
+    const take = applyCommand(withPreview.ok ? withPreview.state : shown.state, { type: 'live.take' }, slides);
+    expect(take.ok && take.state.overlay).toBeNull();
+  });
+  it('o ecrã preto continua a funcionar com extra', () => {
+    const shown = applyCommand(onAir(), { type: 'overlay.show', content }, slides);
+    if (!shown.ok) throw new Error('show');
+    const b = applyCommand(shown.state, { type: 'live.blank' }, slides);
+    expect(b.ok && b.state.blank).toBe(true);
+    expect(b.ok && b.state.overlay).not.toBeNull();
+  });
+  it('após falha o extra não é retomado (só o programa)', () => {
+    const shown = applyCommand(onAir(), { type: 'overlay.show', content }, slides);
+    if (!shown.ok) throw new Error('show');
+    const rec = stateForRecovery(shown.state);
+    expect(rec.overlay).toBeNull();
+    expect(rec.recovery?.slideId).toBe('b');
+  });
+});

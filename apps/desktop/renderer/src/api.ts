@@ -10,6 +10,7 @@ export interface RemotePair { code: string; expiresAt: string; sessionHours: num
 export interface RemoteDiag { enabled: boolean; port: number; addresses: LanAddress[]; selfCheck: 'ok' | 'failed' | 'off'; lanClients: number; remotes: Array<{ id: string; name: string; online: boolean; lastSeenAt: string | null; expiresAt: string | null }> }
 
 export interface BibleLookup { label: string; book: number; translations: Array<{ id: string; abbreviation: string; verses: BibleVerseDto[] }> }
+export interface BibleShown { content: SlideContentInput; chunks: number; index: number; book: number; first: { c: number; v: number }; last: { c: number; v: number }; label: string }
 export type BibleHit = BibleVerseDto & { label: string };
 export class ApiError extends Error { constructor(public status: number, public code: string) { super(code); } }
 
@@ -42,6 +43,9 @@ export const api = {
   bibleLookup: (ref: string, ids: string[], loc: string) => req<BibleLookup>('GET', `/api/bible/lookup?ref=${encodeURIComponent(ref)}&t=${ids.map(encodeURIComponent).join(',')}&loc=${loc}`),
   bibleSearch: (q: string, id: string, loc: string) => req<BibleHit[]>('GET', `/api/bible/search?q=${encodeURIComponent(q)}&t=${encodeURIComponent(id)}&limit=40&loc=${loc}`),
   bibleToSlides: (b: { serviceId: string; ref: string; translations: string[]; momentId?: string | null; locale?: string }) => req<{ slides: Slide[]; previewed: boolean; label: string }>('POST', '/api/bible/to-slides', b),
+  /** Extra culto: mostra uma passagem por cima do culto (ou só a pré-visualiza com dryRun); `step` anda de versículo em versículo. */
+  bibleShow: (b: { ref?: string; translations: string[]; chunk?: number; step?: { book: number; c: number; v: number; dir: 'next' | 'prev' }; locale?: string; dryRun?: boolean }) =>
+    req<BibleShown>('POST', '/api/bible/show', b),
   setStageNote: (id: string, note: string) => req<void>('PUT', `/api/slides/${id}/stage-note`, { note }),
   stageMessage: () => req<{ message: { id: string; text: string } | null }>('GET', '/api/stage/message'),
   sendStageMessage: (text: string | null) => req<{ message: { id: string; text: string } | null }>('PUT', '/api/stage/message', { text }),

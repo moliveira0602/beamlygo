@@ -27,8 +27,10 @@ interface Store {
   /** preferência manual do Safe Mode (o estado efetivo é manual OU conteúdo no ar: ver useSafe) */
   safeManual: boolean;
   quickFind: boolean;
+  quickBible: boolean;
 
   setQuickFind(open: boolean): void;
+  setQuickBible(open: boolean): void;
   setView(v: View): void;
   send(cmd: Command): void;
   init(): Promise<void>;
@@ -47,10 +49,11 @@ const t0 = (l: Locale) => (k: MessageKey, v?: Record<string, string | number>) =
 export const useStore = create<Store>((set, get) => ({
   view: 'services', status: 'connecting', live: null, liveSlide: null, previewSlide: null, recoverySlide: null,
   services: [], serviceId: null, slides: [], moments: [], library: [], media: [], devices: [],
-  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, toast: null, safeManual: false, quickFind: false,
+  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, toast: null, safeManual: false, quickFind: false, quickBible: false,
 
   setView: (view) => set({ view }),
   setQuickFind: (quickFind) => set({ quickFind }),
+  setQuickBible: (quickBible) => set({ quickBible }),
   send: (cmd) => conn?.send(cmd),
   notify: (toast) => { set({ toast }); setTimeout(() => get().toast === toast && set({ toast: null }), 3500); },
 

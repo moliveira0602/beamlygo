@@ -8,6 +8,7 @@ import { LibraryView } from './views/LibraryView';
 import { MediaView } from './views/Media';
 import { ServicesView } from './views/Services';
 import { QuickFind } from './views/QuickFind';
+import { ExtraBar, QuickBible } from './views/QuickBible';
 import { ProjectionToggle } from './views/ProjectionToggle';
 import { SafeToggle } from './views/SafeToggle';
 import { SettingsView } from './views/Settings';
@@ -49,6 +50,8 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (isTypingTarget(e.target) || document.querySelector('[role="dialog"]')) return;
+      // Esc com um extra (versículo avulso) no ar: volta ao culto.
+      if (e.key === 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey && useStore.getState().live?.overlay) { e.preventDefault(); useStore.getState().send({ type: 'overlay.clear' }); return; }
       const a = actionForKey(e);
       if (a) { e.preventDefault(); runShortcut(a); }
     };
@@ -60,10 +63,19 @@ export function App() {
       if (st.quickFind) st.setQuickFind(false);
       else if (!document.querySelector('[role="dialog"]')) st.setQuickFind(true);
     };
+    // Ctrl/⌘+B abre/fecha a Bíblia rápida (também a partir de um campo de texto).
+    const onBible = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'b') return;
+      e.preventDefault();
+      const st = useStore.getState();
+      if (st.quickBible) st.setQuickBible(false);
+      else if (!document.querySelector('[role="dialog"]')) st.setQuickBible(true);
+    };
     window.addEventListener('keydown', onKey);
     window.addEventListener('keydown', onFind);
+    window.addEventListener('keydown', onBible);
     const off = window.beamly?.onShortcut(runShortcut);
-    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keydown', onFind); off?.(); };
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keydown', onFind); window.removeEventListener('keydown', onBible); off?.(); };
   }, []);
 
   return (
@@ -77,21 +89,28 @@ export function App() {
             <span className="w-4 text-center">{n.icon}</span>{t(n.key)}
           </button>
         ))}
-        <div className="mt-auto grid gap-2 px-3 pb-2"><ProjectionToggle /><SafeToggle /></div>
+        <div className="mt-auto grid gap-2 px-3 pb-2">
+          <button className="btn w-full justify-center text-xs" data-testid="quick-bible-open" onClick={() => useStore.getState().setQuickBible(true)}>📖 {t('qb.nav')} <span className="kbd">{window.beamly?.platform === 'darwin' ? '⌘B' : 'Ctrl+B'}</span></button>
+          <ProjectionToggle /><SafeToggle />
+        </div>
         <div className="flex items-center gap-2 px-4 pb-3 text-xs text-muted">
           <span className="h-2 w-2 rounded-full" style={{ background: status === 'open' ? 'var(--color-preview)' : 'var(--color-live)' }} />
           {status === 'open' ? t('conn.connected') : t('conn.reconnecting')}
         </div>
       </nav>
-      <main className="flex min-w-0 flex-1">
+      <main className="flex min-w-0 flex-1 flex-col">
+        <ExtraBar />
+        <div className="flex min-h-0 min-w-0 flex-1">
         {view === 'services' && <ServicesView />}
         {view === 'library' && <LibraryView />}
         {view === 'bible' && <BibleView />}
         {view === 'media' && <MediaView />}
         {view === 'devices' && <DevicesView />}
         {view === 'settings' && <SettingsView />}
+        </div>
       </main>
       <QuickFind />
+      <QuickBible />
       {toast && <div className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-md border border-line bg-panel-2 px-4 py-2 shadow-lg">{toast}</div>}
     </div>
   );

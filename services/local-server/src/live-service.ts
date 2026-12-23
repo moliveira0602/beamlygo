@@ -54,7 +54,8 @@ export class LiveService {
     const st = this.state;
     const live = st.live ? this.db.getSlideRevision(st.live.slideId, st.live.rev) : null;
     const base = { v: PROTOCOL_VERSION, type: 'state' as const, state: st };
-    const liveSlide = live ? { id: live.id, rev: live.rev, content: live.content } : null;
+    // Extra culto: o que o público vê é o extra, se houver; `state.live` continua a ser o slide do programa.
+    const liveSlide = st.overlay ? { id: st.overlay.id, rev: 1, content: st.overlay.content } : live ? { id: live.id, rev: live.rev, content: live.content } : null;
     if (role === 'operator') {
       return {
         ...base, liveSlide,
@@ -83,12 +84,12 @@ export class LiveService {
     const cur = liveSlide?.momentId ? moments.find((m) => m.id === liveSlide.momentId) ?? null : null;
     const after = cur ? moments[moments.findIndex((m) => m.id === cur.id) + 1] : undefined;
     return {
-      current: liveSlide ? toStageSlide(liveSlide) : null,
+      current: st.overlay ? { title: st.overlay.content.title, text: st.overlay.content.text, reference: st.overlay.content.reference, groupLabel: null } : liveSlide ? toStageSlide(liveSlide) : null,
       next: nextSlide ? toStageSlide(nextSlide) : null,
       blank: st.blank,
       moment: cur ? { title: cur.title, kind: cur.kind, responsible: cur.responsible, plannedSeconds: cur.plannedSeconds, startedAt: this.momentStarted.get(cur.id) ?? null } : null,
       nextMoment: after ? { title: after.title, kind: after.kind } : null,
-      note: liveSlide?.stageNote ?? '',
+      note: st.overlay ? '' : liveSlide?.stageNote ?? '',
       message: this.stageMessage,
       serverTime: new Date().toISOString(),
     };

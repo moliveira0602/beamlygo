@@ -516,3 +516,63 @@ test('Projeção: abrir e fechar com um clique, pelo botão do ecrã de projeç�
     await expect.poll(displays, { timeout: 10_000 }).toBe(0);
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('Bíblia rápida (extra culto): projetar um versículo avulso, andar de versículo em versículo e voltar ao culto', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-qb-'));
+  const { app, studio } = await launch(dir);
+  try {
+    // Bíblia SINTÉTICA instalada pela API (texto inventado; nenhuma tradução real nos testes).
+    await studio.evaluate(async () => {
+      const content = JSON.stringify({ format: 'beamly-bible-1', name: 'Sintética', abbreviation: 'SINT', language: 'pt', books: { 43: { 3: { 16: 'Texto sintético alfa dezasseis.', 17: 'Texto sintético beta dezassete.', 18: 'Texto sintético gama dezoito.' } } } });
+      const h = { 'content-type': 'application/json' };
+      const i = (await (await fetch('/api/bible/inspect', { method: 'POST', headers: h, body: JSON.stringify({ content }) })).json()) as { token: string };
+      await fetch('/api/bible/import', { method: 'POST', headers: h, body: JSON.stringify({ token: i.token, name: 'Sintética', abbreviation: 'SINT', language: 'pt', license: 'public-domain', declared: true }) });
+    });
+    const outs = await studio.evaluate(() => window.beamly!.outputs.list());
+    await studio.evaluate((id) => window.beamly!.outputs.open(id), outs[0]!.id);
+    const display = await displayWindow(app);
+    const onScreen = () => display.locator('body').innerText();
+
+    await studio.keyboard.press('Control+b');
+    const input = studio.getByTestId('qb-input');
+    await expect(input).toBeVisible();
+
+    // escrever mostra uma pré-visualização, mas NADA vai para o ecrã
+    await input.fill('jo 3:16');
+    await expect(studio.getByTestId('quick-bible')).toContainText('alfa dezasseis');
+    expect(await onScreen()).not.toContain('sintético');
+
+    // Enter projeta, sem culto aberto e sem criar slides
+    await input.press('Enter');
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('alfa dezasseis');
+    await expect(studio.getByTestId('extra-bar')).toBeVisible();
+
+    // ↓ próximo versículo, ↓ outro, ↓ no fim avisa e não muda o ecrã, ↑ volta atrás
+    await input.press('ArrowDown');
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('beta dezassete');
+    await input.press('ArrowDown');
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('gama dezoito');
+    await input.press('ArrowDown');
+    await expect(studio.getByTestId('qb-msg')).toContainText(/mais versículos|more verses|más versículos/);
+    expect(await onScreen()).toContain('gama dezoito');
+    await input.press('ArrowUp');
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('beta dezassete');
+
+    // Esc fecha o painel, o extra continua no ar; Esc outra vez volta ao culto (ecrã sem o versículo)
+    await studio.keyboard.press('Escape');
+    await expect(studio.getByTestId('qb-input')).toHaveCount(0);
+    await expect(studio.getByTestId('extra-bar')).toBeVisible();
+    expect(await onScreen()).toContain('beta dezassete');
+    await studio.keyboard.press('Escape');
+    await expect(studio.getByTestId('extra-bar')).toHaveCount(0);
+    await expect.poll(onScreen, { timeout: 8000 }).not.toContain('sintético');
+
+    // o botão "Voltar ao culto" do painel também limpa
+    await studio.keyboard.press('Control+b');
+    await studio.getByTestId('qb-input').fill('jo 3:18');
+    await studio.getByTestId('qb-show').click();
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('gama dezoito');
+    await studio.getByTestId('qb-back').click();
+    await expect.poll(onScreen, { timeout: 8000 }).not.toContain('sintético');
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});

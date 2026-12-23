@@ -6,7 +6,7 @@ import {
   type BibleLocale, type ParsedBible,
 } from '@beamly/core';
 import type { BeamlyDb } from '@beamly/database';
-import type { BibleVerseDto, Slide } from '@beamly/protocol';
+import type { BibleVerseDto, Slide, SlideContentInput } from '@beamly/protocol';
 import type { LiveService } from './live-service';
 
 type Guard = { onRequest: unknown };
@@ -46,6 +46,28 @@ export function resolveBible(db: BeamlyDb, refText: string, ids: string[]):
   }
   if (per.some((x) => x.verses.length > MAX_VERSES_PER_REQUEST)) return { ok: false, status: 400, body: { error: 'too_many_verses', max: MAX_VERSES_PER_REQUEST } };
   return { ok: true, ref: p.ref, per };
+}
+
+type Resolved = Extract<ReturnType<typeof resolveBible>, { ok: true }>;
+interface BuiltChunk { content: SlideContentInput; first: { c: number; v: number }; last: { c: number; v: number } }
+
+/** Blocos de versículos prontos a projetar (uma ou duas traduções): usado pelos slides do culto e pela projeção rápida. */
+function buildVerseContents(r: Resolved, loc: BibleLocale, maxChars: number): BuiltChunk[] | null {
+  const primary = r.per[0]!;
+  if (primary.verses.length === 0) return null;
+  const second = r.per[1];
+  const secondBy = new Map((second?.verses ?? []).map((v) => [`${v.chapter}:${v.verse}`, v.text]));
+  const abbr = r.per.map((x) => x.abbreviation).join(' · ');
+  return chunkVerses(primary.verses, loc, maxChars).map((ch) => {
+    const text = second
+      ? `${ch.text}\n\n${ch.verses.map((v) => secondBy.get(`${v.chapter}:${v.verse}`)).filter(Boolean).join(' ')}`.trim()
+      : ch.text;
+    const f = ch.verses[0]!, l = ch.verses[ch.verses.length - 1]!;
+    return {
+      content: { kind: 'verse', title: ch.label, text, reference: `${ch.label} · ${abbr}`, groupLabel: null, backgroundMediaId: null, backgroundKind: null },
+      first: { c: f.chapter, v: f.verse }, last: { c: l.chapter, v: l.verse },
+    };
+  });
 }
 
 export function registerBibleRoutes(c: BibleRouteCtx) {
@@ -131,24 +153,59 @@ export function registerBibleRoutes(c: BibleRouteCtx) {
     if (b.data.momentId && !db.getMoment(b.data.momentId)) return reply.code(400).send({ error: 'unknown_moment' });
     const r = resolveBible(db, b.data.ref, b.data.translations);
     if (!r.ok) return reply.code(r.status).send(r.body);
-    const primary = r.per[0]!;
-    if (primary.verses.length === 0) return reply.code(404).send({ error: 'no_verses' });
+    const built = buildVerseContents(r, bibleLocale(db, b.data.locale), b.data.maxChars);
+    if (!built) return reply.code(404).send({ error: 'no_verses' });
     const loc = bibleLocale(db, b.data.locale);
-    const second = r.per[1];
-    const secondBy = new Map((second?.verses ?? []).map((v) => [`${v.chapter}:${v.verse}`, v.text]));
-    const abbr = r.per.map((x) => x.abbreviation).join(' · ');
-    const chunks = chunkVerses(primary.verses, loc, b.data.maxChars);
-    const contents = chunks.map((ch) => {
-      const text = second
-        ? `${ch.text}\n\n${ch.verses.map((v) => secondBy.get(`${v.chapter}:${v.verse}`)).filter(Boolean).join(' ')}`.trim()
-        : ch.text;
-      return { kind: 'verse' as const, title: ch.label, text, reference: `${ch.label} · ${abbr}`, groupLabel: null, backgroundMediaId: null, backgroundKind: null };
-    });
+    const contents = built.map((x) => x.content);
     const created: Slide[] = db.addSlides(b.data.serviceId, contents, [], b.data.momentId);
     live.broadcastChanged('slides', b.data.serviceId);
     // Se este é o culto carregado, o primeiro slide fica em Preview (nunca vai para o ar sem confirmação).
     let previewed = false;
     if (live.current.serviceId === b.data.serviceId && created[0]) previewed = live.execute('operator', { type: 'preview.select', slideId: created[0].id }).ok;
     return { slides: created, previewed, label: formatReference(r.ref, loc) };
+  });
+
+  /**
+   * Projeção rápida ("extra culto"): mostra uma passagem por cima do culto, sem a pôr no programa.
+   * `dryRun` só devolve o que seria mostrado (pré-visualização). `chunk` escolhe o bloco de uma passagem longa.
+   */
+  app.post('/api/bible/show', c.operatorOnly as object, async (req: FastifyRequest, reply: FastifyReply) => {
+    const b = z.object({
+      ref: z.string().max(200).optional(), translations: z.array(z.string().max(80)).min(1).max(2), chunk: z.number().int().min(0).max(500).default(0),
+      /** andar a partir do que está no ar: versículo seguinte/anterior (muda de capítulo se for preciso) */
+      step: z.object({ book: z.number().int().min(1).max(66), c: z.number().int().min(1).max(200), v: z.number().int().min(1).max(200), dir: z.enum(['next', 'prev']) }).optional(),
+      maxChars: z.number().int().min(80).max(1200).default(280), locale: z.string().max(8).optional(), dryRun: z.boolean().default(false),
+    }).safeParse(req.body);
+    if (!b.success || (!b.data.ref && !b.data.step)) return reply.code(400).send({ error: 'bad_request' });
+    const loc = bibleLocale(db, b.data.locale);
+    const refText = (book: number, from: { c: number; v: number }, to = from) => formatReference({ book, ranges: [{ from, to }] }, loc);
+    let ref = b.data.ref ?? '';
+    if (b.data.step) {
+      const { book, c, v, dir } = b.data.step;
+      const has = (rt: string) => { const x = resolveBible(db, rt, b.data.translations); return x.ok && (x.per[0]?.verses.length ?? 0) > 0 ? x : null; };
+      let found: string | null = null;
+      if (dir === 'next') {
+        for (const cand of [{ c, v: v + 1 }, { c: c + 1, v: 1 }]) { const rt = refText(book, cand); if (has(rt)) { found = rt; break; } }
+      } else if (v > 1) {
+        found = refText(book, { c, v: v - 1 });
+      } else if (c > 1) {
+        const whole = has(refText(book, { c: c - 1, v: 1 }, { c: c - 1, v: 200 }));
+        const last = whole?.per[0]?.verses.at(-1);
+        if (last) found = refText(book, { c: last.chapter, v: last.verse });
+      }
+      if (!found || !has(found)) return reply.code(404).send({ error: 'end_of_book' });
+      ref = found;
+    }
+    const r = resolveBible(db, ref, b.data.translations);
+    if (!r.ok) return reply.code(r.status).send(r.body);
+    const built = buildVerseContents(r, loc, b.data.maxChars);
+    if (!built) return reply.code(404).send({ error: 'no_verses' });
+    const index = Math.min(b.data.chunk, built.length - 1);
+    const pick = built[index]!;
+    const out = { content: pick.content, chunks: built.length, index, book: r.ref.book, first: pick.first, last: pick.last, label: formatReference(r.ref, loc) };
+    if (b.data.dryRun) return out;
+    const res = live.execute('operator', { type: 'overlay.show', content: pick.content as never });
+    if (!res.ok) return reply.code(409).send({ error: res.code });
+    return out;
   });
 }

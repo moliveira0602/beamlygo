@@ -33,27 +33,27 @@ export function applyCommand(state: LiveState, cmd: Command, slides: OrderedSlid
   switch (cmd.type) {
     case 'service.load': {
       const first = slides[0] ? { slideId: slides[0].id, rev: slides[0].rev } : null;
-      return commit({ serviceId: cmd.serviceId, preview: first, live: null, blank: false, recovery: null });
+      return commit({ serviceId: cmd.serviceId, preview: first, live: null, blank: false, recovery: null, overlay: null });
     }
     case 'preview.select': {
       if (!state.serviceId) return { ok: false, code: 'no_service', state };
       const ref = refOf(cmd.slideId);
       if (!ref) return { ok: false, code: 'unknown_slide', state };
       return state.direct && !state.recovery
-        ? commit({ preview: ref, live: ref, blank: false })
+        ? commit({ preview: ref, live: ref, blank: false, overlay: null })
         : commit({ preview: ref });
     }
     case 'live.take': {
       if (!state.preview) return { ok: false, code: 'no_preview', state };
       // O Preview pode ter ficado numa revisão antiga; ao confirmar, usa a revisão corrente.
       const fresh = refOf(state.preview.slideId) ?? state.preview;
-      return commit({ preview: fresh, live: fresh, blank: false });
+      return commit({ preview: fresh, live: fresh, blank: false, overlay: null });
     }
     case 'live.goto': {
       if (!state.serviceId) return { ok: false, code: 'no_service', state };
       const ref = refOf(cmd.slideId);
       if (!ref) return { ok: false, code: 'unknown_slide', state };
-      return commit({ preview: ref, live: ref, blank: false });
+      return commit({ preview: ref, live: ref, blank: false, overlay: null });
     }
     case 'live.next':
     case 'live.prev': {
@@ -69,7 +69,7 @@ export function applyCommand(state: LiveState, cmd: Command, slides: OrderedSlid
       if (target >= slides.length) return { ok: false, code: 'end_of_service', state };
       const s = slides[target]!;
       const ref = { slideId: s.id, rev: s.rev };
-      return commit({ preview: ref, live: ref, blank: false });
+      return commit({ preview: ref, live: ref, blank: false, overlay: null });
     }
     case 'live.blank':
       return commit({ blank: cmd.on ?? !state.blank });
@@ -77,14 +77,19 @@ export function applyCommand(state: LiveState, cmd: Command, slides: OrderedSlid
       return commit({ direct: cmd.on });
     case 'live.resume': {
       if (!state.recovery) return { ok: false, code: 'no_recovery', state };
-      return commit({ live: state.recovery, preview: state.recovery, recovery: null, blank: false });
+      return commit({ live: state.recovery, preview: state.recovery, recovery: null, blank: false, overlay: null });
     }
     case 'live.discard': {
       if (!state.recovery) return { ok: false, code: 'no_recovery', state };
-      return commit({ recovery: null, live: null });
+      return commit({ recovery: null, live: null, overlay: null });
     }
     case 'live.stop':
-      return commit({ live: null, blank: false });
+      return commit({ live: null, blank: false, overlay: null });
+    case 'overlay.show':
+      // Extra culto: projeta por cima sem mexer em `live` (o programa continua onde estava). Não precisa de culto carregado.
+      return commit({ overlay: { id: `extra-${state.seq + 1}`, content: cmd.content }, blank: false });
+    case 'overlay.clear':
+      return state.overlay ? commit({ overlay: null }) : { ok: true, state, changed: false };
   }
 }
 
@@ -96,6 +101,7 @@ export function stateForRecovery(saved: LiveState): LiveState {
     seq: saved.seq + 1,
     live: null,
     blank: false,
+    overlay: null, // o extra não é retomado: após uma falha só se oferece retomar o programa
     recovery: wasLive ?? saved.recovery,
   };
 }

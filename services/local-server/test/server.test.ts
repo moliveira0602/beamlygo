@@ -822,6 +822,57 @@ describe('Bíblia (servidor)', () => {
     expect(bi.slides[0]!.content.reference).toBe('João 3:16 · BTE · TBE');
   });
 
+  it('projeção rápida (extra culto): mostra por cima do culto sem criar slides, passagens longas em blocos, pré-visualização sem projetar', async () => {
+    await install();
+    const { service, slides } = await makeService(2);
+    await srv.live.execute('operator', { type: 'service.load', serviceId: service.id });
+    await srv.live.execute('operator', { type: 'live.goto', slideId: slides[1]!.id });
+    const before = srv.db.listSlides(service.id).length;
+
+    // pré-visualização: devolve o conteúdo e NÃO projeta
+    const dry = (await (await api('/api/bible/show', { method: 'POST', body: json({ ref: 'Jo 3:16', translations: ['bte-pt'], dryRun: true }) })).json()) as { content: { title: string; text: string }; chunks: number; first: { c: number; v: number } };
+    expect(dry.content.title).toBe('João 3:16');
+    expect(srv.live.current.overlay).toBeNull();
+
+    const r = await api('/api/bible/show', { method: 'POST', body: json({ ref: 'Jo 3:16', translations: ['bte-pt'] }) });
+    expect(r.status).toBe(200);
+    expect(srv.live.current.overlay?.content.title).toBe('João 3:16');
+    expect(srv.live.current.live?.slideId).toBe(slides[1]!.id);     // o programa fica onde estava
+    expect(srv.db.listSlides(service.id)).toHaveLength(before);     // nada entrou no programa do culto
+
+    // o Display recebe o extra como slide no ar; o Remote/Stage também
+    const disp = srv.live.buildState('display');
+    expect(disp.type === 'state' && disp.liveSlide?.content.title).toBe('João 3:16');
+    expect(srv.live.buildStage().current?.title).toBe('João 3:16');
+
+    // passagem longa → blocos; escolher o bloco 1
+    const long = (await (await api('/api/bible/show', { method: 'POST', body: json({ ref: 'Salmos 23', translations: ['bte-pt'], maxChars: 200, chunk: 1 }) })).json()) as { chunks: number; index: number; content: { title: string } };
+    expect(long.chunks).toBeGreaterThan(1);
+    expect(long.index).toBe(1);
+
+    // voltar ao culto
+    srv.live.execute('operator', { type: 'overlay.clear' });
+    const back = srv.live.buildState('display');
+    expect(back.type === 'state' && back.liveSlide?.id).toBe(slides[1]!.id);
+
+    // andar de versículo em versículo a partir do que está no ar
+    const step = (book: number, c: number, v: number, dir: 'next' | 'prev') => api('/api/bible/show', { method: 'POST', body: json({ translations: ['bte-pt'], step: { book, c, v, dir }, dryRun: true }) });
+    const nx = (await (await step(43, 3, 16, 'next')).json()) as { content: { title: string }; first: { c: number; v: number } };
+    expect(nx.content.title).toBe('João 3:17');
+    const pv = (await (await step(43, 3, 17, 'prev')).json()) as { content: { title: string } };
+    expect(pv.content.title).toBe('João 3:16');
+    expect((await step(43, 3, 200, 'next')).status).toBe(404);               // fim do que existe nesta tradução
+    expect((await step(43, 1, 1, 'prev')).status).toBe(404);                  // antes do primeiro versículo
+    expect((await api('/api/bible/show', { method: 'POST', body: json({ translations: ['bte-pt'] }) })).status).toBe(400); // sem ref nem step
+
+    // erros
+    const post = (b: Record<string, unknown>) => api('/api/bible/show', { method: 'POST', body: json({ ref: 'Jo 3:16', translations: ['bte-pt'], ...b }) });
+    expect((await post({ ref: 'lixo' })).status).toBe(400);
+    expect((await post({ translations: ['nao-existe'] })).status).toBe(404);
+    expect((await post({ ref: 'Jo 9:9' })).status).toBe(404);
+    expect((await post({ translations: [] })).status).toBe(400);
+  });
+
   it('slides da Bíblia: validações (culto, momento, referência, tradução, versículos inexistentes)', async () => {
     await install();
     const { service } = await makeService(1);
