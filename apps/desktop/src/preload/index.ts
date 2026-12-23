@@ -1,0 +1,36 @@
+import { contextBridge, ipcRenderer } from 'electron';
+
+/**
+ * Superfície mínima exposta ao renderer. Sem acesso a fs, processos nem tokens:
+ * a autenticação é um cookie httpOnly que o renderer nem consegue ler.
+ */
+const info = ipcRenderer.sendSync('app:info') as { version: string; platform: string; dataDir: string };
+
+const subscribe = (channel: string, cb: (...a: unknown[]) => void) => {
+  const h = (_e: unknown, ...a: unknown[]) => cb(...a);
+  ipcRenderer.on(channel, h);
+  return () => ipcRenderer.removeListener(channel, h);
+};
+
+contextBridge.exposeInMainWorld('beamly', {
+  version: info.version,
+  platform: info.platform,
+  dataDir: info.dataDir,
+  outputs: {
+    list: () => ipcRenderer.invoke('outputs:list'),
+    open: (id: number) => ipcRenderer.invoke('outputs:open', id),
+    close: (id: number) => ipcRenderer.invoke('outputs:close', id),
+    test: (id: number) => ipcRenderer.invoke('outputs:test', id),
+    setMargin: (pct: number) => ipcRenderer.invoke('outputs:margin', pct),
+    onChange: (cb: () => void) => subscribe('outputs:changed', cb),
+  },
+  bible: { pick: () => ipcRenderer.invoke('bible:pick') },
+  stage: {
+    open: (layout: string) => ipcRenderer.invoke('stage:open', layout),
+    close: () => ipcRenderer.invoke('stage:close'),
+    state: () => ipcRenderer.invoke('stage:state'),
+    setLayout: (layout: string) => ipcRenderer.invoke('stage:layout', layout),
+    onChange: (cb: () => void) => subscribe('stage:changed', cb),
+  },
+  onShortcut: (cb: (action: string) => void) => subscribe('shortcut', (a) => cb(String(a))),
+});

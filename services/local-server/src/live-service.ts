@@ -1,0 +1,225 @@
+import { randomUUID } from 'node:crypto';
+import type { WebSocket } from 'ws';
+import { applyCommand, stateForRecovery } from '@beamly/core';
+import type { BeamlyDb } from '@beamly/database';
+import {
+  ClientMessage, initialLiveState, PROTOCOL_VERSION, ROLE_COMMANDS,
+  type Command, type LiveState, type Role, type ServerMessage, type Slide, type StageSlide, type StageView,
+} from '@beamly/protocol';
+
+interface Client { socket: WebSocket; role: Role; deviceId: string; viaLan: boolean; tokens: number; refilled: number }
+
+/** Limite de comandos por ligação: rajada de 30, 15/s sustentado (protege contra toques em loop/abuso). */
+const BURST = 30;
+const REFILL_PER_SEC = 15;
+
+/** Remove o que é só do operador/palco: nota privada e nota de palco. */
+const stripNote = (s: Slide): Slide => ({ ...s, note: '', stageNote: '' });
+const toStageSlide = (s: Slide): StageSlide => ({ title: s.content.title, text: s.content.text, reference: s.content.reference, groupLabel: s.content.groupLabel });
+const MAX_STAGE_MESSAGE = 240;
+
+/**
+ * Dono do estado ao vivo. O servidor local é a autoridade: a cloud nunca entra aqui.
+ * Persiste cada alteração (estado + journal) numa transação.
+ */
+export class LiveService {
+  private state: LiveState;
+  /** chamado quando o slide no ar muda (nunca pode impedir a projeção: erros são engolidos) */
+  onSlideChange: ((prev: string | null, next: string | null) => void) | null = null;
+  private readonly clients = new Set<Client>();
+  private readonly seen = new Map<string, true>(); // idempotência de comandos (LRU simples)
+  /** Momento no ar desde quando (só em memória: após reinício fica desconhecido, nunca inventado). */
+  private readonly momentStarted = new Map<string, string>();
+  private lastMomentId: string | null = null;
+  /** Mensagem silenciosa para o palco. Efémera de propósito e fora do LiveState: nunca chega ao Display. */
+  private stageMessage: { id: string; text: string } | null = null;
+
+  constructor(private readonly db: BeamlyDb, private readonly serverVersion: string) {
+    const saved = db.loadLiveState() ?? initialLiveState();
+    this.state = stateForRecovery(saved);
+    db.tx(() => {
+      db.saveLiveState(this.state);
+      db.appendLiveEvent('startup', { recovery: this.state.recovery });
+    });
+  }
+
+  get current(): LiveState { return this.state; }
+
+  private orderedSlides() {
+    return this.state.serviceId ? this.db.listSlides(this.state.serviceId).map((s) => ({ id: s.id, rev: s.rev })) : [];
+  }
+
+  /** Mensagem de estado adaptada ao papel: notas e preview só para quem tem direito. */
+  buildState(role: Role): ServerMessage {
+    const st = this.state;
+    const live = st.live ? this.db.getSlideRevision(st.live.slideId, st.live.rev) : null;
+    const base = { v: PROTOCOL_VERSION, type: 'state' as const, state: st };
+    const liveSlide = live ? { id: live.id, rev: live.rev, content: live.content } : null;
+    if (role === 'operator') {
+      return {
+        ...base, liveSlide,
+        previewSlide: st.preview ? this.db.getSlideRevision(st.preview.slideId, st.preview.rev) : null,
+        recoverySlide: st.recovery ? this.db.getSlideRevision(st.recovery.slideId, st.recovery.rev) : null,
+      };
+    }
+    if (role === 'remote') {
+      const p = st.preview ? this.db.getSlideRevision(st.preview.slideId, st.preview.rev) : null;
+      return { ...base, liveSlide, previewSlide: p ? stripNote(p) : null, recoverySlide: null };
+    }
+    // display, stage, viewer: só o que é público; nada de preview, recuperação ou notas.
+    const publicState: LiveState = { ...st, preview: null, recovery: null };
+    return { ...base, state: publicState, liveSlide, previewSlide: null, recoverySlide: null };
+  }
+
+  /** Vista do palco: o que o público vê continua visível (mesmo com o ecrã preto) + o que só o palco pode ver. */
+  buildStage(): StageView {
+    const st = this.state;
+    const liveSlide = st.live ? this.db.getSlideRevision(st.live.slideId, st.live.rev) : null;
+    const order = this.orderedSlides();
+    const idx = st.live ? order.findIndex((o) => o.id === st.live!.slideId) : -1;
+    const nextRef = idx >= 0 ? order[idx + 1] : (st.serviceId && !st.live ? order[0] : undefined);
+    const nextSlide = nextRef ? this.db.getSlide(nextRef.id) : null;
+    const moments = st.serviceId ? this.db.listMoments(st.serviceId) : [];
+    const cur = liveSlide?.momentId ? moments.find((m) => m.id === liveSlide.momentId) ?? null : null;
+    const after = cur ? moments[moments.findIndex((m) => m.id === cur.id) + 1] : undefined;
+    return {
+      current: liveSlide ? toStageSlide(liveSlide) : null,
+      next: nextSlide ? toStageSlide(nextSlide) : null,
+      blank: st.blank,
+      moment: cur ? { title: cur.title, kind: cur.kind, responsible: cur.responsible, plannedSeconds: cur.plannedSeconds, startedAt: this.momentStarted.get(cur.id) ?? null } : null,
+      nextMoment: after ? { title: after.title, kind: after.kind } : null,
+      note: liveSlide?.stageNote ?? '',
+      message: this.stageMessage,
+      serverTime: new Date().toISOString(),
+    };
+  }
+
+  /** Mensagem silenciosa do operador para os monitores de palco. `null`/vazio limpa. */
+  setStageMessage(text: string | null) {
+    const t = (text ?? '').trim().slice(0, MAX_STAGE_MESSAGE);
+    this.stageMessage = t ? { id: randomUUID(), text: t } : null;
+    this.broadcastStage();
+  }
+  get currentStageMessage() { return this.stageMessage; }
+
+  broadcastStage() {
+    for (const c of this.clients) if (c.role === 'stage') this.send(c, { v: PROTOCOL_VERSION, type: 'stage', view: this.buildStage() });
+  }
+
+  private trackMoment() {
+    try {
+      const slide = this.state.live ? this.db.getSlide(this.state.live.slideId) : null;
+      const mid = slide?.momentId ?? null;
+      if (mid && mid !== this.lastMomentId) this.momentStarted.set(mid, new Date().toISOString());
+      if (mid) this.lastMomentId = mid; // sair para um slide sem momento e voltar não reinicia o relógio
+    } catch { /* o palco nunca interrompe a projeção */ }
+  }
+
+  addClient(socket: WebSocket, role: Role, deviceId: string, viaLan = false) {
+    const client: Client = { socket, role, deviceId, viaLan, tokens: BURST, refilled: Date.now() };
+    this.clients.add(client);
+    this.send(client, { v: PROTOCOL_VERSION, type: 'hello', role, serverVersion: this.serverVersion });
+    this.send(client, this.buildState(role));
+    if (role === 'stage') this.send(client, { v: PROTOCOL_VERSION, type: 'stage', view: this.buildStage() });
+    socket.on('close', () => this.clients.delete(client));
+    socket.on('error', () => this.clients.delete(client));
+    socket.on('message', (raw, isBinary) => {
+      if (isBinary) return;
+      this.onMessage(client, raw.toString());
+    });
+    return client;
+  }
+
+  /** Corta todas as ligações vindas da rede (ao desligar o Remote). */
+  dropLan() { for (const c of this.clients) if (c.viaLan) c.socket.close(4403, 'remote_disabled'); }
+
+  /** Corta ligações de um dispositivo revogado. */
+  dropDevice(deviceId: string) {
+    for (const c of this.clients) if (c.deviceId === deviceId) c.socket.close(4401, 'revoked');
+  }
+
+  /**
+   * Após editar um slide que está em Preview, o Preview passa a apontar para a nova revisão.
+   * NUNCA toca em `live`: o que está no ar só muda com Take explícito.
+   */
+  refreshPreview(slideId: string, rev: number) {
+    if (this.state.preview?.slideId !== slideId || this.state.preview.rev === rev) return;
+    this.state = { ...this.state, seq: this.state.seq + 1, preview: { slideId, rev } };
+    this.db.saveLiveState(this.state);
+    this.broadcastState();
+  }
+
+  get clientCount() { return this.clients.size; }
+  countRole(role: Role) { return [...this.clients].filter((c) => c.role === role).length; }
+  get lanClientCount() { return [...this.clients].filter((c) => c.viaLan).length; }
+
+  /** Encerramento limpo: fecha todas as ligações para o servidor poder terminar. */
+  closeAll() {
+    for (const c of this.clients) c.socket.close(1001, 'server_closing');
+    this.clients.clear();
+  }
+  connectedDeviceIds(): Set<string> { return new Set([...this.clients].map((c) => c.deviceId)); }
+
+  private send(c: Client, msg: ServerMessage) {
+    if (c.socket.readyState === c.socket.OPEN) c.socket.send(JSON.stringify(msg));
+  }
+
+  broadcastState() {
+    this.trackMoment();
+    for (const c of this.clients) this.send(c, this.buildState(c.role));
+    this.broadcastStage();
+  }
+
+  broadcastChanged(what: Extract<ServerMessage, { type: 'changed' }>['what'], serviceId?: string) {
+    const msg: ServerMessage = { v: PROTOCOL_VERSION, type: 'changed', what, ...(serviceId ? { serviceId } : {}) };
+    for (const c of this.clients) if (c.role === 'operator' || c.role === 'remote') this.send(c, msg);
+    this.broadcastStage(); // edição de slide/momento/nota de palco reflete-se logo no palco
+  }
+
+  private onMessage(client: Client, raw: string) {
+    let json: unknown;
+    try { json = JSON.parse(raw); } catch { return; }
+    const parsed = ClientMessage.safeParse(json);
+    if (!parsed.success) {
+      const id = typeof (json as { id?: unknown })?.id === 'string' ? (json as { id: string }).id : 'unknown';
+      return this.send(client, { v: PROTOCOL_VERSION, type: 'nack', id, code: 'bad_message', message: 'Mensagem inválida' });
+    }
+    const { id, command } = parsed.data;
+    const nowMs = Date.now();
+    client.tokens = Math.min(BURST, client.tokens + ((nowMs - client.refilled) / 1000) * REFILL_PER_SEC);
+    client.refilled = nowMs;
+    if (client.tokens < 1) return this.send(client, { v: PROTOCOL_VERSION, type: 'nack', id, code: 'rate_limited', message: 'rate_limited' });
+    client.tokens -= 1;
+    if (this.seen.has(id)) return this.send(client, { v: PROTOCOL_VERSION, type: 'ack', id, ok: true, duplicate: true });
+    this.seen.set(id, true);
+    if (this.seen.size > 500) this.seen.delete(this.seen.keys().next().value as string);
+
+    const res = this.execute(client.role, command);
+    if (res.ok) this.send(client, { v: PROTOCOL_VERSION, type: 'ack', id, ok: true });
+    else this.send(client, { v: PROTOCOL_VERSION, type: 'nack', id, code: res.code, message: res.code });
+  }
+
+  /** Executa um comando com verificação de permissão pelo papel (nunca só na UI). */
+  execute(role: Role, command: Command): { ok: true } | { ok: false; code: string } {
+    if (!ROLE_COMMANDS[role].includes(command.type)) return { ok: false, code: 'forbidden' };
+    if (command.type === 'service.load' && !this.db.getService(command.serviceId)) return { ok: false, code: 'unknown_service' };
+
+    // service.load usa os slides do culto novo; os restantes usam o culto carregado.
+    const slides = command.type === 'service.load'
+      ? this.db.listSlides(command.serviceId).map((s) => ({ id: s.id, rev: s.rev }))
+      : this.orderedSlides();
+    const result = applyCommand(this.state, command, slides);
+    if (!result.ok) return { ok: false, code: result.code };
+
+    this.db.tx(() => {
+      this.db.saveLiveState(result.state);
+      this.db.appendLiveEvent(command.type, command);
+    });
+    const prevSlide = this.state.live?.slideId ?? null;
+    this.state = result.state;
+    this.broadcastState();
+    const nextSlide = this.state.live?.slideId ?? null;
+    if (prevSlide !== nextSlide) { try { this.onSlideChange?.(prevSlide, nextSlide); } catch { /* o Flow nunca interrompe a projeção */ } }
+    return { ok: true };
+  }
+}

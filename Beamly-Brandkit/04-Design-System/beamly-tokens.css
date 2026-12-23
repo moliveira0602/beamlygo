@@ -1,0 +1,12 @@
+/* Beamly — core brand tokens */
+:root {
+  --beamly-green: #28765F;
+  --beamly-charcoal: #1C2522;
+  --beamly-white: #F8F7F4;
+  --beamly-green-on-dark: #399777;
+  --beamly-logo-white: #FFFFFF;
+  --beamly-font-heading: "Manrope", "Inter", sans-serif;
+  --beamly-font-body: "Inter", system-ui, sans-serif;
+  --beamly-radius-control: 8px;
+  --beamly-radius-panel: 12px;
+}

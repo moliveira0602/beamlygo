@@ -1,0 +1,33 @@
+# NOTA: este workflow foi escrito mas AINDA NÃO foi executado (o repositório não tem remoto).
+# Valida-o no primeiro push antes de confiar nele.
+name: ci
+on: [push, pull_request]
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm test
+      - run: pnpm audit --prod --audit-level high
+  package:
+    needs: checks
+    strategy:
+      matrix: { os: [macos-latest, windows-latest] }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter @beamly/desktop test:e2e
+      - run: pnpm --filter @beamly/desktop exec electron-builder ${{ matrix.os == 'macos-latest' && '--mac dmg --arm64' || '--win nsis --x64' }} --publish never
+      - uses: actions/upload-artifact@v4
+        with: { name: installer-${{ matrix.os }}, path: apps/desktop/release/*.[de][mx][ge] }

@@ -1,0 +1,22 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "border-accent-on-rounded",
+        "value": "*",
+        "files": [
+          "apps/remote/src/styles.css"
+        ],
+        "createdAt": "2026-12-22T22:01:53.381Z",
+        "reason": "assistant: false positive; .tabs button sets border-radius:0 and the 3px bottom border is a tab underline indicator, not a card border"
+      },
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "createdAt": "2026-12-23T00:33:58.354Z"
+      }
+    ]
+  }
+}

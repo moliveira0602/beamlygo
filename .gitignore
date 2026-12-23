@@ -12,3 +12,5 @@ coverage/
 .kilo/
 .vscode/
 *.tar.gz
+test-results/
+playwright-report/

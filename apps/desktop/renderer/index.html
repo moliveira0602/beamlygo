@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Beamly Studio</title>
+  </head>
+  <body>
+    <!-- Preloader: visível até o React montar e os dados chegarem (ver App.tsx). Sem scripts inline (CSP). -->
+    <div id="boot" role="status" aria-live="polite" aria-label="Beamly">
+      <img src="/src/assets/beamly-logo.svg" alt="Beamly" />
+      <div class="boot-bar" role="progressbar"><span></span></div>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

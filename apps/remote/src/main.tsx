@@ -1,0 +1,191 @@
+import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import '@beamly/ui/fonts.css';
+import { detectLocale, translate, type MessageKey } from '@beamly/i18n';
+import type { LiveState, PublicSlide, ServerMessage, Slide } from '@beamly/protocol';
+import { connect, SlideStage, type Command, type ConnStatus, type Connection } from '@beamly/ui';
+
+const locale = detectLocale(navigator.languages ?? [navigator.language]);
+const t = (k: MessageKey, v?: Record<string, string | number>) => translate(locale, k, v);
+const mediaUrl = (h: string) => `/media/${h}`;
+const buzz = (ms = 15) => { try { navigator.vibrate?.(ms); } catch { /* iOS não suporta */ } };
+
+type Phase = 'checking' | 'pair' | 'ready';
+
+async function redeem(code: string): Promise<boolean> {
+  const r = await fetch('/api/pair/redeem', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) }).catch(() => null);
+  return !!r?.ok;
+}
+
+function Pair({ onDone, reason }: { onDone(): void; reason: MessageKey | null }) {
+  const [code, setCode] = useState('');
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const submit = async (c: string) => {
+    setBusy(true); setError(false);
+    if (await redeem(c)) onDone(); else { setError(true); setBusy(false); }
+  };
+  return (
+    <div className="app"><div className="center">
+      <h2>{t('rc.pairTitle')}</h2>
+      <p className="muted">{t('rc.pairHint')}</p>
+      {reason && <div className="banner">{t(reason)}</div>}
+      <input inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code} placeholder="0000000" onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 7))} />
+      {error && <div className="err">{t('rc.pairError')}</div>}
+      <button className="primary" disabled={code.length !== 7 || busy} onClick={() => void submit(code)}>{t('rc.pairBtn')}</button>
+    </div></div>
+  );
+}
+
+function Remote({ onLost }: { onLost(reason: MessageKey): void }) {
+  const [status, setStatus] = useState<ConnStatus>('connecting');
+  const [state, setState] = useState<LiveState | null>(null);
+  const [liveSlide, setLive] = useState<PublicSlide | null>(null);
+  const [previewSlide, setPreview] = useState<Slide | null>(null);
+  const [slides, setSlides] = useState<Slide[]>([]);
+  const [tab, setTab] = useState<'control' | 'order'>('control');
+  const [toast, setToast] = useState<string | null>(null);
+  const [rtt, setRtt] = useState<number | null>(null);
+  const conn = useRef<Connection | null>(null);
+  const serviceId = state?.serviceId ?? null;
+
+  const flash = (m: string) => { setToast(m); setTimeout(() => setToast((x) => (x === m ? null : x)), 1800); };
+  const loadSlides = useCallback(async (id: string) => {
+    const r = await fetch(`/api/services/${id}/slides`).catch(() => null);
+    if (r?.ok) setSlides((await r.json()) as Slide[]);
+  }, []);
+
+  useEffect(() => {
+    conn.current = connect({
+      onStatus: setStatus,
+      onMessage: (m: ServerMessage) => {
+        if (m.type === 'state') { setState(m.state); setLive(m.liveSlide); setPreview(m.previewSlide); }
+        else if (m.type === 'changed' && (m.what === 'slides' || m.what === 'services')) setServiceTick((x) => x + 1);
+        else if (m.type === 'nack' && (m.code === 'end_of_service' || m.code === 'start_of_service')) { buzz(40); flash(t(m.code === 'end_of_service' ? 'rc.end' : 'rc.start')); }
+        else if (m.type === 'nack' && m.code === 'rate_limited') flash('…');
+      },
+    });
+    return () => conn.current?.close();
+  }, []);
+  const [serviceTick, setServiceTick] = useState(0);
+  useEffect(() => { if (serviceId) void loadSlides(serviceId); else setSlides([]); }, [serviceId, serviceTick, loadSlides]);
+
+  // Ligação perdida: distinguir "sessão revogada/expirada" de "rede em baixo".
+  useEffect(() => {
+    if (status !== 'closed') return;
+    const timer = setTimeout(async () => {
+      const r = await fetch('/api/me').catch(() => null);
+      if (r && r.status === 401) onLost('rc.expired');
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [status, onLost]);
+
+  // Latência real (HTTP) e ecrã sempre ligado durante o culto.
+  useEffect(() => {
+    const ping = async () => { const t0 = performance.now(); const r = await fetch('/healthz', { cache: 'no-store' }).catch(() => null); setRtt(r?.ok ? Math.round(performance.now() - t0) : null); };
+    void ping(); const id = setInterval(ping, 5000);
+    return () => clearInterval(id);
+  }, []);
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null;
+    const acquire = () => { void navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); };
+    acquire();
+    const vis = () => document.visibilityState === 'visible' && acquire();
+    document.addEventListener('visibilitychange', vis);
+    return () => { document.removeEventListener('visibilitychange', vis); void lock?.release(); };
+  }, []);
+
+  const online = status === 'open';
+  const send = (cmd: Command) => { if (!online) return; buzz(); conn.current?.send(cmd); };
+
+  // Swipe no monitor: esquerda = seguinte, direita = anterior.
+  const touchX = useRef<number | null>(null);
+  const onTouchEnd = (e: React.TouchEvent) => {
+    if (touchX.current === null) return;
+    const dx = e.changedTouches[0]!.clientX - touchX.current; touchX.current = null;
+    if (dx < -50) send({ type: 'live.next' }); else if (dx > 50) send({ type: 'live.prev' });
+  };
+
+  const lastTap = useRef<{ id: string; at: number } | null>(null);
+  const tapSlide = (id: string) => {
+    const now = Date.now();
+    if (lastTap.current?.id === id && now - lastTap.current.at < 350) { send({ type: 'live.goto', slideId: id }); lastTap.current = null; }
+    else { send({ type: 'preview.select', slideId: id }); lastTap.current = { id, at: now }; }
+  };
+
+  const liveRef = state?.live?.slideId; const prevRef = state?.preview?.slideId;
+  const preview = useMemo(() => (previewSlide ? { id: previewSlide.id, rev: previewSlide.rev, content: previewSlide.content } : null), [previewSlide]);
+
+  return (
+    <div className="app">
+      <div className="bar">
+        <span className={`dot ${online ? '' : 'off'}`} />
+        <span>{online ? t('rc.connected') : t('rc.reconnecting')}</span>
+        <span className="grow" />
+        {rtt !== null && online && <span>{rtt} ms</span>}
+        <button style={{ padding: '4px 10px', fontSize: 12 }} onClick={async () => { await fetch('/api/logout', { method: 'POST' }); onLost('rc.revoked'); }}>{t('rc.forget')}</button>
+      </div>
+      {!online && <div className="banner" style={{ margin: 14 }}><strong>{t('rc.offline')}</strong><br />{t('rc.offlineHelp')}</div>}
+      <div className="tabs">
+        <button className={tab === 'control' ? 'on' : ''} onClick={() => setTab('control')}>{t('rc.control')}</button>
+        <button className={tab === 'order' ? 'on' : ''} onClick={() => setTab('order')}>{t('rc.order')}</button>
+      </div>
+
+      {!serviceId ? <div className="screen"><div className="center muted">{t('rc.notLoaded')}</div></div> : tab === 'control' ? (
+        <div className="screen">
+          <div className="mon" onTouchStart={(e) => { touchX.current = e.touches[0]!.clientX; }} onTouchEnd={onTouchEnd}>
+            <span className="tag">{state?.blank ? 'BLACK' : t('rc.live')}</span>
+            <SlideStage slide={liveSlide} blank={state?.blank} mediaUrl={mediaUrl} style={{ width: '100%' }} />
+          </div>
+          <div className="mon prev" style={{ opacity: 0.9 }}>
+            <span className="tag prev">{t('rc.preview')}</span>
+            <SlideStage slide={preview} mediaUrl={mediaUrl} style={{ width: '100%' }} />
+          </div>
+          <div className="row">
+            <button className="big" disabled={!online} onClick={() => send({ type: 'live.prev' })}>◀ {t('rc.prev')}</button>
+            <button className="big next" disabled={!online} onClick={() => send({ type: 'live.next' })}>{t('rc.next')} ▶</button>
+          </div>
+          <div className="row">
+            <button className={`mid ${state?.blank ? 'on' : ''}`} disabled={!online} onClick={() => send({ type: 'live.blank' })}>⬛ {state?.blank ? t('rc.show') : t('rc.blank')}</button>
+            <button className="mid take" disabled={!online || !state?.preview} onClick={() => send({ type: 'live.take' })}>{t('rc.take')}</button>
+          </div>
+        </div>
+      ) : (
+        <div className="screen">
+          <div className="muted">{t('rc.tapHint')}</div>
+          <ol className="list">
+            {slides.map((s, i) => (
+              <li key={s.id} className={`item ${s.id === liveRef ? 'live' : s.id === prevRef ? 'prev' : ''}`} onClick={() => tapSlide(s.id)}>
+                <span className="n">{i + 1}</span><span className="t">{s.content.text}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
+      {toast && <div className="toast">{toast}</div>}
+    </div>
+  );
+}
+
+function App() {
+  const [phase, setPhase] = useState<Phase>('checking');
+  const [reason, setReason] = useState<MessageKey | null>(null);
+
+  const check = useCallback(async () => {
+    // O QR leva o código no fragmento (#1234567): nunca vai para logs do servidor nem para Referer.
+    const m = /^#(\d{7})$/.exec(location.hash);
+    if (m) {
+      history.replaceState(null, '', location.pathname);
+      if (await redeem(m[1]!)) return setPhase('ready');
+    }
+    const r = await fetch('/api/me').catch(() => null);
+    if (r?.ok) setPhase('ready'); else setPhase('pair');
+  }, []);
+  useEffect(() => { void check(); }, [check]);
+
+  if (phase === 'checking') return <div className="app"><div className="center muted">…</div></div>;
+  if (phase === 'pair') return <Pair reason={reason} onDone={() => { setReason(null); setPhase('ready'); }} />;
+  return <Remote onLost={(r) => { setReason(r); setPhase('pair'); }} />;
+}
+
+createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

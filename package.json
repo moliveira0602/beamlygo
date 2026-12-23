@@ -1,15 +1,31 @@
 {
-  "name": "beamly",
-  "version": "0.1.0",
-  "description": "Controle remoto via celular para projeção de letras, versículos e avisos em cultos",
+  "name": "beamly-monorepo",
   "private": true,
-  "main": "server/index.js",
-  "scripts": {
-    "start": "node server/index.js",
-    "dev": "node --watch server/index.js"
+  "type": "module",
+  "version": "0.2.0",
+  "packageManager": "pnpm@10.34.7",
+  "engines": {
+    "node": ">=22.13"
   },
-  "dependencies": {
-    "express": "^4.19.2",
-    "ws": "^8.18.0"
+  "scripts": {
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "vitest run",
+    "build": "pnpm -r --if-present build",
+    "dev": "pnpm --filter @beamly/desktop dev",
+    "dist:mac": "pnpm --filter @beamly/desktop dist:mac",
+    "test:e2e": "pnpm --filter @beamly/desktop test:e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9",
+    "@types/node": "^22.20.8",
+    "esbuild": "^0.28.2",
+    "eslint": "^9",
+    "globals": "^17.15.1",
+    "prettier": "^3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8",
+    "vitest": "5.1.2"
   }
 }

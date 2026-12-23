@@ -1,0 +1,63 @@
+/**
+ * Processo do servidor local (utilityProcess). Isolado do processo principal:
+ * se o servidor falhar, a aplicação reinicia-o sem perder a janela.
+ */
+import { join } from 'node:path';
+import { importLegacyV0, type BeamlyDb } from '@beamly/database';
+import { startLocalServer, type LocalServer } from '@beamly/local-server';
+import type { Role } from '@beamly/protocol';
+
+const port = (process as unknown as { parentPort: { postMessage(m: unknown): void; on(ev: 'message', cb: (e: { data: any }) => void): void } }).parentPort;
+const { BEAMLY_DATA_DIR, BEAMLY_VERSION, BEAMLY_WEB_ROOT, BEAMLY_PORT, BEAMLY_LAN_PORT } = process.env as Record<string, string | undefined>;
+
+let server: LocalServer;
+
+async function downloadBackground(url: string): Promise<string | null> {
+  if (!/^https:\/\//.test(url)) return null;
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 15_000);
+  try {
+    const res = await fetch(url, { signal: ctl.signal });
+    if (!res.ok) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length > 25 * 1024 * 1024) return null;
+    const stored = server.media.put(buf);
+    server.db.registerMedia({ ...stored, originalName: new URL(url).pathname.split('/').pop() || 'importado' });
+    return stored.hash;
+  } catch { return null; } finally { clearTimeout(t); }
+}
+
+function replaceDevice(db: BeamlyDb, role: Role, name: string) {
+  // Um único dispositivo "Studio"/"Display (local)": revoga anteriores para não acumular tokens órfãos.
+  for (const d of db.listDevices()) if (d.role === role && d.name === name && !d.revokedAt) db.revokeDevice(d.id);
+  return db.createDevice(role, name);
+}
+
+async function main() {
+  const root = BEAMLY_WEB_ROOT!;
+  server = await startLocalServer({
+    dataDir: BEAMLY_DATA_DIR!, version: BEAMLY_VERSION ?? '0.0.0', port: BEAMLY_PORT !== undefined ? Number(BEAMLY_PORT) : 47470,
+    lanPort: BEAMLY_LAN_PORT !== undefined ? Number(BEAMLY_LAN_PORT) : 47471,
+    webRoots: { studio: join(root, 'studio'), display: join(root, 'display'), remote: join(root, 'remote'), stage: join(root, 'stage') },
+  });
+  port.on('message', async (e) => {
+    const m = e.data;
+    try {
+      if (m.type === 'issue') {
+        const r = replaceDevice(server.db, m.role, m.name);
+        port.postMessage({ type: 'reply', rid: m.rid, ok: true, token: r.token, deviceId: r.device.id });
+      } else if (m.type === 'import-v0') {
+        const report = await importLegacyV0(server.db, m.dir, downloadBackground);
+        server.live.broadcastChanged('services'); server.live.broadcastChanged('library'); server.live.broadcastChanged('media');
+        port.postMessage({ type: 'reply', rid: m.rid, ok: true, report });
+      } else if (m.type === 'shutdown') {
+        await server.close(); process.exit(0);
+      }
+    } catch (err) {
+      port.postMessage({ type: 'reply', rid: m.rid, ok: false, error: String(err) });
+    }
+  });
+  port.postMessage({ type: 'ready', url: server.url, port: server.port });
+}
+
+main().catch((err) => { port.postMessage({ type: 'fatal', error: String(err?.stack ?? err) }); process.exit(1); });

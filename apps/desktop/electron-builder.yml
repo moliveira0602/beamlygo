@@ -1,0 +1,33 @@
+appId: app.beamly.studio
+productName: Beamly
+copyright: © Beamly
+directories:
+  output: release
+  buildResources: build
+# O bundle (esbuild) já contém tudo; não é preciso node_modules na app empacotada.
+files:
+  - dist/**/*
+  - package.json
+asar: true
+mac:
+  category: public.app-category.productivity
+  icon: build/icon.icns
+  target:
+    - target: dmg
+      arch: [arm64]
+  # Sem identidade de assinatura (precisa de Apple Developer ID — ver docs/RELEASES.md).
+  identity: null
+  hardenedRuntime: false
+dmg:
+  title: Beamly ${version}
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  deleteAppDataOnUninstall: false   # desinstalar NUNCA apaga cultos/biblioteca
+artifactName: Beamly-${version}-${arch}.${ext}

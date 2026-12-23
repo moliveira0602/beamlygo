@@ -1,0 +1,76 @@
+import type { BibleTranslation, BibleVerseDto, Moment, MomentInput, MomentPatch, ReadyReport, SafeStatus, SearchResult, Service, Slide, SlideContentInput } from '@beamly/protocol';
+
+export interface LibraryItem { id: string; kind: 'song' | 'verse' | 'topic' | 'notice'; title: string; contents: SlideContentInput[] }
+export interface MediaRow { hash: string; mime: string; size: number; originalName: string; createdAt: string }
+export interface DeviceInfo { id: string; name: string; role: string; createdAt: string; lastSeenAt: string | null; revokedAt: string | null; online: boolean }
+
+export interface LanAddress { ip: string; iface: string }
+export interface RemoteInfo { enabled: boolean; port: number; addresses: LanAddress[]; sessionHours?: number }
+export interface RemotePair { code: string; expiresAt: string; sessionHours: number; urls: Array<LanAddress & { url: string }> }
+export interface RemoteDiag { enabled: boolean; port: number; addresses: LanAddress[]; selfCheck: 'ok' | 'failed' | 'off'; lanClients: number; remotes: Array<{ id: string; name: string; online: boolean; lastSeenAt: string | null; expiresAt: string | null }> }
+
+export interface BibleLookup { label: string; book: number; translations: Array<{ id: string; abbreviation: string; verses: BibleVerseDto[] }> }
+export type BibleHit = BibleVerseDto & { label: string };
+export class ApiError extends Error { constructor(public status: number, public code: string) { super(code); } }
+
+async function req<T>(method: string, path: string, body?: unknown, raw?: { data: Blob; name: string }): Promise<T> {
+  const r = await fetch(path, {
+    method, credentials: 'same-origin',
+    headers: raw ? { 'content-type': 'application/octet-stream', 'x-filename': encodeURIComponent(raw.name) } : body !== undefined ? { 'content-type': 'application/json' } : undefined,
+    body: raw ? raw.data : body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({ error: 'error' }));
+    throw new ApiError(r.status, (j as { error?: string }).error ?? 'error');
+  }
+  return r.status === 204 ? (undefined as T) : ((await r.json()) as T);
+}
+
+export const api = {
+  services: () => req<Service[]>('GET', '/api/services'),
+  createService: (name: string) => req<Service>('POST', '/api/services', { name }),
+  renameService: (id: string, name: string) => req<Service>('PATCH', `/api/services/${id}`, { name }),
+  duplicateService: (id: string, name: string) => req<Service>('POST', `/api/services/${id}/duplicate`, { name }),
+  deleteService: (id: string) => req<void>('DELETE', `/api/services/${id}`),
+  slides: (serviceId: string) => req<Slide[]>('GET', `/api/services/${serviceId}/slides`),
+  addSlides: (serviceId: string, contents: SlideContentInput[], notes?: string[]) => req<Slide[]>('POST', `/api/services/${serviceId}/slides`, { contents, notes }),
+  updateSlide: (id: string, content: SlideContentInput) => req<Slide>('PATCH', `/api/slides/${id}`, { content }),
+  setNote: (id: string, note: string) => req<void>('PUT', `/api/slides/${id}/note`, { note }),
+  bibleTranslations: () => req<BibleTranslation[]>('GET', '/api/bible/translations'),
+  bibleImport: (b: { token: string; name: string; abbreviation: string; language: string; license: BibleTranslation['license']; licenseNote: string; source: string; declared: true; replace: boolean }) => req<BibleTranslation>('POST', '/api/bible/import', b),
+  bibleRemove: (id: string) => req<void>('DELETE', `/api/bible/translations/${encodeURIComponent(id)}`),
+  bibleLookup: (ref: string, ids: string[], loc: string) => req<BibleLookup>('GET', `/api/bible/lookup?ref=${encodeURIComponent(ref)}&t=${ids.map(encodeURIComponent).join(',')}&loc=${loc}`),
+  bibleSearch: (q: string, id: string, loc: string) => req<BibleHit[]>('GET', `/api/bible/search?q=${encodeURIComponent(q)}&t=${encodeURIComponent(id)}&limit=40&loc=${loc}`),
+  bibleToSlides: (b: { serviceId: string; ref: string; translations: string[]; momentId?: string | null; locale?: string }) => req<{ slides: Slide[]; previewed: boolean; label: string }>('POST', '/api/bible/to-slides', b),
+  setStageNote: (id: string, note: string) => req<void>('PUT', `/api/slides/${id}/stage-note`, { note }),
+  stageMessage: () => req<{ message: { id: string; text: string } | null }>('GET', '/api/stage/message'),
+  sendStageMessage: (text: string | null) => req<{ message: { id: string; text: string } | null }>('PUT', '/api/stage/message', { text }),
+  removeSlide: (id: string) => req<void>('DELETE', `/api/slides/${id}`),
+  reorder: (serviceId: string, ids: string[]) => req<void>('PUT', `/api/services/${serviceId}/order`, { ids }),
+  library: () => req<LibraryItem[]>('GET', '/api/library'),
+  saveLibrary: (item: Omit<LibraryItem, 'id'>) => req<LibraryItem>('POST', '/api/library', item),
+  deleteLibrary: (id: string) => req<void>('DELETE', `/api/library/${id}`),
+  media: () => req<MediaRow[]>('GET', '/api/media'),
+  upload: (file: File) => req<{ hash: string; mime: string; size: number }>('POST', '/api/media', undefined, { data: file, name: file.name }),
+  devices: () => req<DeviceInfo[]>('GET', '/api/devices'),
+  pair: (role: string, name: string) => req<{ code: string; expiresAt: string }>('POST', '/api/devices/pair', { role, name }),
+  revoke: (id: string) => req<void>('DELETE', `/api/devices/${id}`),
+  moments: (serviceId: string) => req<Moment[]>('GET', `/api/services/${serviceId}/moments`),
+  createMoment: (serviceId: string, m: MomentInput) => req<Moment>('POST', `/api/services/${serviceId}/moments`, m),
+  patchMoment: (id: string, patch: MomentPatch) => req<Moment>('PATCH', `/api/moments/${id}`, patch),
+  reorderMoments: (serviceId: string, ids: string[]) => req<void>('PUT', `/api/services/${serviceId}/moments/order`, { ids }),
+  deleteMoment: (id: string) => req<void>('DELETE', `/api/moments/${id}`),
+  assignSlides: (momentId: string | null, slideIds: string[]) => req<void>('PUT', '/api/slides/assign', { momentId, slideIds }),
+  search: (q: string, limit = 20, bible?: string | null, loc?: string) => req<SearchResult[]>('GET', `/api/search?q=${encodeURIComponent(q)}&limit=${limit}${bible ? `&bible=${encodeURIComponent(bible)}` : ''}${loc ? `&loc=${loc}` : ''}`),
+  safe: () => req<SafeStatus>('GET', '/api/safe'),
+  setSafe: (manual: boolean) => req<SafeStatus>('PUT', '/api/safe', { manual }),
+  ready: (serviceId: string, deep = false) => req<ReadyReport>('GET', `/api/services/${serviceId}/ready${deep ? '?deep=1' : ''}`),
+  remoteInfo: () => req<RemoteInfo>('GET', '/api/remote/info'),
+  remoteEnable: (enabled: boolean) => req<RemoteInfo>('POST', '/api/remote/enable', { enabled }),
+  remotePair: (name: string, role: 'remote' | 'stage' = 'remote', layout?: string) => req<RemotePair>('POST', '/api/remote/pair', { name, role, ...(layout ? { layout } : {}) }),
+  remoteDiag: () => req<RemoteDiag>('GET', '/api/remote/diagnostics'),
+  getSetting: <T,>(key: string) => req<{ value: T | null }>('GET', `/api/settings/${key}`),
+  setSetting: (key: string, value: unknown) => req<void>('PUT', `/api/settings/${key}`, { value }),
+};
+
+export const mediaUrl = (hash: string) => `/media/${hash}`;

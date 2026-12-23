@@ -1,0 +1,21 @@
+{
+  "brand": "Beamly",
+  "colors": {
+    "primary": "#28765F",
+    "charcoal": "#1C2522",
+    "canvas": "#F8F7F4",
+    "primaryOnDark": "#399777",
+    "pureWhite": "#FFFFFF"
+  },
+  "typography": {
+    "heading": "Manrope",
+    "headingWeight": 600,
+    "body": "Inter",
+    "bodyWeight": 400
+  },
+  "tagline": {
+    "en": "Focus on the message.",
+    "pt": "Foco na mensagem."
+  },
+  "radii": { "control": 8, "panel": 12 }
+}

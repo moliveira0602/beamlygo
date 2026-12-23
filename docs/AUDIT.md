@@ -83,3 +83,18 @@ Preparação ──HTTP──▶ Pexels (via servidor)    Projeção/Preparaçã
 | 8 Testes | Vitest + Playwright + CI desde a Fase 1 | 1 |
 | 9 Atalhos | Mapa de atalhos centralizado no Studio e no Display | 1 |
 | 10 Git | Concluído | 0 |
+
+## 8. Estado das correções (atualizado na Fase 1, 2026-12-22)
+
+| # | Problema | Estado | Prova |
+|---|---|---|---|
+| 1 | Auth | ✅ local (tokens + papéis + Host/Origin); cloud na Fase 3 | `services/local-server/test` |
+| 2 | Estado ao vivo | ✅ | teste de recuperação + e2e |
+| 3 | Notas | ✅ | `db.test` + `server.test` |
+| 4 | Fundo na biblioteca | ✅ | `db.test` |
+| 5 | Edição ativa | ✅ revisões imutáveis; Preview acompanha, ao vivo não | `server.test`, `core` |
+| 6 | JSON concorrente | ✅ SQLite transacional | `db.test` |
+| 7 | CDN | ✅ media por hash; pedidos externos bloqueados na sessão | `server.test`; **bloqueio Electron sem teste automático dedicado** |
+| 8 | Testes | ✅ 56 + e2e | `pnpm test`, `pnpm test:e2e` |
+| 9 | Atalhos | ✅ Studio e janelas de projeção | e2e (Enter, Space, B) |
+| 10 | Git | ✅ repositório próprio | — |

@@ -1,0 +1,136 @@
+import { create } from 'zustand';
+import { CATALOGS, detectLocale, translate, type Locale, type MessageKey } from '@beamly/i18n';
+import type { Command, LiveState, Moment, PublicSlide, ServerMessage, Service, Slide } from '@beamly/protocol';
+import { connect, type ConnStatus, type Connection } from '@beamly/ui';
+import { safeStatus } from '@beamly/core';
+import { api, ApiError, type DeviceInfo, type LibraryItem, type MediaRow } from './api';
+
+export type View = 'services' | 'library' | 'bible' | 'media' | 'devices' | 'settings';
+
+interface Store {
+  view: View;
+  status: ConnStatus;
+  live: LiveState | null;
+  liveSlide: PublicSlide | null;
+  previewSlide: Slide | null;
+  recoverySlide: Slide | null;
+  services: Service[];
+  serviceId: string | null;
+  slides: Slide[];
+  moments: Moment[];
+  library: LibraryItem[];
+  media: MediaRow[];
+  devices: DeviceInfo[];
+  locale: Locale;
+  margin: number;
+  toast: string | null;
+  /** preferência manual do Safe Mode (o estado efetivo é manual OU conteúdo no ar: ver useSafe) */
+  safeManual: boolean;
+  quickFind: boolean;
+
+  setQuickFind(open: boolean): void;
+  setView(v: View): void;
+  send(cmd: Command): void;
+  init(): Promise<void>;
+  openService(id: string): Promise<void>;
+  refresh(what?: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible'): Promise<void>;
+  /** corre uma ação destrutiva; se o servidor a recusar por Safe Mode, avisa em vez de falhar em silêncio */
+  guarded(fn: () => Promise<unknown>): Promise<boolean>;
+  setLocale(l: Locale): Promise<void>;
+  setMargin(m: number): Promise<void>;
+  notify(msg: string): void;
+}
+
+let conn: Connection | null = null;
+const t0 = (l: Locale) => (k: MessageKey, v?: Record<string, string | number>) => translate(l, k, v);
+
+export const useStore = create<Store>((set, get) => ({
+  view: 'services', status: 'connecting', live: null, liveSlide: null, previewSlide: null, recoverySlide: null,
+  services: [], serviceId: null, slides: [], moments: [], library: [], media: [], devices: [],
+  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, toast: null, safeManual: false, quickFind: false,
+
+  setView: (view) => set({ view }),
+  setQuickFind: (quickFind) => set({ quickFind }),
+  send: (cmd) => conn?.send(cmd),
+  notify: (toast) => { set({ toast }); setTimeout(() => get().toast === toast && set({ toast: null }), 3500); },
+
+  async init() {
+    const saved = localStorage.getItem('beamly.locale') as Locale | null;
+    if (saved && saved in CATALOGS) set({ locale: saved });
+    try {
+      const m = await api.getSetting<number>('display.safeMargin');
+      if (typeof m.value === 'number') set({ margin: m.value });
+      const l = await api.getSetting<Locale>('locale');
+      if (l.value && l.value in CATALOGS) set({ locale: l.value });
+    } catch { /* primeira execução */ }
+
+    conn = connect({
+      onStatus: (status) => set({ status }),
+      onMessage: (msg: ServerMessage) => {
+        if (msg.type === 'state') {
+          const prevService = get().live?.serviceId;
+          set({ live: msg.state, liveSlide: msg.liveSlide, previewSlide: msg.previewSlide, recoverySlide: msg.recoverySlide });
+          if (msg.state.serviceId && msg.state.serviceId !== prevService && !get().serviceId) void get().openService(msg.state.serviceId);
+        } else if (msg.type === 'changed') {
+          void get().refresh(msg.what);
+        } else if (msg.type === 'nack' && msg.code !== 'start_of_service' && msg.code !== 'end_of_service') {
+          get().notify(`${msg.code}`);
+        }
+      },
+    });
+    await Promise.all([get().refresh('services'), get().refresh('library'), get().refresh('media'), get().refresh('devices'), get().refresh('safe')]);
+  },
+
+  async refresh(what) {
+    const all = !what;
+    const jobs: Promise<unknown>[] = [];
+    if (all || what === 'services') jobs.push(api.services().then((services) => set({ services })));
+    if ((all || what === 'slides') && get().serviceId) jobs.push(api.slides(get().serviceId!).then((slides) => set({ slides })));
+    if ((all || what === 'moments') && get().serviceId) jobs.push(api.moments(get().serviceId!).then((moments) => set({ moments })));
+    if (all || what === 'library') jobs.push(api.library().then((library) => set({ library })));
+    if (all || what === 'media') jobs.push(api.media().then((media) => set({ media })));
+    if (all || what === 'devices') jobs.push(api.devices().then((devices) => set({ devices })));
+    if (all || what === 'safe') jobs.push(api.safe().then((s) => set({ safeManual: s.manual })));
+    await Promise.allSettled(jobs);
+  },
+
+  async guarded(fn) {
+    try { await fn(); return true; }
+    catch (e) {
+      if (e instanceof ApiError && e.code === 'safe_mode') get().notify(translate(get().locale, 'safe.blocked'));
+      else get().notify(String(e));
+      return false;
+    }
+  },
+
+  async openService(id) {
+    const [slides, moments] = await Promise.all([api.slides(id), api.moments(id).catch(() => [] as Moment[])]);
+    set({ serviceId: id, slides, moments });
+    // Abrir um culto para EDITAR não mexe no que está no ar; só carrega se não houver outro culto no ar.
+    const live = get().live;
+    if (!live?.serviceId || (live.serviceId !== id && !live.live)) get().send({ type: 'service.load', serviceId: id });
+  },
+
+  async setLocale(locale) {
+    localStorage.setItem('beamly.locale', locale);
+    set({ locale });
+    await api.setSetting('locale', locale).catch(() => {});
+  },
+  async setMargin(margin) {
+    set({ margin });
+    await api.setSetting('display.safeMargin', margin).catch(() => {});
+    await window.beamly?.outputs.setMargin(margin);
+  },
+}));
+
+export function useT() {
+  const locale = useStore((s) => s.locale);
+  return t0(locale);
+}
+
+/** Estado efetivo do Safe Mode: o mesmo cálculo puro que o servidor aplica. */
+export function useSafe() {
+  const manual = useStore((s) => s.safeManual);
+  const onAir = useStore((s) => !!s.live?.live);
+  return safeStatus(manual, onAir);
+}

@@ -95,3 +95,18 @@ Manifesto de entitlements JSON assinado com Ed25519 na cloud; chave privada nunc
 3. **Contas externas:** Supabase, Stripe, Apple Developer ID, certificado de assinatura Windows e domínio **só serão usados com a tua autorização explícita** e credenciais fornecidas por ti. Até lá: desenvolvimento local com Supabase CLI local e Stripe em test mode.
 4. **Nome/marca:** «Beamly» mantém-se provisório; verificação de marca registada e domínio fica para a Fase 0b (não consigo garantir disponibilidade jurídica; precisa de pesquisa INPI/EUIPO/USPTO por profissional).
 5. **Licenças de conteúdo** (Bíblia/letras): começar apenas com traduções de domínio público ou importação pelo utilizador.
+
+## 10. Decisões tomadas na Fase 1 (com evidência)
+
+| Decisão | Porquê / evidência |
+|---|---|
+| **SQLite via `node:sqlite`**, não better-sqlite3 | Spike: Electron 45.8.2 embute Node 24.24; `node:sqlite` funciona com WAL, FTS5, transações e rollback, **sem módulo nativo** (sem `electron-rebuild`, sem ABI). Risco: API marcada experimental no Node 22 (aviso) → isolada atrás de `BeamlyDb`; trocar de driver é local. |
+| **TypeScript 6.0.3**, não 7.1.2 | `typescript-eslint` 8.77 recusa TS 7 ("does not support TS 7.0"). `tsc` 7 funcionava, mas sem lint não há qualidade. Rever quando houver suporte. |
+| Servidor num **utilityProcess** supervisionado | Falha do servidor não derruba a janela; reinicia com backoff; estado em disco ⇒ recuperação. |
+| **Auth por cookie httpOnly** definido pelo processo principal | O renderer nunca vê o token (testado no e2e). Sessão separada e em memória para o Display. |
+| Studio e Display **servidos pelo servidor local** (`/studio/`, `/display/`) | Mesma origem ⇒ CSP restrita, cookies e WS simples; o Display serve igualmente um browser/OBS (Fase 2). |
+| **Slide no ar = (slide, revisão)** | Edições criam revisão nova; só `Take` explícito muda o Display. |
+| Bundle esbuild único; **sem node_modules** na app empacotada | Instalador mais pequeno e sem dependências nativas. |
+| Ícone provisório gerado por script | Marca ainda por definir (Fase 0b). |
+
+Compatibilidade verificada de facto na Fase 1: Electron 45.8.2 + electron-builder 26.18.0 (gera `.dmg` arm64), Vite 8.4.5 + React 19.3.1 + Tailwind 4.3.5, Fastify 5.12.10 + plugins 11.x, Zod 4.6.7, Vitest 5.1.2, Playwright 1.66.1.

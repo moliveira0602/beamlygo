@@ -1,0 +1,32 @@
+export interface OutputInfo { id: number; label: string; primary: boolean; width: number; height: number; scale: number; open: boolean }
+export type BiblePick =
+  | { ok: true; fileName: string; token: string; format: string; verseCount: number; books: number[]; suggestedId: string; meta: { name: string; abbreviation: string; language: string; source: string; hint: string } }
+  | { ok: false; canceled?: boolean; error?: string; code?: string; status?: number };
+export interface BeamlyBridge {
+  version: string;
+  platform: string;
+  dataDir: string;
+  outputs: {
+    list(): Promise<OutputInfo[]>;
+    open(id: number): Promise<void>;
+    close(id: number): Promise<void>;
+    test(id: number): Promise<void>;
+    setMargin(pct: number): Promise<void>;
+    onChange(cb: () => void): () => void;
+  };
+  bible: {
+    /** abre o diálogo de ficheiros, lê e analisa a Bíblia no servidor local; devolve só o resumo */
+    pick(): Promise<BiblePick>;
+  };
+  stage: {
+    /** abre (ou recarrega com outro layout) a janela do monitor de palco neste computador */
+    open(layout: string): Promise<void>;
+    close(): Promise<void>;
+    state(): Promise<{ open: boolean; layout: string }>;
+    /** guarda o layout e, se a janela estiver aberta, recarrega-a com ele */
+    setLayout(layout: string): Promise<void>;
+    onChange(cb: () => void): () => void;
+  };
+  onShortcut(cb: (action: string) => void): () => void;
+}
+declare global { interface Window { beamly?: BeamlyBridge } }

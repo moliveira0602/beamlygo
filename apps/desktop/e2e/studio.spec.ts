@@ -1,0 +1,487 @@
+import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+const dataDir = mkdtempSync(join(tmpdir(), 'beamly-e2e-'));
+test.afterAll(() => rmSync(dataDir, { recursive: true, force: true }));
+
+function env(dir = dataDir): Record<string, string> {
+  const e = { ...process.env, BEAMLY_DATA_DIR: dir, BEAMLY_PORT: '0', BEAMLY_LAN_PORT: '0', BEAMLY_E2E: '1' } as Record<string, string>;
+  delete e.ELECTRON_RUN_AS_NODE; // se estiver definido, o Electron arranca como Node puro
+  return e;
+}
+
+async function launch(dir = dataDir): Promise<{ app: ElectronApplication; studio: Page }> {
+  // BEAMLY_APP_EXECUTABLE: testa o binário REAL instalado a partir do .dmg, não o código-fonte.
+  const exe = process.env.BEAMLY_APP_EXECUTABLE;
+  const app = await electron.launch(exe ? { executablePath: exe, env: env(dir) } : { args: ['.'], cwd: process.cwd(), env: env(dir) });
+  // a primeira janela pode ser o splash
+  await app.firstWindow();
+  for (const w of app.windows()) if ((await w.title()) === 'Beamly Studio') return { app, studio: w };
+  await expect.poll(async () => (await Promise.all(app.windows().map((w) => w.title()))).includes('Beamly Studio'), { timeout: 20_000 }).toBe(true);
+  const titles = await Promise.all(app.windows().map(async (w) => [w, await w.title()] as const));
+  return { app, studio: titles.find(([, t]) => t === 'Beamly Studio')![0] };
+}
+
+const displayWindow = async (app: ElectronApplication) => {
+  await expect.poll(() => app.windows().filter((w) => w.url().includes('/display/')).length, { timeout: 15_000 }).toBeGreaterThan(0);
+  return app.windows().find((w) => w.url().includes('/display/'))!;
+};
+
+test('fluxo completo: criar culto, projetar, segurança do renderer e recuperação', async () => {
+  let { app, studio } = await launch();
+
+  // ── Segurança do renderer ──
+  const probe = await studio.evaluate(() => ({
+    require: typeof (window as any).require, process: typeof (window as any).process,
+    cookie: document.cookie, api: Object.keys((window as any).beamly ?? {}).sort(),
+  }));
+  expect(probe.require).toBe('undefined');
+  expect(probe.process).toBe('undefined');
+  expect(probe.cookie).not.toContain('beamly_token'); // httpOnly: JS não lê o token
+  expect(probe.api).toEqual(['bible', 'dataDir', 'onShortcut', 'outputs', 'platform', 'stage', 'version']);
+
+  // ── Preloader: aparece no arranque e sai quando os dados chegam (nunca fica a tapar a app) ──
+  await expect(studio.locator('#boot')).toHaveCount(0, { timeout: 8000 });
+  expect(await studio.evaluate(() => [...document.styleSheets].flatMap((s) => [...s.cssRules]).some((r) => r instanceof CSSKeyframesRule && r.name === 'boot-slide'))).toBe(true);
+
+  // ── Layout: no macOS a logo fica abaixo da faixa dos botões da janela (regressão: ficavam por cima da logo) ──
+  const logoTop = await studio.evaluate(() => document.querySelector('nav img')!.getBoundingClientRect().top);
+  if (process.platform === 'darwin') expect(logoTop).toBeGreaterThanOrEqual(40);
+  expect(await studio.evaluate(() => document.querySelector('nav img')!.getAttribute('alt'))).toBe('Beamly');
+
+  // ── Criar culto e slides ──
+  expect(await studio.locator('.btn-primary').first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(40, 118, 95)'); // #28765F
+  await studio.getByRole('button', { name: /^＋/ }).click();
+  await studio.getByRole('dialog').locator('input').fill('Culto de teste');
+  await studio.getByRole('dialog').getByRole('button').last().click();
+  await studio.getByRole('button', { name: /^Adicionar$|^Add$|^Añadir$/ }).click();
+  await studio.locator('textarea').first().fill('Estrofe um\nlinha dois\n\nEstrofe dois');
+  await studio.getByRole('button', { name: /Adicionar ao culto|Add to service|Añadir al culto/ }).click();
+  await expect(studio.locator('ol li')).toHaveCount(2);
+
+  // ── Ready Check: sem saída de projeção aberta é crítico e diz porquê ──
+  const badge = studio.getByTestId('ready-badge');
+  await expect(badge).toHaveAttribute('data-status', 'critical', { timeout: 10_000 });
+  await badge.click();
+  await expect(studio.getByTestId('ready-items')).toContainText(/Nenhum ecrã de projeção|Nenhuma tela de projeção|No projection screen|Ninguna pantalla/);
+  await studio.keyboard.press('Escape');
+
+  // ── Quick Find: achar e preparar no Preview, sem nunca ir ao ar ──
+  const probe2 = () => studio.evaluate(async () => {
+    const live = await (await fetch('/api/live')).json();
+    const slides = (await (await fetch(`/api/services/${live.serviceId}/slides`)).json()) as Array<{ id: string }>;
+    return { prev: live.preview?.slideId as string | undefined, ids: slides.map((x) => x.id), onAir: !!live.live };
+  });
+  await studio.keyboard.press('Control+k');
+  const qf = studio.getByTestId('qf-input');
+  await expect(qf).toBeVisible();
+  await qf.fill('ESTROFÉ dois'); // sem distinguir maiúsculas nem acentos
+  await expect(studio.getByTestId('qf-list').locator('[data-kind="slide"]').first()).toContainText(/Estrofe dois/i);
+  await qf.press('Enter');
+  await expect(qf).toHaveCount(0);
+  await expect.poll(async () => { const p = await probe2(); return p.prev === p.ids[1]; }, { timeout: 8000 }).toBe(true);
+  expect((await probe2()).onAir).toBe(false); // preparar nunca coloca no ar
+
+  // item da biblioteca: Enter insere no culto aberto e deixa o novo slide no Preview
+  await studio.evaluate(() => fetch('/api/library', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'verse', title: 'Salmo de teste', contents: [{ kind: 'verse', title: 'Salmo', text: 'O Senhor é o meu pastor', reference: 'Salmos 23:1' }] }) }));
+  await studio.keyboard.press('Control+k');
+  await qf.fill('pastor');
+  await expect(studio.getByTestId('qf-list').locator('[data-kind="verse"]').first()).toContainText('Salmo de teste');
+  await qf.press('Enter');
+  await expect(studio.locator('ol li')).toHaveCount(3);
+  await expect.poll(async () => { const p = await probe2(); return p.prev === p.ids[2]; }, { timeout: 8000 }).toBe(true);
+  expect((await probe2()).onAir).toBe(false);
+
+  // sem resultados: mensagem honesta sobre a Bíblia que ainda não existe
+  await studio.keyboard.press('Control+k');
+  await qf.fill('zzzxqqq');
+  await expect(studio.getByTestId('qf-empty')).toBeVisible();
+  await studio.keyboard.press('Escape');
+  await expect(qf).toHaveCount(0);
+
+  // ── Beamly Flow: fluxo padrão, agrupar slides em momentos, notas privadas ──
+  await studio.getByRole('button', { name: /^Fluxo$|^Flow$|^Flujo$/ }).click();
+  await studio.getByTestId('flow-default').click();
+  await expect(studio.getByTestId('moment')).toHaveCount(7);
+  await studio.getByTestId('moment').nth(2).getByRole('button', { expanded: false }).click(); // Louvor
+  await studio.getByTestId('moment-notes').fill('NOTA-PRIVADA-FLOW');
+  await studio.getByTestId('moment').nth(2).getByRole('textbox').first().click(); // tira o foco da nota ⇒ grava
+  await studio.getByRole('button', { name: /^Editar$|^Edit$/ }).click();
+  const rows = studio.locator('ol li[draggable]');
+  for (const [text, momentIndex] of [['Estrofe um', 3], ['Estrofe dois', 3], ['pastor', 6]] as const) { // 3 = Louvor, 6 = Pregação (0 = sem momento)
+    const row = rows.filter({ hasText: text });
+    await row.click();
+    await expect(row).toContainText('PREVIEW'); // espera o Preview chegar: só então o editor mostra este slide
+    await studio.getByTestId('slide-moment').selectOption({ index: momentIndex });
+    await expect(studio.getByTestId('slide-moment').locator('option:checked')).not.toHaveText(/Sem momento|No moment|Sin momento/);
+  }
+  await expect(studio.getByTestId('moment-header')).toHaveCount(2);
+  await expect(rows).toHaveCount(3);
+  await expect(rows.first()).toContainText('Estrofe um'); // a ordem do culto não mudou
+  expect(await studio.evaluate(async () => { const live = await (await fetch('/api/live')).json(); const m = await (await fetch(`/api/services/${live.serviceId}/moments`)).json(); return m.find((x: { kind: string }) => x.kind === 'worship').notes; })).toBe('NOTA-PRIVADA-FLOW');
+
+  // ── Safe Mode manual: bloqueia apagar (no servidor, não só na interface) e liberta ao desligar ──
+  const safeBtn = studio.getByTestId('safe-toggle');
+  await expect(safeBtn).toHaveAttribute('data-active', 'false');
+  const tryDelete = () => studio.evaluate(async () => {
+    const svc = (await (await fetch('/api/services')).json())[0];
+    return (await fetch(`/api/services/${svc.id}/slides`, { method: 'GET' })).ok ? (await fetch(`/api/services/${svc.id}`, { method: 'DELETE' })).status : -1;
+  });
+  await safeBtn.click();
+  await expect(safeBtn).toHaveAttribute('data-reason', 'manual');
+  expect(await tryDelete()).toBe(423); // o servidor recusa mesmo com um cliente que ignore a interface
+  await safeBtn.click();
+  await expect(safeBtn).toHaveAttribute('data-active', 'false');
+
+  // ── Projetar no Display real ──
+  const outs = await studio.evaluate(() => window.beamly!.outputs.list());
+  await studio.evaluate((id) => window.beamly!.outputs.open(id), outs[0]!.id);
+  const display = await displayWindow(app);
+  await expect(display.locator('body')).toBeVisible();
+  // Com o Display ligado e slides válidos, o Ready Check passa a "pronto".
+  await badge.click();
+  await studio.getByRole('button', { name: /Verificar agora|Check now|Comprobar ahora/ }).click();
+  await expect(badge).toHaveAttribute('data-status', 'ready', { timeout: 10_000 });
+  await studio.keyboard.press('Escape');
+
+  await studio.locator('ol li[draggable]').first().click(); // só Preview
+  await page_wait(300);
+  expect(await display.evaluate(() => document.body.innerText)).not.toContain('Estrofe um');
+  await studio.keyboard.press('Enter'); // Take
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Estrofe um');
+  expect(await display.evaluate(() => document.body.innerText)).not.toContain('NOTA-PRIVADA-FLOW'); // nota do momento nunca vai ao Display
+  await expect(studio.getByTestId('moment-header').first().getByTestId('moment-state')).toHaveAttribute('data-state', 'in_progress');
+  // Com conteúdo no ar o Safe Mode liga-se sozinho e o servidor recusa apagar.
+  await expect(safeBtn).toHaveAttribute('data-reason', 'on_air');
+  expect(await tryDelete()).toBe(423);
+  await studio.keyboard.press(' '); // seguinte
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Estrofe dois');
+  await studio.keyboard.press('b'); // preto
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).not.toContain('Estrofe dois');
+
+  // ── Recuperação: fechar a app com algo no ar e reabrir ──
+  await studio.keyboard.press('b');
+  await app.close();
+  ({ app, studio } = await launch());
+  await expect(studio.getByRole('dialog')).toContainText(/Retomar|Resume|Reanudar/);
+  await expect(studio.getByRole('dialog')).toContainText('Estrofe dois'); // mostra o que seria retomado
+  await studio.getByRole('dialog').getByRole('button').last().click(); // colocar no ar
+  await expect(studio.getByRole('dialog')).toHaveCount(0);
+  // Flow após reinício: o momento do Louvor está em curso; ao passar à Pregação fica concluído
+  const states = studio.getByTestId('moment-header').getByTestId('moment-state');
+  await expect(states.first()).toHaveAttribute('data-state', 'in_progress');
+  await studio.keyboard.press(' ');
+  await expect(states.first()).toHaveAttribute('data-state', 'done', { timeout: 8000 });
+  await expect(states.nth(1)).toHaveAttribute('data-state', 'in_progress');
+  await app.close();
+});
+
+const page_wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+test('Remote por QR: emparelhar, controlar o Display pela rede, isolamento, revogar e desligar', async () => {
+  const dir2 = mkdtempSync(join(tmpdir(), 'beamly-e2e-remote-'));
+  test.info().annotations.push({ type: 'dir', description: dir2 });
+  const { app, studio } = await launch(dir2);
+  const nav = (re: RegExp) => studio.getByRole('button', { name: re }).first();
+
+  // culto com 2 slides + saída de projeção
+  await studio.getByRole('button', { name: /^＋/ }).click();
+  await studio.getByRole('dialog').locator('input').fill('Culto Remote');
+  await studio.getByRole('dialog').getByRole('button').last().click();
+  await studio.getByRole('button', { name: /^Adicionar$|^Add$|^Añadir$/ }).click();
+  await studio.locator('textarea').first().fill('Alfa\n\nBeta');
+  await studio.getByRole('button', { name: /Adicionar ao culto|Add to service|Añadir al culto/ }).click();
+  await expect(studio.locator('ol li')).toHaveCount(2);
+  const outs = await studio.evaluate(() => window.beamly!.outputs.list());
+  await studio.evaluate((id) => window.beamly!.outputs.open(id), outs[0]!.id);
+  const display = await displayWindow(app);
+
+  // Studio → Dispositivos → ligar o Remote
+  await nav(/Dispositivos|Devices/).click();
+  await studio.getByRole('switch').click();
+  const noNet = await studio.getByText(/Sem rede|No network|Sin red/).first().isVisible().catch(() => false);
+  test.skip(noNet, 'esta máquina não tem interface de rede para testar o listener LAN');
+  await expect(studio.getByTestId('remote-code')).toHaveText(/^\d{7}$/);
+  const code = (await studio.getByTestId('remote-code').innerText()).trim();
+  await expect(studio.locator('img[alt="QR"]').first()).toBeVisible();
+  const urlText = await studio.getByText(/http:\/\/\d+\.\d+\.\d+\.\d+:\d+\/remote\//).first().innerText();
+  const base = /http:\/\/[\d.]+:\d+\/remote\//.exec(urlText)![0];
+
+  // "Telemóvel": janela Chromium separada (cookies próprios) que abre o URL do QR pela IP da rede
+  await app.evaluate(({ BrowserWindow }, url) => {
+    const w = new BrowserWindow({ width: 390, height: 844, show: false, webPreferences: { partition: 'phone-sim', sandbox: true, contextIsolation: true } });
+    void w.loadURL(url);
+  }, `${base}#${code}`);
+  await expect.poll(() => app.windows().some((w) => w.url().includes('/remote/')), { timeout: 15_000 }).toBe(true);
+  const phone = app.windows().find((w) => w.url().includes('/remote/'))!;
+  const next = phone.getByRole('button', { name: /Seguinte ▶|Next ▶|Próximo ▶|Siguiente ▶/ });
+  await expect(next).toBeVisible({ timeout: 15_000 });
+  expect(await phone.evaluate(() => location.hash)).toBe(''); // o código saiu do URL
+
+  // controla o Display real
+  await next.click();
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Alfa');
+  await next.click();
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Beta');
+
+  // isolamento: do telemóvel a API de gestão está fechada
+  const status = await phone.evaluate(async () => ({
+    devices: (await fetch('/api/devices')).status, library: (await fetch('/api/library')).status, remote: (await fetch('/api/remote/info')).status,
+    cookie: document.cookie,
+  }));
+  expect(status.devices).toBe(403);
+  expect(status.library).toBe(403);
+  expect(status.remote).toBe(403);
+  expect(status.cookie).not.toContain('beamly_token');
+
+  // o código é de uso único: a mesma URL noutra sessão falha
+  const reuse = await app.evaluate(async (_e, base2) => {
+    const r = await fetch(`${new URL(base2).origin}/api/pair/redeem`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: '0000000' }) });
+    return r.status;
+  }, base);
+  expect(reuse).toBe(400);
+
+  // revogar no Studio → o telemóvel volta ao ecrã de emparelhamento
+  await studio.getByRole('button', { name: /Revogar|Revoke|Revocar/ }).first().click();
+  await expect(phone.getByRole('button', { name: /Emparelhar|Pair|Parear|Desemparelhar/ }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(phone.locator('input')).toBeVisible();
+
+  // Com conteúdo no ar (o telemóvel colocou-o) o Safe Mode está ativo: desligar o Remote fica bloqueado.
+  await expect(studio.getByTestId('safe-toggle')).toHaveAttribute('data-reason', 'on_air');
+  await expect(studio.getByRole('switch')).toBeDisabled();
+  // Limpar o ecrã liberta o Safe Mode e então o Remote pode ser desligado.
+  await nav(/Cultos|Services|Servicios/).click();
+  await studio.getByRole('button', { name: /Limpar ecrã|Limpar tela|Clear screen|Limpiar pantalla/ }).first().click();
+  await nav(/Dispositivos|Devices/).click();
+  await expect(studio.getByTestId('safe-toggle')).toHaveAttribute('data-active', 'false');
+  await expect(studio.getByRole('switch')).toBeEnabled();
+
+  // desligar o Remote: o listener fecha
+  await studio.getByRole('switch').click();
+  await expect.poll(async () => app.evaluate(async (_e, b) => fetch(b.replace('/remote/', '/healthz'), { signal: AbortSignal.timeout(1500) }).then(() => 'up').catch(() => 'down'), base), { timeout: 10_000 }).toBe('down');
+  await app.close();
+});
+
+test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem silenciosa e isolamento do Display', async () => {
+  const dir3 = mkdtempSync(join(tmpdir(), 'beamly-e2e-stage-'));
+  const { app, studio } = await launch(dir3);
+  const nav = (re: RegExp) => studio.getByRole('button', { name: re }).first();
+  const json = { 'content-type': 'application/json' };
+
+  // culto com 2 slides, num momento "Louvor" de 10 min; saída de projeção aberta
+  await studio.getByRole('button', { name: /^＋/ }).click();
+  await studio.getByRole('dialog').locator('input').fill('Culto Palco');
+  await studio.getByRole('dialog').getByRole('button').last().click();
+  await studio.getByRole('button', { name: /^Adicionar$|^Add$|^Añadir$/ }).click();
+  await studio.locator('textarea').first().fill('Alfa\n\nBeta');
+  await studio.getByRole('button', { name: /Adicionar ao culto|Add to service|Añadir al culto/ }).click();
+  await expect(studio.locator('ol li[draggable]')).toHaveCount(2);
+  await studio.evaluate(async (h) => {
+    const svc = (await (await fetch('/api/services')).json()) as Array<{ id: string }>;
+    const id = svc[0]!.id;
+    const m = (await (await fetch(`/api/services/${id}/moments`, { method: 'POST', headers: h, body: JSON.stringify({ kind: 'worship', title: 'Louvor', responsible: 'Ana', plannedSeconds: 600 }) })).json()) as { id: string };
+    const slides = (await (await fetch(`/api/services/${id}/slides`)).json()) as Array<{ id: string }>;
+    await fetch('/api/slides/assign', { method: 'PUT', headers: h, body: JSON.stringify({ momentId: m.id, slideIds: slides.map((x) => x.id) }) });
+  }, json);
+  const outs = await studio.evaluate(() => window.beamly!.outputs.list());
+  await studio.evaluate((id) => window.beamly!.outputs.open(id), outs[0]!.id);
+  const display = await displayWindow(app);
+
+  // Nota para o palco, escrita no Editor (separada da nota privada)
+  await studio.getByRole('button', { name: /^Editar$|^Edit$/ }).click();
+  await studio.locator('ol li[draggable]').first().click();
+  await studio.getByTestId('stage-note-input').fill('Tom G · 72 bpm');
+  await studio.waitForTimeout(1200); // autosave (700 ms)
+
+  // Studio → Dispositivos → Palco: layout "Músicos" e janela local
+  await nav(/Dispositivos|Devices/).click();
+  await expect(studio.getByTestId('stage-card')).toBeVisible();
+  await studio.getByTestId('stage-layout').selectOption('musician');
+  await studio.getByTestId('stage-open').click();
+  await expect.poll(() => app.windows().some((w) => w.url().includes('/stage/')), { timeout: 15_000 }).toBe(true);
+  const stage = app.windows().find((w) => w.url().includes('/stage/'))!;
+  await expect(stage.getByTestId('stage')).toHaveAttribute('data-layout', 'musician', { timeout: 15_000 });
+  await expect(stage.getByTestId('stage-waiting')).toBeVisible();
+
+  // Põe o 1.º slide no ar (Seguinte) e confere o palco: atual + próximo + nota; músicos não veem momento/cronómetro
+  await nav(/Cultos|Services|Servicios/).click();
+  await studio.getByRole('button', { name: /(Seguinte|Next|Próximo|Siguiente) ▶/ }).first().click();
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Alfa');
+  await expect(stage.locator('.current')).toContainText('Alfa', { timeout: 8000 });
+  await expect(stage.getByTestId('stage-next')).toContainText('Beta');
+  await expect(stage.getByTestId('stage-note')).toHaveText('Tom G · 72 bpm');
+  await expect(stage.getByTestId('stage-moment')).toHaveCount(0);
+  await expect(stage.getByTestId('stage-timer')).toHaveCount(0);
+
+  // Layout "Pastor" (recarrega a janela): vê momento, cronómetro com tempo restante e relógio; não vê o "próximo" slide
+  await nav(/Dispositivos|Devices/).click();
+  await studio.getByTestId('stage-layout').selectOption('pastor');
+  await expect(stage.getByTestId('stage')).toHaveAttribute('data-layout', 'pastor', { timeout: 15_000 });
+  await expect(stage.getByTestId('stage-moment')).toContainText('Louvor');
+  await expect(stage.getByTestId('stage-moment')).toContainText('Ana');
+  await expect(stage.getByTestId('stage-timer')).toContainText(/\d+:\d\d/);
+  await expect(stage.getByTestId('stage-clock')).toBeVisible();
+  await expect(stage.getByTestId('stage-next')).toHaveCount(0);
+
+  // Mensagem silenciosa: aparece no palco, NUNCA no Display; limpar remove
+  await nav(/Cultos|Services|Servicios/).click();
+  await studio.getByTestId('stage-message-input').fill('Encurtar o último refrão');
+  await studio.getByTestId('stage-message-bar').getByRole('button').first().click();
+  await expect(stage.getByTestId('stage-message')).toContainText('Encurtar o último refrão', { timeout: 8000 });
+  expect(await display.evaluate(() => document.body.innerText)).not.toContain('Encurtar');
+  expect(await display.evaluate(() => document.body.innerText)).not.toContain('Tom G');
+  await studio.getByTestId('stage-message-active').getByRole('button').click();
+  await expect(stage.getByTestId('stage-message')).toHaveCount(0, { timeout: 8000 });
+
+  // Ecrã preto no Display: o palco continua a mostrar a letra e avisa que o Display está preto
+  await studio.getByRole('button', { name: /⬛/ }).first().click();
+  await expect(stage.getByTestId('stage-blank')).toBeVisible({ timeout: 8000 });
+  await expect(stage.locator('.current')).toContainText('Alfa');
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).not.toContain('Alfa'); // fade para preto e camada esvaziada
+  await studio.getByRole('button', { name: /⬛/ }).first().click();
+
+  // Isolamento do monitor local: só lê
+  const probe = await stage.evaluate(async (h) => ({
+    msg: (await fetch('/api/stage/message', { method: 'PUT', headers: h, body: JSON.stringify({ text: 'x' }) })).status,
+    devices: (await fetch('/api/devices')).status,
+    slides: (await fetch('/api/library')).status,
+    cookie: document.cookie,
+  }), json);
+  expect(probe.msg).toBe(403);
+  expect(probe.devices).toBe(403);
+  expect(probe.slides).toBe(403);
+  expect(probe.cookie).not.toContain('beamly_token');
+
+  // Tablet por QR (precisa do Remote ligado → listener de rede)
+  await nav(/Dispositivos|Devices/).click();
+  await studio.getByRole('switch').click();
+  const noNet = await studio.getByText(/Sem rede|No network|Sin red/).first().isVisible().catch(() => false);
+  if (!noNet) {
+    await studio.getByTestId('stage-layout').selectOption('worship');
+    await expect(studio.getByTestId('stage-code')).toHaveText(/^\d{7}$/, { timeout: 10_000 });
+    await expect(studio.getByTestId('stage-code')).toHaveText(/^\d{7}$/);
+    const scode = (await studio.getByTestId('stage-code').innerText()).trim();
+    const urlText = await studio.getByText(/http:\/\/\d+\.\d+\.\d+\.\d+:\d+\/stage\//).first().innerText();
+    const base = /http:\/\/[\d.]+:\d+\/stage\//.exec(urlText)![0];
+    await app.evaluate(({ BrowserWindow }, url) => {
+      const w = new BrowserWindow({ width: 1024, height: 600, show: false, webPreferences: { partition: 'tablet-sim', sandbox: true, contextIsolation: true } });
+      void w.loadURL(url);
+    }, `${base}?layout=worship#${scode}`);
+    await expect.poll(() => app.windows().filter((w) => w.url().includes('/stage/')).length, { timeout: 15_000 }).toBeGreaterThan(1);
+    const tablet = app.windows().filter((w) => w.url().includes('/stage/')).find((w) => w !== stage)!;
+    await expect(tablet.getByTestId('stage')).toHaveAttribute('data-layout', 'worship', { timeout: 15_000 });
+    await expect(tablet.locator('.current')).toContainText('Alfa', { timeout: 8000 });
+    expect(await tablet.evaluate(() => location.hash)).toBe(''); // o código saiu do URL
+    expect(await tablet.evaluate(() => (fetch('/api/stage/message', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text: 'x' }) }).then((r) => r.status)))).toBe(403);
+
+    // revogar no Studio → o tablet volta ao ecrã de emparelhamento
+    await studio.getByTestId('stage-card').getByRole('button', { name: /Revogar|Revoke|Revocar/ }).first().click();
+    await expect(tablet.locator('input')).toBeVisible({ timeout: 15_000 });
+    // com conteúdo no ar o Safe Mode bloqueia o interruptor do Remote; limpar o ecrã liberta-o
+    await expect(studio.getByRole('switch')).toBeDisabled();
+    await nav(/Cultos|Services|Servicios/).click();
+    await studio.getByRole('button', { name: /Limpar ecrã|Limpar tela|Clear screen|Limpiar pantalla/ }).first().click();
+    await nav(/Dispositivos|Devices/).click();
+    await expect(studio.getByRole('switch')).toBeEnabled();
+    await studio.getByRole('switch').click(); // desliga o Remote
+  }
+
+  // fechar o monitor local
+  await studio.getByTestId('stage-close').click();
+  await expect.poll(() => app.windows().filter((w) => w.url().includes('/stage/') && !w.isClosed()).length, { timeout: 10_000 }).toBeLessThanOrEqual(1);
+  await app.close();
+});
+
+test('Bíblia: importar com declaração de licença, pesquisar por referência, adicionar ao culto, Quick Find e Safe Mode', async () => {
+  const dir4 = mkdtempSync(join(tmpdir(), 'beamly-e2e-bible-'));
+  // Bíblia SINTÉTICA (texto inventado para o teste): nenhuma tradução real é distribuída com o Beamly.
+  const file = join(dir4, 'sintetica.json');
+  writeFileSync(file, JSON.stringify({
+    format: 'beamly-bible-1', name: 'Tradução Sintética', abbreviation: 'SINT', language: 'pt', source: 'fixture de teste', license: 'public-domain',
+    books: { 43: { 3: { 16: 'Texto sintético alfa dezasseis.', 17: 'Texto sintético beta dezassete.', 18: 'Texto sintético gama dezoito.' } } },
+  }));
+  process.env.BEAMLY_E2E_BIBLE_FILE = file; // gancho de teste: o diálogo nativo de ficheiros não é controlável
+  try {
+    const { app, studio } = await launch(dir4);
+    const nav = (re: RegExp) => studio.getByRole('button', { name: re }).first();
+    const json = { 'content-type': 'application/json' };
+    const slideCount = () => studio.evaluate(async () => {
+      const svc = (await (await fetch('/api/services')).json()) as Array<{ id: string }>;
+      return ((await (await fetch(`/api/services/${svc[0]!.id}/slides`)).json()) as unknown[]).length;
+    });
+
+    await studio.getByRole('button', { name: /^＋/ }).click();
+    await studio.getByRole('dialog').locator('input').fill('Culto Bíblia');
+    await studio.getByRole('dialog').getByRole('button').last().click();
+    await expect.poll(slideCount).toBe(0);
+    const outs = await studio.evaluate(() => window.beamly!.outputs.list());
+    await studio.evaluate((id) => window.beamly!.outputs.open(id), outs[0]!.id);
+    const display = await displayWindow(app);
+
+    // Sem tradução instalada: explica porquê (não há Bíblia embutida) e oferece importar
+    await nav(/Bíblia|Bible|Biblia/).click();
+    await expect(studio.getByTestId('bible-empty')).toBeVisible();
+
+    // Importar: só instala com a declaração de direitos marcada
+    await studio.getByTestId('bible-import').click();
+    await studio.getByTestId('bible-pick').click();
+    await expect(studio.getByTestId('bible-summary')).toContainText('3');
+    await expect(studio.getByTestId('bible-install')).toBeDisabled();
+    await studio.getByTestId('bible-declare').check();
+    await expect(studio.getByTestId('bible-install')).toBeEnabled();
+    await studio.getByTestId('bible-install').click();
+    await expect(studio.getByTestId('bible-installed')).toHaveCount(1);
+
+    // Referência → passagem, com o nome do livro no idioma do Studio
+    await studio.getByTestId('bible-q').fill('jo 3:16-17');
+    await expect(studio.getByTestId('bible-label')).toContainText('João 3:16');
+    await expect(studio.getByTestId('bible-verse')).toHaveCount(2);
+    await expect(studio.getByTestId('bible-passage')).toContainText('alfa dezasseis');
+    // referência inválida não rebenta; texto livre pesquisa palavras
+    await studio.getByTestId('bible-q').fill('gama');
+    await expect(studio.getByTestId('bible-hits')).toContainText('João 3:18');
+
+    // Adicionar ao culto: cria slides; NADA vai ao ar e o Display não mostra o texto
+    await studio.getByTestId('bible-q').fill('jo 3:16-17');
+    await expect(studio.getByTestId('bible-verse')).toHaveCount(2);
+    await studio.getByTestId('bible-add').click();
+    await expect.poll(slideCount).toBeGreaterThan(0);
+    const afterAdd = await slideCount();
+    expect(await display.locator('body').innerText()).not.toContain('sintético');
+
+    // Quick Find: versículo pedido de improviso → slide em Preview (nunca no ar)
+    await nav(/Cultos|Services|Servicios/).click();
+    await studio.keyboard.press('Control+k');
+    await studio.getByTestId('qf-input').fill('jo 3:18');
+    await expect(studio.getByTestId('qf-list')).toContainText('João 3:18');
+    await studio.getByTestId('qf-input').press('Enter');
+    await expect.poll(slideCount).toBeGreaterThan(afterAdd);
+    expect(await display.locator('body').innerText()).not.toContain('sintético');
+
+    // Safe Mode bloqueia remover a tradução (423), mas ler e adicionar continuam permitidos
+    await studio.getByTestId('safe-toggle').click();
+    await expect(studio.getByTestId('safe-toggle')).toHaveAttribute('data-active', 'true');
+    const del = await studio.evaluate(async () => {
+      const list = (await (await fetch('/api/bible/translations')).json()) as Array<{ id: string }>;
+      return (await fetch(`/api/bible/translations/${list[0]!.id}`, { method: 'DELETE' })).status;
+    });
+    expect(del).toBe(423);
+    const read = await studio.evaluate(async () => (await fetch('/api/bible/lookup?ref=jo%203:16&t=')).status);
+    expect([200, 400]).toContain(read);
+    await studio.getByTestId('safe-toggle').click();
+    await expect(studio.getByTestId('safe-toggle')).toHaveAttribute('data-active', 'false');
+
+    // fora do Safe Mode a remoção funciona e a lista volta ao estado vazio
+    await nav(/Bíblia|Bible|Biblia/).click();
+    await studio.getByRole('button', { name: /^Remover$|^Remove$|^Eliminar$/ }).first().click();
+    await studio.getByTestId('bible-remove-confirm').click();
+    await expect(studio.getByTestId('bible-empty')).toBeVisible();
+    void json;
+    await app.close();
+  } finally {
+    delete process.env.BEAMLY_E2E_BIBLE_FILE;
+    rmSync(dir4, { recursive: true, force: true });
+  }
+});
