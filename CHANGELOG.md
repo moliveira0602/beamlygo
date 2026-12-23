@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.3.1 — Biblioteca musical, Modo Voluntário, Bíblias incluídas e projeção — 2026-12-23
+### Novo
+- **Biblioteca musical**: louvor com autores, tom, direitos, licença (CCLI) e temas; letra em secções (verso, refrão, ponte…) com **arranjos**; favoritos; histórico de uso por culto; pesquisa sem acentos por título, autor ou letra; deteção de duplicados; inserir no culto pelo arranjo (também no painel do culto e no Quick Find). Importação em lote de **OpenLyrics** e texto simples. Migração de BD v6 (os louvores antigos são convertidos uma vez).
+- **Onboard e Modo Voluntário**: guia de primeiros passos, estados vazios com ação, indicador de gravação no editor e um modo simples (programação, ecrã, prévia, Anterior/Seguinte, Mostrar, Ecrã preto). O modo é de complexidade, não uma permissão.
+- **Bíblia rápida** (⌘B): projetar versículos avulsos por cima do culto, com faixa "Extra no ar" no Studio e no Remote.
+- **Bíblias**: Almeida 1911 e Bíblia Livre (CC BY 4.0) incluídas; importação de Bíblias SQLite (OpenLP) com declaração de direitos.
+- **Display**: 5 temas visuais com fontes embutidas.
+- **Projeção**: fechar com um clique, ⌥⌘P, Esc ou botão no ecrã de projeção.
+- **Interface**: ícones Lucide, barra lateral refeita, produção com o ar em destaque e painel recolhível, textos em português revistos, escala tipográfica.
+### Corrigido
+- Contagem de slides na lista de cultos ("0 slides").
+- Erros de gravação do editor deixaram de ser silenciosos.
+
 ## 0.3.0 — Fase 2 (Remote por QR, Ready Check, Safe Mode, Quick Find, Flow, Stage) — 2026-12-23
 ### Novo
 - **Splash** com tempo mínimo de 2,5 s (`BEAMLY_SPLASH_MS`) e acabamento tipográfico da Inter (dígitos tabulares, l com cauda).
