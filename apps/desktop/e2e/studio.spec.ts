@@ -15,7 +15,12 @@ function env(dir = dataDir): Record<string, string> {
 async function launch(dir = dataDir): Promise<{ app: ElectronApplication; studio: Page }> {
   // BEAMLY_APP_EXECUTABLE: testa o binário REAL instalado a partir do .dmg, não o código-fonte.
   const exe = process.env.BEAMLY_APP_EXECUTABLE;
-  const app = await electron.launch(exe ? { executablePath: exe, env: env(dir) } : { args: ['.'], cwd: process.cwd(), env: env(dir) });
+  // Os testes escrevem em português (nomes de livros, rótulos): fixa o idioma, senão depende do sistema
+  // (o runner do GitHub está em inglês). BEAMLY_E2E_LANG permite experimentar outro idioma.
+  const lang = process.env.BEAMLY_E2E_LANG ?? 'pt-PT';
+  const app = await electron.launch(exe
+    ? { executablePath: exe, args: [`--lang=${lang}`], env: env(dir), locale: lang }
+    : { args: ['.', `--lang=${lang}`], cwd: process.cwd(), env: env(dir), locale: lang });
   // a primeira janela pode ser o splash
   await app.firstWindow();
   for (const w of app.windows()) if ((await w.title()) === 'Beamly Studio') return { app, studio: w };
