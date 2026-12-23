@@ -1,55 +1,97 @@
-# Beamly
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="Beamly-Brandkit/01-Logotipos/SVG/beamly-logo-branco.svg">
+    <img src="Beamly-Brandkit/01-Logotipos/SVG/beamly-logo-preto.svg" alt="Beamly" width="320">
+  </picture>
+</p>
 
-Plataforma para preparar, apresentar e gerir cultos. Desktop-first, offline-first.
+<h3 align="center">Prepare, projete e conduza o culto com segurança.</h3>
 
-> Estado: **v0.2.0 — Fase 1 (Desktop Core)**. Ver `docs/ROADMAP.md` para o que existe e o que falta.
-> O protótipo anterior está congelado em `legacy/v0/` (ver `docs/AUDIT.md`).
+<p align="center">
+  Software de apresentação para igrejas, feito para o domingo de manhã:<br>
+  rápido, estável e que <b>funciona sem internet</b>.
+</p>
 
-## O que já funciona (verificado por testes)
+<p align="center">
+  <img alt="versão" src="https://img.shields.io/badge/versão-0.2.0-399777">
+  <img alt="estado" src="https://img.shields.io/badge/fase-2%20·%20operação%20profissional-28765F">
+  <img alt="plataforma" src="https://img.shields.io/badge/macOS-arm64-lightgrey">
+  <img alt="offline" src="https://img.shields.io/badge/offline-first-399777">
+</p>
 
-- **Beamly Studio** (Electron): cultos, slides (música/versículo/tópico/aviso), biblioteca, multimédia local, dispositivos, preview vs. ao vivo, modo direto, ecrã preto, atalhos de teclado, PT-PT/PT-BR/EN/ES.
-- **Beamly Display**: janela de projeção por monitor, crossfade sem flash, ajuste automático do texto, margem de segurança, padrão de teste, recuperação de falhas, reabre ao voltar um monitor.
-- **Servidor local** (Fastify + WebSocket + SQLite): único dono do estado ao vivo; autenticado por papéis; funciona sem internet.
-- **Recuperação**: após falha ou reinício o ecrã fica preto e o Studio mostra exatamente o que seria retomado.
-- **Beamly Remote por QR**: ligue o Remote em Dispositivos, leia o QR com o telemóvel (mesmo Wi-Fi) e controle seguinte/anterior/preto/enviar e a ordem do culto. Desligado por omissão; só telemóveis emparelhados; nunca edita conteúdo.
-- **Ready Check**: selo Pronto/Atenção/Problemas no topo da produção; avisa de fundos em falta ou danificados, disco cheio, base de dados com problemas e ecrã de projeção desligado, e corrige o que pode. Não bloqueia o culto.
-- **Flow**: planeie o culto por momentos (boas-vindas, louvor, pregação…) com responsável, duração prevista, notas privadas e estado; o momento passa a "em curso" quando há um slide seu no ar e fica "concluído" ao passar ao seguinte.
-- **Stage**: monitor de palco (janela neste computador ou tablet por QR) com 4 layouts (pastor, líder de louvor, músicos, apresentador): letra atual e próxima, momento, tempo restante, relógio, nota para o palco e mensagens silenciosas do operador. Só lê; nunca controla nem aparece no Display.
-- **Quick Find** (Ctrl/⌘+K): pesquisa instantânea e offline de cultos, slides, músicas (por título ou letra), multimédia, ações e ecrãs; Enter prepara no Preview, nunca vai direto ao ar.
-- **Safe Mode**: durante o culto (ou quando o liga) bloqueia apagar e alterar definições, para não estragar nada por engano. Liga-se sozinho com conteúdo no ar.
-- **Importador do v0**: `Beamly → Importar dados do Beamly v0…` (só lê, idempotente).
+---
 
-- **Bíblia (motor offline)**: pesquisa por referência ("jo 3:16-17", "1 co 13") e por palavras, comparação de duas traduções, slides de versículos no culto. **Não vem nenhuma tradução incluída** (direitos de autor): o utilizador importa um ficheiro (JSON `beamly-bible-1` ou Zefania XML) e declara que tem o direito de o usar. Fontes Manrope e Inter embutidas.
+## Porquê o Beamly
 
-**Ainda não existe** (não está anunciado como pronto): Bíblia incluída de origem, temas, contas/cloud, licenciamento, pagamentos, atualizações automáticas, website, instalador Windows verificado. Ver `docs/ROADMAP.md`.
+Quem opera a projeção de um culto não pode ter surpresas. O Beamly foi desenhado em torno de três ideias:
 
-## Desenvolvimento
+- **Nunca falha em público.** O que está no ar é independente do que se edita; após uma falha o ecrã fica preto e o Studio mostra exatamente o que seria retomado.
+- **Tudo local.** Servidor, base de dados e multimédia vivem no computador da igreja. Sem conta, sem nuvem, sem Wi-Fi para o essencial.
+- **O operador manda.** Preparar é livre; ir para o ar é sempre um gesto deliberado (Preview → Take).
 
-Requisitos: Node ≥ 22.13, pnpm 10.
+## O que já tem
+
+| | |
+|---|---|
+| **Studio** | Cultos, slides (música, versículo, tópico, aviso), biblioteca, multimédia por hash, dispositivos e definições. PT-PT, PT-BR, EN e ES. |
+| **Display** | Janela de projeção por monitor, crossfade sem flash, ajuste automático do texto, margem de segurança e padrão de teste. |
+| **Remote** | Controle seguinte, anterior, preto e enviar pelo telemóvel, por QR, na mesma rede. Desligado por omissão; nunca edita conteúdo. |
+| **Stage** | Monitor de palco (janela ou tablet) com 4 layouts: pastor, líder de louvor, músicos, apresentador. |
+| **Flow** | O culto organizado em momentos (boas-vindas, louvor, pregação…), com responsável, duração prevista e notas privadas. |
+| **Ready Check** | Selo Pronto / Atenção / Problemas antes do culto: fundos em falta, disco, base de dados, ecrã de projeção. Nunca bloqueia. |
+| **Safe Mode** | Com conteúdo no ar, bloqueia apagar e alterar definições, para não estragar nada por engano. |
+| **Quick Find** | `Ctrl/⌘ + K`: pesquisa offline de cultos, slides, músicas, multimédia e ações. Nada vai ao ar sem confirmação. |
+| **Bíblia** | Motor offline por referência ou palavras e comparação de traduções. **Não inclui nenhuma tradução** (direitos de autor): importa-se um ficheiro próprio. |
+
+> O que ainda **não** existe (contas, nuvem, atualizações automáticas, instalador Windows verificado, temas) está listado com honestidade em [`docs/ROADMAP.md`](docs/ROADMAP.md).
+
+## Instalar
+
+Por agora o Beamly gera-se a partir do código (macOS, Apple Silicon):
 
 ```bash
 pnpm install
-pnpm dev            # compila e abre o Studio
+pnpm dist:mac        # gera apps/desktop/release/Beamly-<versão>-arm64.dmg
+```
+
+O `.dmg` ainda **não está assinado nem notarizado**: no primeiro arranque, clique com o botão direito e escolha *Abrir*.
+
+## Desenvolver
+
+Requisitos: **Node ≥ 22.13** e **pnpm 10**.
+
+```bash
+pnpm install
+pnpm dev                          # compila e abre o Studio
 pnpm typecheck && pnpm lint && pnpm test
-pnpm test:e2e       # Playwright sobre o Electron real
-pnpm dist:mac       # gera apps/desktop/release/Beamly-<versão>-arm64.dmg
+pnpm test:e2e                     # Playwright sobre o Electron real
 ```
 
-Dados do utilizador: `~/Library/Application Support/Beamly` (macOS). Nunca dentro da pasta de instalação.
-Variáveis úteis: `BEAMLY_DATA_DIR`, `BEAMLY_PORT` (0 = livre).
+Os dados do utilizador ficam em `~/Library/Application Support/Beamly`, nunca na pasta de instalação.
+Variáveis úteis: `BEAMLY_DATA_DIR`, `BEAMLY_PORT` (0 = porta livre), `BEAMLY_SPLASH_MS`.
 
-## Estrutura
+## Como está organizado
 
 ```
-apps/desktop      Electron: main, preload, renderer do Studio (React+Tailwind)
-apps/display      Página de projeção (servida pelo servidor local)
-packages/protocol Esquemas Zod, papéis e comandos
-packages/core     Máquina de estados ao vivo (pura, testada)
-packages/database SQLite (node:sqlite), migrações, importador v0
-packages/rendering Ajuste de texto, divisão de letras, margens
-packages/ui       SlideStage, cliente WebSocket, atalhos
-apps/stage        monitor de palco (/stage/)
-packages/i18n     Catálogos pt-PT, pt-BR, en, es
-services/local-server Fastify + WS
+apps/desktop          Electron: processo principal, preload e Studio (React + Tailwind)
+apps/display          Página de projeção
+apps/remote           App móvel do Remote
+apps/stage            Monitor de palco
+packages/protocol     Esquemas, papéis e comandos
+packages/core         Máquina de estados ao vivo (pura e testada)
+packages/database     SQLite (node:sqlite) e migrações
+packages/rendering    Ajuste de texto, divisão de letras, margens
+packages/ui           Componentes partilhados, cliente WebSocket, fontes
+packages/i18n         Catálogos de tradução
+services/local-server Servidor local (Fastify + WebSocket)
+Beamly-Brandkit       Logótipos, ícones e design system
+legacy/v0             Protótipo original, congelado
 ```
-Documentação: `docs/ARCHITECTURE.md`, `SECURITY.md`, `TESTING.md`, `OFFLINE.md`, `RELEASES.md`, `ROADMAP.md`, `AUDIT.md`, `CHANGELOG.md`.
+
+## Documentação
+
+[Arquitetura](docs/ARCHITECTURE.md) · [Segurança](docs/SECURITY.md) · [Testes](docs/TESTING.md) · [Offline](docs/OFFLINE.md) · [Marca](docs/BRAND.md) · [Lançamentos](docs/RELEASES.md) · [Roadmap](docs/ROADMAP.md) · [Auditoria](docs/AUDIT.md) · [Changelog](CHANGELOG.md)
+
+## Licença
+
+Ainda por definir. Até lá, todos os direitos reservados.
