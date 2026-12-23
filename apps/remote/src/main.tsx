@@ -126,6 +126,12 @@ function Remote({ onLost }: { onLost(reason: MessageKey): void }) {
         <button style={{ padding: '4px 10px', fontSize: 12 }} onClick={async () => { await fetch('/api/logout', { method: 'POST' }); onLost('rc.revoked'); }}>{t('rc.forget')}</button>
       </div>
       {!online && <div className="banner" style={{ margin: 14 }}><strong>{t('rc.offline')}</strong><br />{t('rc.offlineHelp')}</div>}
+      {state?.overlay && (
+        <div className="extra" role="status" data-testid="extra-bar">
+          <div className="extra-t"><strong>● {t('qb.extraBar')}</strong><span>{state.overlay.content.title}</span></div>
+          <button className="extra-back" disabled={!online} onClick={() => send({ type: 'overlay.clear' })} data-testid="extra-back">↩ {t('qb.back')}</button>
+        </div>
+      )}
       <div className="tabs">
         <button className={tab === 'control' ? 'on' : ''} onClick={() => setTab('control')}>{t('rc.control')}</button>
         <button className={tab === 'order' ? 'on' : ''} onClick={() => setTab('order')}>{t('rc.order')}</button>

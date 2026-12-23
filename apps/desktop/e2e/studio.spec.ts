@@ -194,6 +194,13 @@ test('Remote por QR: emparelhar, controlar o Display pela rede, isolamento, revo
   await studio.locator('textarea').first().fill('Alfa\n\nBeta');
   await studio.getByRole('button', { name: /Adicionar ao culto|Add to service|Añadir al culto/ }).click();
   await expect(studio.locator('ol li')).toHaveCount(2);
+  // Bíblia SINTÉTICA instalada antes de haver conteúdo no ar (com conteúdo no ar o Safe Mode bloqueia importar).
+  await studio.evaluate(async () => {
+    const content = JSON.stringify({ format: 'beamly-bible-1', name: 'Sintética', abbreviation: 'SINT', language: 'pt', books: { 43: { 3: { 16: 'Texto sintético alfa dezasseis.' } } } });
+    const h = { 'content-type': 'application/json' };
+    const i = (await (await fetch('/api/bible/inspect', { method: 'POST', headers: h, body: JSON.stringify({ content }) })).json()) as { token: string };
+    await fetch('/api/bible/import', { method: 'POST', headers: h, body: JSON.stringify({ token: i.token, name: 'Sintética', abbreviation: 'SINT', language: 'pt', license: 'public-domain', declared: true }) });
+  });
   const outs = await studio.evaluate(() => window.beamly!.outputs.list());
   await studio.evaluate((id) => window.beamly!.outputs.open(id), outs[0]!.id);
   const display = await displayWindow(app);
@@ -225,6 +232,18 @@ test('Remote por QR: emparelhar, controlar o Display pela rede, isolamento, revo
   await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Alfa');
   await next.click();
   await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Beta');
+
+  // Extra culto: um versículo avulso aparece no telemóvel como faixa, com botão para voltar ao culto
+  await studio.evaluate(async () => {
+    await fetch('/api/bible/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: 'jo 3:16', translations: ['sint-pt'] }) });
+  });
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('alfa dezasseis');
+  await expect(phone.getByTestId('extra-bar')).toBeVisible({ timeout: 8000 });
+  await expect(phone.getByTestId('extra-bar')).toContainText('João 3:16');
+  await phone.getByTestId('extra-back').click();
+  await expect(phone.getByTestId('extra-bar')).toHaveCount(0, { timeout: 8000 });
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Beta'); // o programa volta onde estava
+  expect(await display.evaluate(() => document.body.innerText)).not.toContain('sintético');
 
   // isolamento: do telemóvel a API de gestão está fechada
   const status = await phone.evaluate(async () => ({
