@@ -1,6 +1,6 @@
 import * as Tabs from '@radix-ui/react-tabs';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { splitLyrics } from '@beamly/rendering';
+import { FONT_STACKS, THEMES, resolveTheme, splitLyrics } from '@beamly/rendering';
 import type { Slide, SlideContentInput } from '@beamly/protocol';
 import { SlideStage } from '@beamly/ui';
 import { api, mediaUrl, type MediaRow } from '../api';
@@ -15,6 +15,32 @@ const KINDS = ['song', 'verse', 'topic', 'notice'] as const;
 
 function Chip({ color, children }: { color: string; children: string }) {
   return <span style={{ background: color, color: '#0b0d10' }} className="rounded px-1.5 py-px text-[10px] font-bold">{children}</span>;
+}
+
+/** Seletor de tema do Display: amostras com a fonte e as cores reais; o tema nunca altera o texto. */
+function ThemePicker({ value, onChange, onApplyAll }: { value: string | null | undefined; onChange(id: string): void; onApplyAll?: () => Promise<number> }) {
+  const t = useT();
+  const [done, setDone] = useState<number | null>(null);
+  const current = resolveTheme(value).id;
+  return (
+    <>
+      <div className="grid grid-cols-5 gap-1.5" role="radiogroup" aria-label={t('theme.label')} data-testid="theme-picker">
+        {THEMES.map((th) => (
+          <button key={th.id} type="button" role="radio" aria-checked={current === th.id} data-testid={`theme-${th.id}`} title={t(`theme.${th.id}`)}
+            onClick={() => { setDone(null); onChange(th.id); }}
+            style={{ background: th.background, color: th.color, fontFamily: FONT_STACKS[th.font], fontWeight: th.weight, textTransform: th.uppercase ? 'uppercase' : 'none', border: `2px solid ${current === th.id ? 'var(--color-brand)' : 'var(--color-line)'}`, borderRadius: 6, padding: '10px 0 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
+            <span style={{ fontSize: 20, lineHeight: 1 }}>Aa</span>
+            <span style={{ fontSize: 9, fontFamily: 'var(--font-sans)', fontWeight: 600, textTransform: 'none', color: th.color, opacity: 0.85 }}>{t(`theme.${th.id}`)}</span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-1 text-xs text-muted">{t('theme.hint')}</div>
+      {onApplyAll && (
+        <button className="btn mt-1.5" data-testid="theme-apply-all" onClick={async () => setDone(await onApplyAll())}>{t('theme.applyAll')}</button>
+      )}
+      {done !== null && <span className="ml-2 text-xs text-muted">{t('theme.applied').replace('{n}', String(done))}</span>}
+    </>
+  );
 }
 
 /** Seletor de fundo a partir do multimédia local (nunca URLs externos). */
@@ -148,6 +174,15 @@ function Editor() {
       <textarea rows={7} value={c.text} onChange={(e) => set({ text: e.target.value })} />
       <label className="lbl">{t('slide.background')}</label>
       <BackgroundPicker value={c.backgroundMediaId ?? null} onChange={(h, k) => set({ backgroundMediaId: h, backgroundKind: k })} />
+      <label className="lbl">{t('theme.label')}</label>
+      <ThemePicker value={c.themeId} onChange={(id) => set({ themeId: id })} onApplyAll={async () => {
+        const id = resolveTheme(c.themeId).id;
+        const others = slides.filter((x) => x.id !== slide.id && resolveTheme(x.content.themeId).id !== id);
+        for (const o of others) await api.updateSlide(o.id, { ...o.content, themeId: id }).catch(() => {});
+        await flush();
+        void useStore.getState().refresh('slides');
+        return others.length + 1;
+      }} />
       <MomentSelect slide={slide} />
       <label className="lbl">{t('slide.note')}</label>
       <textarea rows={3} value={note} onChange={(e) => { setNote(e.target.value); queue({ note: e.target.value }); }} />
@@ -175,7 +210,7 @@ function MomentSelect({ slide }: { slide: Slide }) {
 }
 
 function AddPanel() {
-  const { serviceId, openService } = useStore();
+  const { serviceId, openService, slides } = useStore();
   const t = useT();
   const [kind, setKind] = useState<(typeof KINDS)[number]>('song');
   const [title, setTitle] = useState(''); const [text, setText] = useState(''); const [ref, setRef] = useState('');
@@ -183,7 +218,8 @@ function AddPanel() {
   const [toLib, setToLib] = useState(false);
 
   const build = (): SlideContentInput[] => {
-    const base = { backgroundMediaId: bg.hash, backgroundKind: bg.kind };
+    // Os slides novos herdam o tema do último slide do culto, para o culto ficar coerente sem trabalho extra.
+    const base = { backgroundMediaId: bg.hash, backgroundKind: bg.kind, themeId: slides.at(-1)?.content.themeId ?? null };
     if (kind === 'song') return splitLyrics(text).map((b, i) => ({ ...base, kind: 'song', title: `${i + 1}`, text: b, reference: null, groupLabel: title.trim() || null }));
     if (kind === 'verse') return [{ ...base, kind, title: ref, text: text.trim(), reference: ref.trim(), groupLabel: null }];
     return [{ ...base, kind, title: title.trim() || t(`slide.kind.${kind}`), text: text.trim(), reference: null, groupLabel: null }];

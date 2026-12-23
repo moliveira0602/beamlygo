@@ -21,6 +21,8 @@ export const SlideContent = z.object({
   backgroundMediaId: z.string().regex(/^[a-f0-9]{64}$/).nullable().default(null),
   /** só para escolher <img> ou <video> no Display; vem do tipo real do ficheiro */
   backgroundKind: z.enum(['image', 'video']).nullable().default(null),
+  /** tema visual (ver @beamly/rendering THEMES); null = tema clássico. Ids desconhecidos caem no clássico. */
+  themeId: z.string().regex(/^[a-z0-9-]{1,40}$/).nullable().default(null),
 });
 export type SlideContent = z.infer<typeof SlideContent>;
 export type SlideContentInput = z.input<typeof SlideContent>;

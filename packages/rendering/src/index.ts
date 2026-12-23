@@ -53,3 +53,5 @@ export const RESOLUTIONS = {
   'uhd-16-9': { width: 3840, height: 2160 },
   'xga-4-3': { width: 1024, height: 768 },
 } as const;
+
+export * from './themes';

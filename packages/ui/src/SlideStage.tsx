@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { fitFontSize, safeArea } from '@beamly/rendering';
+import { FONT_STACKS, fitFontSize, resolveTheme, safeArea } from '@beamly/rendering';
 import type { PublicSlide, SlideContent } from '@beamly/protocol';
 
 export const STAGE_W = 1920;
@@ -49,6 +49,10 @@ function Layer({ data, visible, marginPct, mediaUrl, onOverflow }: {
   const textRef = useRef<HTMLDivElement>(null);
   const [fontSize, setFontSize] = useState(MAX_FONT);
   const c = data.content;
+  const theme = resolveTheme(c?.themeId);
+  const [fontsTick, setFontsTick] = useState(0);
+  // A medida do texto depende da fonte: quando as fontes embutidas acabam de carregar, mede-se outra vez.
+  useEffect(() => { void document.fonts?.ready.then(() => setFontsTick((n) => n + 1)); }, [theme.font]);
   const area = safeArea(STAGE_W, STAGE_H, marginPct);
 
   useLayoutEffect(() => {
@@ -62,21 +66,21 @@ function Layer({ data, visible, marginPct, mediaUrl, onOverflow }: {
     txt.style.fontSize = `${r.size}px`;
     setFontSize(r.size);
     if (visible) onOverflow?.(r.overflow);
-  }, [c, marginPct, visible, onOverflow]);
+  }, [c, marginPct, visible, onOverflow, theme, fontsTick]);
 
   return (
-    <div style={{ position: 'absolute', inset: 0, opacity: visible ? 1 : 0, transition: `opacity ${FADE_MS}ms ease` }}>
+    <div style={{ position: 'absolute', inset: 0, opacity: visible ? 1 : 0, transition: `opacity ${FADE_MS}ms ease`, background: c ? theme.background : 'transparent' }}>
       {c?.backgroundMediaId && (c.backgroundKind === 'video'
         ? <video src={mediaUrl(c.backgroundMediaId)} autoPlay loop muted playsInline style={bgStyle} />
         : <div style={{ ...bgStyle, backgroundImage: `url("${mediaUrl(c.backgroundMediaId)}")`, backgroundSize: 'cover', backgroundPosition: 'center' }} />)}
-      {c?.backgroundMediaId && <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)' }} />}
+      {c?.backgroundMediaId && <div style={{ position: 'absolute', inset: 0, background: theme.overlay.color, opacity: theme.overlay.opacity }} />}
       {c && (
-        <div style={{ position: 'absolute', left: area.x, top: area.y, width: area.w, height: area.h, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}>
+        <div style={{ position: 'absolute', left: area.x, top: area.y, width: area.w, height: area.h, display: 'flex', flexDirection: 'column', alignItems: theme.align === 'left' ? 'flex-start' : 'center', justifyContent: 'center', textAlign: theme.align }}>
           {c.reference && (
-            <div style={{ color: '#f5c451', fontSize: 56, fontWeight: 600, marginBottom: 24, letterSpacing: 0.5 }}>{c.reference}</div>
+            <div style={{ color: theme.refColor, fontSize: 56, fontWeight: 600, marginBottom: 24, letterSpacing: 0.5, fontFamily: FONT_STACKS[theme.font], fontFeatureSettings: 'normal', fontVariantNumeric: 'normal', textTransform: theme.uppercase ? 'uppercase' : 'none' }}>{c.reference}</div>
           )}
-          <div ref={boxRef} style={{ flex: 1, minHeight: 0, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-            <div ref={textRef} style={{ width: '100%', fontSize, fontWeight: 700, lineHeight: 1.3, color: '#fff', whiteSpace: 'pre-wrap', overflowWrap: 'break-word', textShadow: '0 2px 12px rgba(0,0,0,.6)', fontFamily: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif' }}>
+          <div ref={boxRef} style={{ flex: 1, minHeight: 0, width: '100%', display: 'flex', alignItems: 'center', justifyContent: theme.align === 'left' ? 'flex-start' : 'center', overflow: 'hidden' }}>
+            <div ref={textRef} style={{ width: '100%', fontSize, fontWeight: theme.weight, lineHeight: theme.lineHeight, color: theme.color, whiteSpace: 'pre-wrap', overflowWrap: 'break-word', textShadow: theme.shadow ? '0 2px 12px rgba(0,0,0,.6)' : 'none', textTransform: theme.uppercase ? 'uppercase' : 'none', fontFamily: FONT_STACKS[theme.font], fontFeatureSettings: 'normal', fontVariantNumeric: 'normal' }}>
               {c.text}
             </div>
           </div>

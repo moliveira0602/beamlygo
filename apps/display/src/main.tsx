@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { LiveState, PublicSlide, ServerMessage } from '@beamly/protocol';
 import { connect, SlideStage } from '@beamly/ui';
+import '@beamly/ui/fonts.css';
 
 const params = new URLSearchParams(location.search);
 const margin = Math.max(0, Math.min(20, Number(params.get('m') ?? 0) || 0));
