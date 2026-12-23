@@ -7,7 +7,7 @@ const dataDir = mkdtempSync(join(tmpdir(), 'beamly-e2e-'));
 test.afterAll(() => rmSync(dataDir, { recursive: true, force: true }));
 
 function env(dir = dataDir): Record<string, string> {
-  const e = { ...process.env, BEAMLY_DATA_DIR: dir, BEAMLY_PORT: '0', BEAMLY_LAN_PORT: '0', BEAMLY_E2E: '1' } as Record<string, string>;
+  const e = { ...process.env, BEAMLY_DATA_DIR: dir, BEAMLY_PORT: '0', BEAMLY_LAN_PORT: '0', BEAMLY_E2E: '1', BEAMLY_SPLASH_MS: '0' } as Record<string, string>;
   delete e.ELECTRON_RUN_AS_NODE; // se estiver definido, o Electron arranca como Node puro
   return e;
 }

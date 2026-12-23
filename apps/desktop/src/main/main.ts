@@ -112,7 +112,11 @@ async function provisionTokens(url: string) {
 
 // ───────────── Janelas ─────────────
 const SPLASH_LANG = () => splashLang(app.getLocale());
+/** Tempo mínimo com o splash visível: sem isto, num Mac rápido ele pisca e some antes de se ler. */
+const SPLASH_MIN_MS = Number(process.env.BEAMLY_SPLASH_MS ?? 2500);
+let splashShownAt = 0;
 function createSplash() {
+  splashShownAt = Date.now();
   splash = new BrowserWindow({ width: 420, height: 260, frame: false, resizable: false, transparent: false, backgroundColor: '#0b0d10', show: true, alwaysOnTop: true, skipTaskbar: true, webPreferences: { sandbox: true, contextIsolation: true } });
   let logoSvg = '';
   try { logoSvg = readFileSync(join(__dirname, 'beamly-logo.svg'), 'utf8'); } catch { /* sem logótipo: o splash mostra o nome */ }
@@ -134,7 +138,10 @@ function createStudio() {
   });
   if (b.maximized) studio.maximize();
   hardenWebContents(studio.webContents, origin);
-  studio.once('ready-to-show', () => { splash?.destroy(); splash = null; studio?.show(); });
+  studio.once('ready-to-show', () => {
+    const wait = Math.max(0, SPLASH_MIN_MS - (Date.now() - splashShownAt));
+    setTimeout(() => { splash?.destroy(); splash = null; studio?.show(); }, wait);
+  });
   studio.on('close', () => studio && saveBounds(DATA_DIR, studio));
   studio.on('closed', () => { studio = null; outputs?.closeAll(); stageWin?.close(); });
   studio.webContents.on('render-process-gone', () => setTimeout(() => studio?.reload(), 500));

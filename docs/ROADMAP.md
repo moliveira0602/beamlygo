@@ -88,6 +88,8 @@ Envio de notas ao operador · cronómetros · permissões por função (pastor/l
 ## Fase 3 — Comercialização ⬜
 Supabase Auth/organizações/RLS · licença assinada · entitlements · Stripe (test mode) · dispositivos · portal.
 
+**Decisão (2026-12-23):** durante os testes reais **não há preços nem integração de pagamentos** (Stripe fica fora). O produto é testado sem custo; preços, planos e cobrança são decididos mais tarde pelo responsável. Por isso: não implementar checkout, faturação nem valores fixos; entitlements e licenças devem ser desenhados sem depender de um plano pago (tudo desbloqueado por defeito) e com ponto de ligação futuro para pagamentos.
+
 ## Fase 4 — Distribuição ⬜
 Assinatura Windows/macOS + notarização · CI de release · electron-updater (stable/beta/internal) · website + downloads a partir do mesmo manifesto.
 
