@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, Menu, safeStorage, session, shell, utilityProcess, type UtilityProcess } from 'electron';
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, safeStorage, session, shell, utilityProcess, type UtilityProcess } from 'electron';
 import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { actionForKey } from '@beamly/ui/shortcuts';
@@ -160,6 +160,8 @@ function registerIpc() {
   ipcMain.handle('outputs:open', (e, id) => { if (trusted(e) && isId(id)) outputs.open(id); });
   ipcMain.handle('outputs:test', (e, id) => { if (trusted(e) && isId(id)) outputs.open(id, true); });
   ipcMain.handle('outputs:close', (e, id) => { if (trusted(e) && isId(id)) outputs.close(id); });
+  ipcMain.handle('outputs:toggle', (e) => { if (trusted(e)) outputs.toggle(); });
+  ipcMain.handle('outputs:stop', (e) => { if (trusted(e)) outputs.stop(); });
   // Instalar Bíblia: o ficheiro é lido aqui e analisado pelo servidor local; o renderer só recebe o resumo (nunca o texto inteiro).
   ipcMain.handle('bible:pick', async (e) => {
     if (!trusted(e) || !studio) return { ok: false, error: 'untrusted' };
@@ -185,6 +187,15 @@ function registerIpc() {
   ipcMain.handle('outputs:margin', (e, pct) => { if (trusted(e) && typeof pct === 'number' && pct >= 0 && pct <= 20) { outputs.margin = pct; outputs.reloadAll(); } });
 }
 
+/** Atalho global: funciona mesmo que a janela de projeção cubra o Studio (um só monitor). */
+const PROJECTION_ACCELERATOR = 'CommandOrControl+Alt+P';
+const PROJECTION_KEY_LABEL = process.platform === 'darwin' ? '⌥⌘P' : 'Ctrl+Alt+P';
+function registerProjectionShortcut() {
+  if (IS_TEST) return;
+  if (!globalShortcut.register(PROJECTION_ACCELERATOR, () => outputs?.toggle())) console.warn(`[beamly] atalho ${PROJECTION_ACCELERATOR} indisponível (já usado por outra app)`);
+}
+app.on('will-quit', () => globalShortcut.unregisterAll());
+
 function buildMenu() {
   const isMac = process.platform === 'darwin';
   Menu.setApplicationMenu(Menu.buildFromTemplate([
@@ -193,6 +204,10 @@ function buildMenu() {
       { label: 'Importar dados do Beamly v0…', click: () => void importV0() },
       { label: 'Abrir pasta de dados', click: () => void shell.openPath(DATA_DIR) },
       ...(isMac ? [] : [{ role: 'quit' as const }]),
+    ] },
+    { label: 'Projeção', submenu: [
+      { label: `Projetar / fechar projeção  (${PROJECTION_KEY_LABEL})`, click: () => outputs?.toggle() },
+      { label: 'Fechar todas as projeções', click: () => outputs?.stop() },
     ] },
     { role: 'editMenu' as const },
     { role: 'windowMenu' as const },
@@ -255,6 +270,7 @@ void app.whenReady().then(async () => {
     try { const m = await (await fetch(`${serverUrl}/api/settings/display.safeMargin`, { headers: { authorization: `Bearer ${operatorToken}` } })).json() as { value: number | null }; outputs.margin = m.value ?? 0; } catch { /* sem margem guardada */ }
     registerIpc();
     buildMenu();
+    registerProjectionShortcut();
     createStudio();
   } catch (e) {
     splash?.destroy();

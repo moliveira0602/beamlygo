@@ -16,6 +16,7 @@ const en = {
   'slide.title': 'Label', 'slide.text': 'Text', 'slide.reference': 'Reference', 'slide.note': 'Private note', 'slide.noteHint': 'Only visible to you. Never shown on screen.',
   'slide.background': 'Background', 'slide.noBackground': 'None', 'slide.remove': 'Remove slide', 'slide.songName': 'Song name', 'slide.lyrics': 'Lyrics',
   'theme.label': 'Theme', 'theme.applyAll': 'Apply to the whole service', 'theme.applied': 'Applied to {n} slides', 'theme.hint': 'Look of the slide on the screen. The font and colors come with the theme.',
+  'proj.open': 'Project', 'proj.close': 'Close projection', 'proj.hint': 'Opens the projection on the external screen (or the main one if there is only one). Press {key} anywhere to close it.',
   'theme.classico': 'Classic', 'theme.sobrio': 'Sober', 'theme.impacto': 'Impact', 'theme.luz': 'Light', 'theme.noturno': 'Night',
   'slide.lyricsHint': 'Separate stanzas with a blank line.', 'slide.addToService': 'Add to service', 'slide.saveToLibrary': 'Save to library', 'slide.overflow': 'Text too long for the screen — split this slide.',
   'slide.empty': 'No slides yet. Add songs, verses, topics or notices.', 'slide.verseRef': 'e.g. John 3:16',
@@ -97,6 +98,7 @@ const ptPT: Catalog = {
   'slide.title': 'Etiqueta', 'slide.text': 'Texto', 'slide.reference': 'Referência', 'slide.note': 'Nota privada', 'slide.noteHint': 'Só visível para si. Nunca aparece no ecrã.',
   'slide.background': 'Fundo', 'slide.noBackground': 'Nenhum', 'slide.remove': 'Remover slide', 'slide.songName': 'Nome da música', 'slide.lyrics': 'Letra',
   'theme.label': 'Tema', 'theme.applyAll': 'Aplicar a todo o culto', 'theme.applied': 'Aplicado a {n} slides', 'theme.hint': 'Aspeto do slide no ecrã. A fonte e as cores vêm com o tema.',
+  'proj.open': 'Projetar', 'proj.close': 'Fechar projeção', 'proj.hint': 'Abre a projeção no monitor externo (ou no principal, se só houver um). Prima {key} em qualquer janela para a fechar.',
   'theme.classico': 'Clássico', 'theme.sobrio': 'Sóbrio', 'theme.impacto': 'Impacto', 'theme.luz': 'Luz', 'theme.noturno': 'Noturno',
   'slide.lyricsHint': 'Separe as estrofes com uma linha em branco.', 'slide.addToService': 'Adicionar ao culto', 'slide.saveToLibrary': 'Guardar na biblioteca', 'slide.overflow': 'Texto demasiado longo para o ecrã — divida este slide.',
   'slide.empty': 'Ainda sem slides. Adicione músicas, versículos, tópicos ou avisos.', 'slide.verseRef': 'ex.: João 3:16',
@@ -163,6 +165,7 @@ const ptPT: Catalog = {
 
 const ptBR: Catalog = {
   ...ptPT,
+  'proj.hint': 'Abre a projeção no monitor externo (ou no principal, se só houver um). Pressione {key} em qualquer janela para fechá-la.',
   'flow.empty': 'Planeje o culto por momentos (boas-vindas, louvor, pregação…). Os slides se agrupam em cada momento; a ordem dos momentos define a ordem do culto.', 'flow.kind.welcome': 'Boas-vindas', 'flow.kind.sermon': 'Pregação', 'flow.kind.closing': 'Encerramento',
   'flow.notesHint': 'Só você vê: nunca chegam à projeção, ao Remote nem ao palco.', 'flow.autoDone': 'Um momento fica concluído quando você passa para outro. Voltar atrás não o reabre.', 'flow.kind.custom': 'Momento personalizado',
   'qf.placeholder': 'Pesquisar músicas, versículos salvos na biblioteca, slides, cultos, mídia, ações…', 'qf.emptyHint': 'Pesquisa o seu próprio conteúdo, sem internet. Ainda não há Bíblia integrada: um versículo só é encontrado se estiver salvo na biblioteca ou em um slide.',
@@ -224,6 +227,7 @@ const es: Catalog = {
   'slide.title': 'Etiqueta', 'slide.text': 'Texto', 'slide.reference': 'Referencia', 'slide.note': 'Nota privada', 'slide.noteHint': 'Solo usted la ve. Nunca aparece en pantalla.',
   'slide.background': 'Fondo', 'slide.noBackground': 'Ninguno', 'slide.remove': 'Quitar diapositiva', 'slide.songName': 'Nombre de la canción', 'slide.lyrics': 'Letra',
   'theme.label': 'Tema', 'theme.applyAll': 'Aplicar a todo el culto', 'theme.applied': 'Aplicado a {n} diapositivas', 'theme.hint': 'Aspecto de la diapositiva en pantalla. La fuente y los colores vienen con el tema.',
+  'proj.open': 'Proyectar', 'proj.close': 'Cerrar proyección', 'proj.hint': 'Abre la proyección en el monitor externo (o en el principal si solo hay uno). Pulsa {key} en cualquier ventana para cerrarla.',
   'theme.classico': 'Clásico', 'theme.sobrio': 'Sobrio', 'theme.impacto': 'Impacto', 'theme.luz': 'Luz', 'theme.noturno': 'Nocturno',
   'slide.lyricsHint': 'Separe las estrofas con una línea en blanco.', 'slide.addToService': 'Añadir al culto', 'slide.saveToLibrary': 'Guardar en la biblioteca', 'slide.overflow': 'Texto demasiado largo para la pantalla — divida esta diapositiva.',
   'slide.empty': 'Aún sin diapositivas. Añada canciones, versículos, temas o avisos.', 'slide.verseRef': 'p. ej.: Juan 3:16',

@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld('beamly', {
     open: (id: number) => ipcRenderer.invoke('outputs:open', id),
     close: (id: number) => ipcRenderer.invoke('outputs:close', id),
     test: (id: number) => ipcRenderer.invoke('outputs:test', id),
+    toggle: () => ipcRenderer.invoke('outputs:toggle'),
+    stop: () => ipcRenderer.invoke('outputs:stop'),
     setMargin: (pct: number) => ipcRenderer.invoke('outputs:margin', pct),
     onChange: (cb: () => void) => subscribe('outputs:changed', cb),
   },

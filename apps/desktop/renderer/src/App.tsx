@@ -8,6 +8,7 @@ import { LibraryView } from './views/LibraryView';
 import { MediaView } from './views/Media';
 import { ServicesView } from './views/Services';
 import { QuickFind } from './views/QuickFind';
+import { ProjectionToggle } from './views/ProjectionToggle';
 import { SafeToggle } from './views/SafeToggle';
 import { SettingsView } from './views/Settings';
 
@@ -76,7 +77,7 @@ export function App() {
             <span className="w-4 text-center">{n.icon}</span>{t(n.key)}
           </button>
         ))}
-        <div className="mt-auto px-3 pb-2"><SafeToggle /></div>
+        <div className="mt-auto grid gap-2 px-3 pb-2"><ProjectionToggle /><SafeToggle /></div>
         <div className="flex items-center gap-2 px-4 pb-3 text-xs text-muted">
           <span className="h-2 w-2 rounded-full" style={{ background: status === 'open' ? 'var(--color-preview)' : 'var(--color-live)' }} />
           {status === 'open' ? t('conn.connected') : t('conn.reconnecting')}

@@ -485,3 +485,34 @@ test('Bíblia: importar com declaração de licença, pesquisar por referência,
     rmSync(dir4, { recursive: true, force: true });
   }
 });
+
+test('Projeção: abrir e fechar com um clique, pelo botão do ecrã de projeção e com Esc', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-proj-'));
+  const { app, studio } = await launch(dir);
+  try {
+    const btn = studio.getByTestId('projection-toggle');
+    const displays = () => app.windows().filter((w) => w.url().includes('/display/')).length;
+    await expect(btn).toHaveAttribute('data-open', 'false');
+
+    // 1 clique abre, 1 clique fecha
+    await btn.click();
+    await displayWindow(app);
+    await expect(btn).toHaveAttribute('data-open', 'true');
+    await btn.click();
+    await expect.poll(displays, { timeout: 10_000 }).toBe(0);
+    await expect(btn).toHaveAttribute('data-open', 'false');
+
+    // a própria janela de projeção consegue fechar-se (botão "Fechar projeção" do ecrã)
+    await btn.click();
+    const d = await displayWindow(app);
+    await d.evaluate(() => { (document.querySelector('a[href="/display/close"]') as HTMLAnchorElement).click(); });
+    await expect.poll(displays, { timeout: 10_000 }).toBe(0);
+    await expect(btn).toHaveAttribute('data-open', 'false');
+
+    // Esc na janela de projeção fecha-a
+    await btn.click();
+    const d2 = await displayWindow(app);
+    await d2.keyboard.press('Escape').catch(() => {}); // a janela fecha-se enquanto a tecla ainda está a ser enviada
+    await expect.poll(displays, { timeout: 10_000 }).toBe(0);
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});

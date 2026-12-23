@@ -11,6 +11,9 @@ export interface BeamlyBridge {
     open(id: number): Promise<void>;
     close(id: number): Promise<void>;
     test(id: number): Promise<void>;
+    /** abre a projeção (monitor externo, ou o principal se só houver um) ou, se já estiver aberta, fecha todas */
+    toggle(): Promise<void>;
+    stop(): Promise<void>;
     setMargin(pct: number): Promise<void>;
     onChange(cb: () => void): () => void;
   };

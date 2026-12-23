@@ -69,11 +69,20 @@ export class Outputs {
       webPreferences: { partition: this.partition, sandbox: true, contextIsolation: true, nodeIntegration: false, webSecurity: true, backgroundThrottling: false, spellcheck: false },
     });
     hardenWebContents(win.webContents, this.origin);
+    // Saída fácil: a página do Display só consegue pedir para fechar a PRÓPRIA janela (navegar para /display/close).
+    win.webContents.on('will-navigate', (e, url) => {
+      try { if (new URL(url).pathname === '/display/close') { e.preventDefault(); setImmediate(() => this.close(id)); } } catch { /* URL inválido: ignora */ }
+    });
     win.setAlwaysOnTop(true, 'screen-saver');
     if (process.platform === 'darwin') win.setSimpleFullScreen(true);
     win.once('ready-to-show', () => win.showInactive());
     // Atalhos pedidos no ecrã de projeção são reencaminhados para o Studio (o Display não tem poder de comando).
-    win.webContents.on('before-input-event', (_e, input) => { if (input.type === 'keyDown') this.onKey(input.key); });
+    win.webContents.on('before-input-event', (_e, input) => {
+      if (input.type !== 'keyDown') return;
+      // Esc na janela de projeção fecha-a (só com ela em foco: não afeta o que está no ar nem o estado do culto).
+      if (input.key === 'Escape') { setImmediate(() => this.close(id)); return; }
+      this.onKey(input.key);
+    });
     // Recuperação: se o renderer morrer, volta a carregar sem intervenção.
     win.webContents.on('render-process-gone', () => setTimeout(() => !win.isDestroyed() && void win.loadURL(this.url()), 500));
     win.on('unresponsive', () => !win.isDestroyed() && void win.loadURL(this.url()));
@@ -86,6 +95,16 @@ export class Outputs {
   close(id: number) { this.wanted.delete(id); this.wins.get(id)?.destroy(); this.wins.delete(id); this.onChange(); }
   reloadAll() { for (const w of this.wins.values()) if (!w.isDestroyed()) void w.loadURL(this.url()); }
   closeAll() { for (const w of this.wins.values()) w.destroy(); this.wins.clear(); }
+  /** Fecha todas as projeções por escolha do utilizador (não reabrem sozinhas se o monitor voltar). */
+  stop() { this.wanted.clear(); this.closeAll(); this.onChange(); }
+  /** Alterna: com alguma projeção aberta fecha todas; senão abre no monitor externo (ou no principal se só houver um). */
+  toggle() {
+    if (this.anyOpen) { this.stop(); return; }
+    const all = screen.getAllDisplays();
+    const primary = screen.getPrimaryDisplay().id;
+    const target = all.find((d) => d.id !== primary) ?? all[0];
+    if (target) this.open(target.id);
+  }
   get anyOpen() { return this.wins.size > 0; }
 }
 

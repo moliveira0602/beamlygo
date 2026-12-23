@@ -21,6 +21,33 @@ function TestPattern() {
   );
 }
 
+const LANG = navigator.language.toLowerCase().startsWith('pt') ? 'pt' : navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
+const EXIT_TEXT = { pt: 'Fechar projeção', en: 'Close projection', es: 'Cerrar proyección' }[LANG];
+
+/**
+ * Saída fácil: ao mexer o rato aparece um botão discreto "Fechar projeção (Esc)" que some em 2,5 s.
+ * Só fecha a própria janela de projeção (o Display não tem poder de comando; quem fecha é a app).
+ * Sem mexer o rato nunca aparece, por isso não surge no ecrã da igreja durante o culto.
+ */
+function ExitPill() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>;
+    const move = () => { setShow(true); clearTimeout(t); t = setTimeout(() => setShow(false), 2500); };
+    // Esc na janela de projeção fecha-a (a app também o apanha ao nível da janela; aqui é a rede de segurança).
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') location.href = '/display/close'; };
+    window.addEventListener('mousemove', move);
+    window.addEventListener('keydown', key);
+    return () => { window.removeEventListener('mousemove', move); window.removeEventListener('keydown', key); clearTimeout(t); };
+  }, []);
+  return (
+    <a href="/display/close" aria-label={EXIT_TEXT}
+      style={{ position: 'fixed', top: 18, right: 18, zIndex: 10, padding: '10px 16px', borderRadius: 999, background: 'rgba(20,24,29,.88)', color: '#fff', font: '600 15px system-ui, sans-serif', textDecoration: 'none', border: '1px solid rgba(255,255,255,.25)', opacity: show ? 1 : 0, pointerEvents: show ? 'auto' : 'none', transition: 'opacity .2s' }}>
+      ✕ {EXIT_TEXT} · Esc
+    </a>
+  );
+}
+
 function App() {
   const [state, setState] = useState<LiveState | null>(null);
   const [slide, setSlide] = useState<PublicSlide | null>(null);
@@ -35,8 +62,13 @@ function App() {
     return () => c.close();
   }, []);
 
-  if (test) return <TestPattern />;
-  return <SlideStage slide={slide} blank={!state || state.blank} marginPct={margin} mediaUrl={mediaUrl} style={{ width: '100vw', height: '100vh', aspectRatio: 'auto' }} />;
+  if (test) return <><TestPattern /><ExitPill /></>;
+  return (
+    <>
+      <SlideStage slide={slide} blank={!state || state.blank} marginPct={margin} mediaUrl={mediaUrl} style={{ width: '100vw', height: '100vh', aspectRatio: 'auto' }} />
+      <ExitPill />
+    </>
+  );
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
