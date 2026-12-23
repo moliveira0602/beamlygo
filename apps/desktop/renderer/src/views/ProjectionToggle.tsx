@@ -1,3 +1,4 @@
+import { MonitorOff, MonitorPlay } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useT } from '../store';
 
@@ -16,10 +17,11 @@ export function ProjectionToggle() {
   const key = bridge.platform === 'darwin' ? '⌥⌘P' : 'Ctrl+Alt+P';
   return (
     <button
-      className={`btn w-full justify-center text-xs ${open ? 'btn-live' : ''}`} data-testid="projection-toggle" data-open={open}
+      className={`btn side-btn ${open ? 'btn-live' : ''}`} data-testid="projection-toggle" data-open={open}
       title={t('proj.hint').replace('{key}', key)} onClick={() => void bridge.outputs.toggle()}
     >
-      {open ? `⏹ ${t('proj.close')}` : `▶ ${t('proj.open')}`} <span className="kbd" style={{ color: 'inherit', opacity: 0.8 }}>{key}</span>
+      {open ? <MonitorOff size={16} strokeWidth={1.75} aria-hidden /> : <MonitorPlay size={16} strokeWidth={1.75} aria-hidden />}
+      <span>{open ? t('proj.close') : t('proj.open')}</span><kbd className="kbd" style={{ color: 'inherit', opacity: 0.8 }}>{key}</kbd>
     </button>
   );
 }

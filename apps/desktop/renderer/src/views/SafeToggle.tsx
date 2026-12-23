@@ -1,3 +1,4 @@
+import { Lock, LockOpen } from 'lucide-react';
 import { api } from '../api';
 import { useSafe, useStore, useT } from '../store';
 
@@ -10,11 +11,12 @@ export function SafeToggle() {
   const label = safe.reason === 'on_air' && !safe.manual ? t('safe.onAir') : safe.active ? t('safe.on') : t('safe.off');
   return (
     <button
-      className="btn w-full justify-center text-xs" data-testid="safe-toggle" data-active={safe.active} data-reason={safe.reason ?? ''}
+      className="btn side-btn" data-testid="safe-toggle" data-active={safe.active} data-reason={safe.reason ?? ''}
       aria-pressed={safe.manual} title={t(safe.active ? 'safe.hintOn' : 'safe.hintOff')} onClick={() => void toggle()}
       style={{ borderColor: safe.active ? 'var(--color-warn)' : undefined, color: safe.active ? 'var(--color-warn)' : undefined }}
     >
-      {safe.active ? '🔒' : '🔓'} {label}
+      {safe.active ? <Lock size={16} strokeWidth={1.75} aria-hidden /> : <LockOpen size={16} strokeWidth={1.75} aria-hidden />}
+      <span>{label}</span>
     </button>
   );
 }

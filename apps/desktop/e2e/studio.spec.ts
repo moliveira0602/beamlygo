@@ -243,7 +243,8 @@ test('Remote por QR: emparelhar, controlar o Display pela rede, isolamento, revo
   await phone.getByTestId('extra-back').click();
   await expect(phone.getByTestId('extra-bar')).toHaveCount(0, { timeout: 8000 });
   await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Beta'); // o programa volta onde estava
-  expect(await display.evaluate(() => document.body.innerText)).not.toContain('sintético');
+  // (durante o crossfade as duas camadas coexistem meio segundo: espera-se que a antiga seja esvaziada)
+  await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).not.toContain('sintético');
 
   // isolamento: do telemóvel a API de gestão está fechada
   const status = await phone.evaluate(async () => ({
