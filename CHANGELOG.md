@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2 — Primeiros passos em largura total — 2026-12-23
+### Alterado
+- **Primeiros passos** ocupam a largura toda ao lado da barra lateral: três cartões lado a lado e a escolha Voluntário/Operador em duas colunas. A lista de cultos (vazia) fica escondida enquanto não há nenhum culto. Em janelas estreitas os cartões empilham.
+
 ## 0.3.1 — Biblioteca musical, Modo Voluntário, Bíblias incluídas e projeção — 2026-12-23
 ### Novo
 - **Biblioteca musical**: louvor com autores, tom, direitos, licença (CCLI) e temas; letra em secções (verso, refrão, ponte…) com **arranjos**; favoritos; histórico de uso por culto; pesquisa sem acentos por título, autor ou letra; deteção de duplicados; inserir no culto pelo arranjo (também no painel do culto e no Quick Find). Importação em lote de **OpenLyrics** e texto simples. Migração de BD v6 (os louvores antigos são convertidos uma vez).
