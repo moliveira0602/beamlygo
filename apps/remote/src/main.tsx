@@ -2,9 +2,10 @@ import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from 'r
 import { createRoot } from 'react-dom/client';
 import '@beamly/ui/fonts.css';
 import { detectLocale, translate, type MessageKey } from '@beamly/i18n';
-import type { LiveState, PublicSlide, ServerMessage, Slide } from '@beamly/protocol';
-import { connect, SlideStage, type Command, type ConnStatus, type Connection } from '@beamly/ui';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Undo2, type LucideIcon } from 'lucide-react';
+import { formatClock, liveTimerReading } from '@beamly/core';
+import type { LiveState, PublicSlide, ServerMessage, Slide, TimerDto } from '@beamly/protocol';
+import { connect, SlideStage, useNow, type Command, type ConnStatus, type Connection } from '@beamly/ui';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Pause, Play, RotateCcw, Undo2, type LucideIcon } from 'lucide-react';
 
 /** Ícone da interface: traço fino consistente, alinhado com o texto. */
 function Ic({ icon: I, size = 20 }: { icon: LucideIcon; size?: number }) { return <I size={size} strokeWidth={1.9} aria-hidden className="ic" />; }
@@ -47,7 +48,9 @@ function Remote({ onLost }: { onLost(reason: MessageKey): void }) {
   const [liveSlide, setLive] = useState<PublicSlide | null>(null);
   const [previewSlide, setPreview] = useState<Slide | null>(null);
   const [slides, setSlides] = useState<Slide[]>([]);
-  const [tab, setTab] = useState<'control' | 'order'>('control');
+  const [tab, setTab] = useState<'control' | 'order' | 'timers'>('control');
+  const [timers, setTimers] = useState<{ list: TimerDto[]; at: number }>({ list: [], at: 0 });
+  const now = useNow(250, timers.list.some((x) => x.running));
   const [toast, setToast] = useState<string | null>(null);
   const [rtt, setRtt] = useState<number | null>(null);
   const conn = useRef<Connection | null>(null);
@@ -64,6 +67,7 @@ function Remote({ onLost }: { onLost(reason: MessageKey): void }) {
       onStatus: setStatus,
       onMessage: (m: ServerMessage) => {
         if (m.type === 'state') { setState(m.state); setLive(m.liveSlide); setPreview(m.previewSlide); }
+        else if (m.type === 'timers') setTimers({ list: m.timers, at: Date.now() });
         else if (m.type === 'changed' && (m.what === 'slides' || m.what === 'services')) setServiceTick((x) => x + 1);
         else if (m.type === 'nack' && (m.code === 'end_of_service' || m.code === 'start_of_service')) { buzz(40); flash(t(m.code === 'end_of_service' ? 'rc.end' : 'rc.start')); }
         else if (m.type === 'nack' && m.code === 'rate_limited') flash('…');
@@ -139,9 +143,30 @@ function Remote({ onLost }: { onLost(reason: MessageKey): void }) {
       <div className="tabs">
         <button className={tab === 'control' ? 'on' : ''} onClick={() => setTab('control')}>{t('rc.control')}</button>
         <button className={tab === 'order' ? 'on' : ''} onClick={() => setTab('order')}>{t('rc.order')}</button>
+        <button className={tab === 'timers' ? 'on' : ''} onClick={() => setTab('timers')} data-testid="rc-tab-timers">{t('tm.tab')}</button>
       </div>
 
-      {!serviceId ? <div className="screen"><div className="center muted">{t('rc.notLoaded')}</div></div> : tab === 'control' ? (
+      {tab === 'timers' ? (
+        <div className="screen" data-testid="rc-timers">
+          {timers.list.length === 0 && <div className="center muted">{t('tm.empty')}</div>}
+          {timers.list.map((x) => {
+            const r = liveTimerReading(x, timers.at, now);
+            const over = x.mode === 'down' && r.overrun;
+            return (
+              <div key={x.id} className={`tmr ${over ? 'over' : ''}`} data-testid="rc-timer">
+                <div className="tmr-h"><strong>{x.label}</strong>{x.projected && <span className="muted"> · {t('tm.projected')}</span>}</div>
+                <div className="tmr-c" data-testid="rc-timer-clock">{over ? `+${formatClock(-r.seconds)}` : formatClock(Math.max(0, r.seconds))}</div>
+                <div className="row">
+                  {x.running
+                    ? <button className="mid" disabled={!online} onClick={() => send({ type: 'timer.pause', id: x.id })} data-testid="rc-timer-pause"><Ic icon={Pause} /> {t('tm.pause')}</button>
+                    : <button className="mid take" disabled={!online} onClick={() => send({ type: 'timer.start', id: x.id })} data-testid="rc-timer-start"><Ic icon={Play} /> {t('tm.start')}</button>}
+                  <button className="mid" disabled={!online} aria-label={t('tm.reset')} title={t('tm.reset')} onClick={() => send({ type: 'timer.reset', id: x.id })}><Ic icon={RotateCcw} /></button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : !serviceId ? <div className="screen"><div className="center muted">{t('rc.notLoaded')}</div></div> : tab === 'control' ? (
         <div className="screen">
           <div className="mon" onTouchStart={(e) => { touchX.current = e.touches[0]!.clientX; }} onTouchEnd={onTouchEnd}>
             <span className="tag">{state?.blank ? 'BLACK' : t('rc.live')}</span>

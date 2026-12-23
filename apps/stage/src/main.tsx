@@ -1,9 +1,9 @@
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@beamly/ui/fonts.css';
-import { formatClock, parseStageLayout, STAGE_LAYOUTS, stageClock, type StageLayoutId } from '@beamly/core';
+import { formatClock, liveTimerReading, parseStageLayout, STAGE_LAYOUTS, stageClock, type StageLayoutId } from '@beamly/core';
 import { detectLocale, translate, type MessageKey } from '@beamly/i18n';
-import type { ServerMessage, StageView } from '@beamly/protocol';
+import type { ServerMessage, StageView, TimerDto } from '@beamly/protocol';
 import { fitFontSize } from '@beamly/rendering';
 import { connect, type ConnStatus, type Connection } from '@beamly/ui';
 
@@ -81,6 +81,7 @@ function Stage({ layoutId, onLost }: { layoutId: StageLayoutId; onLost(reason: M
   const L = STAGE_LAYOUTS[layoutId];
   const [view, setView] = useState<StageView | null>(null);
   const [receivedAt, setReceivedAt] = useState(0);
+  const [timers, setTimers] = useState<{ list: TimerDto[]; at: number }>({ list: [], at: 0 });
   const [status, setStatus] = useState<ConnStatus>('connecting');
   const [now, setNow] = useState(Date.now());
   const conn = useRef<Connection | null>(null);
@@ -89,7 +90,10 @@ function Stage({ layoutId, onLost }: { layoutId: StageLayoutId; onLost(reason: M
   useEffect(() => {
     conn.current = connect({
       onStatus: setStatus,
-      onMessage: (m: ServerMessage) => { if (m.type === 'stage') { setView(m.view); setReceivedAt(Date.now()); } },
+      onMessage: (m: ServerMessage) => {
+        if (m.type === 'stage') { setView(m.view); setReceivedAt(Date.now()); }
+        else if (m.type === 'timers') setTimers({ list: m.timers, at: Date.now() });
+      },
     });
     return () => conn.current?.close();
   }, []);
@@ -132,6 +136,15 @@ function Stage({ layoutId, onLost }: { layoutId: StageLayoutId; onLost(reason: M
               : <><small>{t('stage.app.remaining')}</small> {formatClock(clock.remaining)}</>}
           </div>
         )}
+        {L.showTimer && timers.list.filter((x) => x.running || x.elapsedMs > 0).slice(0, 3).map((x) => {
+          const r = liveTimerReading(x, timers.at, now);
+          const over = x.mode === 'down' && r.overrun;
+          return (
+            <div key={x.id} className={`tm ${over ? 'over' : r.done && x.mode === 'down' ? 'low' : ''} ${x.running ? '' : 'paused'}`} data-testid="stage-free-timer">
+              <small>{x.label}</small> <b>{over ? `+${formatClock(-r.seconds)}` : formatClock(Math.max(0, r.seconds))}</b>
+            </div>
+          );
+        })}
         {L.showClock && <div className="wall" data-testid="stage-clock">{wall}</div>}
       </header>
 

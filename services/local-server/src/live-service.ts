@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
 import { applyCommand, stateForRecovery } from '@beamly/core';
 import type { BeamlyDb } from '@beamly/database';
+import { TimerStore } from './timers';
 import {
   ClientMessage, initialLiveState, PROTOCOL_VERSION, ROLE_COMMANDS,
   type Command, type LiveState, type Role, type ServerMessage, type Slide, type StageSlide, type StageView,
@@ -34,7 +35,10 @@ export class LiveService {
   /** Mensagem silenciosa para o palco. Efémera de propósito e fora do LiveState: nunca chega ao Display. */
   private stageMessage: { id: string; text: string } | null = null;
 
+  readonly timers: TimerStore;
+
   constructor(private readonly db: BeamlyDb, private readonly serverVersion: string) {
+    this.timers = new TimerStore(db);
     const saved = db.loadLiveState() ?? initialLiveState();
     this.state = stateForRecovery(saved);
     db.tx(() => {
@@ -103,6 +107,16 @@ export class LiveService {
   }
   get currentStageMessage() { return this.stageMessage; }
 
+  /** Cronómetros por papel: operador, remote e palco veem todos; o Display só o que está projetado; o público nada. */
+  private timersFor(role: Role): Extract<ServerMessage, { type: 'timers' }> | null {
+    if (role === 'viewer') return null;
+    const all = this.timers.dtos();
+    return { v: PROTOCOL_VERSION, type: 'timers', timers: role === 'display' ? all.filter((t) => t.projected) : all };
+  }
+  broadcastTimers() {
+    for (const c of this.clients) { const m = this.timersFor(c.role); if (m) this.send(c, m); }
+  }
+
   broadcastStage() {
     for (const c of this.clients) if (c.role === 'stage') this.send(c, { v: PROTOCOL_VERSION, type: 'stage', view: this.buildStage() });
   }
@@ -122,6 +136,7 @@ export class LiveService {
     this.send(client, { v: PROTOCOL_VERSION, type: 'hello', role, serverVersion: this.serverVersion });
     this.send(client, this.buildState(role));
     if (role === 'stage') this.send(client, { v: PROTOCOL_VERSION, type: 'stage', view: this.buildStage() });
+    { const tm = this.timersFor(role); if (tm) this.send(client, tm); }
     socket.on('close', () => this.clients.delete(client));
     socket.on('error', () => this.clients.delete(client));
     socket.on('message', (raw, isBinary) => {
@@ -203,6 +218,13 @@ export class LiveService {
   /** Executa um comando com verificação de permissão pelo papel (nunca só na UI). */
   execute(role: Role, command: Command): { ok: true } | { ok: false; code: string } {
     if (!ROLE_COMMANDS[role].includes(command.type)) return { ok: false, code: 'forbidden' };
+    if (command.type === 'timer.start' || command.type === 'timer.pause' || command.type === 'timer.reset') {
+      // Cronómetros não tocam no estado do ar: não passam pelo redutor nem pelo Safe Mode.
+      const done = command.type === 'timer.start' ? this.timers.start(command.id) : command.type === 'timer.pause' ? this.timers.pause(command.id) : this.timers.reset(command.id);
+      if (!done) return { ok: false, code: 'unknown_timer' };
+      this.broadcastTimers();
+      return { ok: true };
+    }
     if (command.type === 'service.load' && !this.db.getService(command.serviceId)) return { ok: false, code: 'unknown_service' };
 
     // service.load usa os slides do culto novo; os restantes usam o culto carregado.

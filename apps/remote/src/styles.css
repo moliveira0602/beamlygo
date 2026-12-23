@@ -46,3 +46,8 @@ h1, h2, h3 { font-family: 'Manrope', 'Inter', system-ui, sans-serif; font-weight
 .live-dot { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px rgba(255, 90, 95, .25); }
 .big, .mid { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .extra-back { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Cronómetros */
+.tmr { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: grid; gap: 8px; background: var(--panel, #14181d); }
+.tmr-c { font-size: 52px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.tmr.over .tmr-c { color: var(--live); }

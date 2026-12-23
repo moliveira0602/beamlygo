@@ -125,6 +125,9 @@ importers:
 
   apps/display:
     dependencies:
+      '@beamly/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@beamly/protocol':
         specifier: workspace:*
         version: link:../../packages/protocol
@@ -153,6 +156,9 @@ importers:
 
   apps/remote:
     dependencies:
+      '@beamly/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@beamly/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n

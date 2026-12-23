@@ -9,7 +9,7 @@
   },
   "dependencies": {
     "@beamly/i18n": "workspace:*",
-    "@beamly/protocol": "workspace:*",
+    "@beamly/core": "workspace:*", "@beamly/protocol": "workspace:*",
     "@beamly/ui": "workspace:*",
     "lucide-react": "^1.96.0",
     "react": "19.3.1",

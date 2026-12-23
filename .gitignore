@@ -20,3 +20,6 @@ playwright-report/
 /*.sqlite-*
 /private-bibles/
 *.beamly-bible.json
+
+# Segredos locais embutidos na build (nunca no Git)
+/apps/desktop/bundled/secrets/

@@ -15,6 +15,12 @@ input { font: inherit; color: inherit; background: var(--panel); border: 1px sol
 .timer small { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; margin-right: 6px; }
 .timer.low { color: var(--warn); }
 .timer.over { color: var(--live); }
+.tm { display: flex; align-items: baseline; gap: 8px; font-variant-numeric: tabular-nums; max-width: 34vw; }
+.tm small { font-size: 14px; font-weight: 600; color: var(--muted); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm b { font-size: 34px; font-weight: 800; color: var(--ink); }
+.tm.low b { color: var(--warn); }
+.tm.over b { color: var(--live); }
+.tm.paused b { opacity: .55; }
 .wall { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--muted); }
 .tag-blank { font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 4px 10px; border-radius: 8px; background: #2a1517; color: #ffd7d8; border: 1px solid var(--live); }
 .offline { background: #3a1214; border-bottom: 1px solid var(--live); color: #ffd7d8; padding: 8px 18px; font-weight: 600; }
@@ -42,6 +48,6 @@ input { font: inherit; color: inherit; background: var(--panel); border: 1px sol
 @keyframes msgin { from { transform: translateY(-12px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes msgpulse { 50% { filter: brightness(1.25); } }
 @media (prefers-reduced-motion: reduce) { .message { animation: none; } }
-@media (max-height: 520px) { .bar { min-height: 44px; padding: 6px 14px; } .timer { font-size: 26px; } .wall { font-size: 22px; } }
+@media (max-height: 520px) { .bar { min-height: 44px; padding: 6px 14px; } .timer { font-size: 26px; } .tm b { font-size: 26px; } .wall { font-size: 22px; } }
 
 h1, h2, h3 { font-family: 'Manrope', 'Inter', system-ui, sans-serif; font-weight: 600; }

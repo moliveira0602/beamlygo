@@ -6,7 +6,11 @@ import type { LiveService } from './live-service';
 import { sniffMime, type MediaStore } from './media';
 
 type Guard = { onRequest: unknown };
+const KEY_RE = /^[\w-]{20,200}$/;
+
 export interface PexelsRouteCtx {
+  /** chave por defeito embutida na build (nunca vai para o Git); o utilizador pode sobrepor com a sua */
+  defaultKey?: string;
   app: FastifyInstance;
   db: BeamlyDb;
   live: LiveService;
@@ -54,7 +58,9 @@ export function registerPexelsRoutes(c: PexelsRouteCtx) {
   const photos = new Map<number, Entry>();
   const searches = new Map<string, { at: number; body: { photos: PexelsPhotoDto[]; page: number; hasMore: boolean; hidden: number } }>();
 
-  const apiKey = (): string | null => process.env.BEAMLY_PEXELS_KEY?.trim() || db.getSetting<string | null>(KEY_SETTING, null);
+  // Ordem: variável de ambiente > chave guardada pelo utilizador > chave por defeito embutida na build (opcional).
+  const defaultKey = (c.defaultKey ?? '').trim();
+  const apiKey = (): string | null => process.env.BEAMLY_PEXELS_KEY?.trim() || db.getSetting<string | null>(KEY_SETTING, null) || (KEY_RE.test(defaultKey) ? defaultKey : null);
   const remember = (e: Entry) => {
     photos.delete(e.id);
     photos.set(e.id, e);
@@ -70,10 +76,10 @@ export function registerPexelsRoutes(c: PexelsRouteCtx) {
     return buf.length > limit ? 'too_big' : buf;
   }
 
-  app.get('/api/pexels/status', c.operatorOnly, async () => ({ configured: !!apiKey(), fromEnv: !!process.env.BEAMLY_PEXELS_KEY?.trim() }));
+  app.get('/api/pexels/status', c.operatorOnly, async () => ({ configured: !!apiKey(), fromEnv: !!process.env.BEAMLY_PEXELS_KEY?.trim(), fromDefault: !process.env.BEAMLY_PEXELS_KEY?.trim() && !db.getSetting<string | null>(KEY_SETTING, null) && KEY_RE.test(defaultKey) }));
 
   app.put('/api/pexels/key', c.destructive, async (req, reply) => {
-    const { key } = z.object({ key: z.string().trim().regex(/^[\w-]{20,200}$/).nullable() }).parse(req.body);
+    const { key } = z.object({ key: z.string().trim().regex(KEY_RE).nullable() }).parse(req.body);
     db.setSetting(KEY_SETTING, key);
     searches.clear();
     return reply.code(200).send({ configured: !!apiKey() });

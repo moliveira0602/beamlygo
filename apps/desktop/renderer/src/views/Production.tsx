@@ -12,6 +12,7 @@ import { SongPicker } from './Songs';
 import { FlowPanel, fmtDuration, StateChip, useMomentViews } from './Flow';
 import { ReadyCheck } from './ReadyCheck';
 import { StageMessageBar } from './StageMessage';
+import { TimerChips, TimersPanel } from './Timers';
 
 const KINDS = ['song', 'verse', 'topic', 'notice'] as const;
 
@@ -289,7 +290,7 @@ export function Production() {
   const safe = useSafe();
   const [overflow, setOverflow] = useState(false);
   const [toRemove, setToRemove] = useState<Slide | null>(null);
-  const [panel, setPanel] = useState<'edit' | 'add' | 'library' | 'flow'>('edit');
+  const [panel, setPanel] = useState<'edit' | 'add' | 'library' | 'flow' | 'timers'>('edit');
   // O painel (editar, adicionar, biblioteca, fluxo) fica fechado por defeito para o ecrã mostrar o que está no ar.
   // Um culto vazio abre-o sempre em "Adicionar"; a escolha do operador fica guardada.
   const [panelPref, setPanelPref] = useState(() => localStorage.getItem('beamly.panel') === '1');
@@ -312,6 +313,7 @@ export function Production() {
         <button className="btn" style={{ borderColor: live?.blank ? 'var(--color-warn)' : undefined }} onClick={() => send({ type: 'live.blank' })} data-testid="live-blank"><Ic icon={live?.blank ? Eye : EyeOff} /> {live?.blank ? t('live.unblank') : t('live.blank')} <span className="kbd">B</span></button>
         <button className="btn" onClick={() => send({ type: 'live.stop' })} disabled={!live?.live}>{t('live.stop')}</button>
         <ReadyCheck />
+        <TimerChips />
         <button className="btn ml-auto" data-testid="panel-toggle" aria-pressed={panelOpen} aria-controls="prod-panel" title={t(panelOpen ? 'panel.hide' : 'panel.show')}
           onClick={() => setPanelOpen(!panelOpen)} style={{ borderColor: panelOpen ? 'var(--color-brand)' : undefined }}><Ic icon={PanelRight} /> {t('panel.label')}</button>
         <label className="flex flex items-center gap-2 text-[13px]" title={t('live.directHint')}>
@@ -342,9 +344,9 @@ export function Production() {
 
         {panelOpen && <div id="prod-panel" data-testid="prod-panel" className="prod-panel flex shrink-0 flex-col border-l border-line">
           <div className="flex border-b border-line">
-            {(['edit', 'add', 'library', 'flow'] as const).map((p) => (
-              <button key={p} className="flex-1 border-0 bg-transparent px-2 py-2.5" style={{ borderBottom: panel === p ? '2px solid var(--color-brand)' : '2px solid transparent', color: panel === p ? 'var(--color-ink)' : 'var(--color-muted)' }} onClick={() => setPanel(p)}>
-                {p === 'edit' ? t('slide.edit') : p === 'add' ? t('slide.add') : p === 'library' ? t('nav.library') : t('flow.tab')}
+            {(['edit', 'add', 'library', 'flow', 'timers'] as const).map((p) => (
+              <button key={p} data-testid={`panel-tab-${p}`} className="flex-auto border-0 bg-transparent px-2 py-2.5" style={{ borderBottom: panel === p ? '2px solid var(--color-brand)' : '2px solid transparent', color: panel === p ? 'var(--color-ink)' : 'var(--color-muted)' }} onClick={() => setPanel(p)}>
+                {p === 'edit' ? t('slide.edit') : p === 'add' ? t('slide.add') : p === 'library' ? t('nav.library') : p === 'flow' ? t('flow.tab') : t('tm.tab')}
               </button>
             ))}
             <button className="border-0 bg-transparent px-2.5 text-muted hover:text-ink" aria-label={t('panel.hide')} title={t('panel.hide')} onClick={() => setPanelOpen(false)}><Ic icon={X} size={15} /></button>
@@ -353,6 +355,7 @@ export function Production() {
           {panel === 'add' && <AddPanel />}
           {panel === 'library' && <><SongPicker insertInto={serviceId} /><LibraryList insertInto={serviceId} /></>}
           {panel === 'flow' && <FlowPanel />}
+          {panel === 'timers' && <TimersPanel />}
         </div>}
       </div>
 

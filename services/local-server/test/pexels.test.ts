@@ -156,7 +156,25 @@ describe('Pexels (fundos de natureza)', () => {
   it('a chave também pode vir da variável de ambiente', async () => {
     process.env.BEAMLY_PEXELS_KEY = KEY;
     try {
-      expect(((await (await api('/api/pexels/status')).json()) as { configured: boolean; fromEnv: boolean })).toEqual({ configured: true, fromEnv: true });
+      expect(((await (await api('/api/pexels/status')).json()) as { configured: boolean; fromEnv: boolean })).toMatchObject({ configured: true, fromEnv: true, fromDefault: false });
     } finally { delete process.env.BEAMLY_PEXELS_KEY; }
+  });
+
+  it('chave por defeito embutida: configurado sem inserir nada, usada nos pedidos e nunca devolvida', async () => {
+    await srv.close();
+    srv = await startLocalServer({ dataDir: dir, version: 't', pexelsFetch: fakeFetch, pexelsDefaultKey: KEY });
+    op = srv.issueDevice('operator', 'S').token;
+    const st = (await (await fetch(`${srv.url}/api/pexels/status`, { headers: { authorization: `Bearer ${op}` } })).json()) as Record<string, unknown>;
+    expect(st).toMatchObject({ configured: true, fromDefault: true });
+    expect(JSON.stringify(st)).not.toContain(KEY);
+    const r = await fetch(`${srv.url}/api/pexels/search?category=forest`, { headers: { authorization: `Bearer ${op}` } });
+    expect(r.status).toBe(200);
+    expect(JSON.stringify(await r.json())).not.toContain(KEY);
+    expect(calls.at(-1)?.auth).toBe(KEY);
+    // a chave do utilizador, se existir, tem prioridade sobre a embutida
+    const other = 'ZYXWVUTSRQPONMLKJIHGFEDCBA9876543210zyxwvutsrqponm';
+    expect((await fetch(`${srv.url}/api/pexels/key`, { method: 'PUT', headers: { authorization: `Bearer ${op}`, 'content-type': 'application/json' }, body: JSON.stringify({ key: other }) })).status).toBeLessThan(300);
+    await fetch(`${srv.url}/api/pexels/search?category=lake`, { headers: { authorization: `Bearer ${op}` } });
+    expect(calls.at(-1)?.auth).toBe(other);
   });
 });

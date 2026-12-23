@@ -15,6 +15,7 @@ import { evaluateReadiness, formatReference, momentToCompleteOnLeave, parseRefer
 import { registerBibleRoutes, resolveBible, bibleLocale } from './bible-routes';
 import { registerSongRoutes } from './song-routes';
 import { registerPexelsRoutes } from './pexels-routes';
+import { registerTimerRoutes } from './timer-routes';
 import { LiveService } from './live-service';
 import { MediaStore, sniffMime } from './media';
 import { SECURITY_HEADERS, buildCsp, isAllowedHost, isLanAllowedRoute, isLoopbackAddress, isSameOrigin, lanAddresses, localAddresses } from './security';
@@ -33,6 +34,8 @@ export interface LocalServerOptions {
   db?: BeamlyDb;
   /** Só para testes: `fetch` usado para falar com a Pexels. */
   pexelsFetch?: typeof fetch;
+  /** chave Pexels por defeito (lida de um ficheiro fora do Git, embutido na build) */
+  pexelsDefaultKey?: string;
 }
 
 export interface LocalServer {
@@ -367,7 +370,8 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
 
   registerBibleRoutes({ app, db, live, operatorOnly, heavy: destructive, destructive });
   registerSongRoutes({ app, db, live, operatorOnly, destructive });
-  registerPexelsRoutes({ app, db, live, media, operatorOnly, destructive, fetchImpl: opts.pexelsFetch });
+  registerPexelsRoutes({ app, db, live, media, operatorOnly, destructive, fetchImpl: opts.pexelsFetch, defaultKey: opts.pexelsDefaultKey });
+  registerTimerRoutes({ app, live, operatorOnly });
 
   // ───────── Ready Check ─────────
   app.get('/api/services/:id/ready', localOperator, async (req, reply) => {

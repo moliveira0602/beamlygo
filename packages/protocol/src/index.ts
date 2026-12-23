@@ -102,6 +102,9 @@ export const Command = z.discriminatedUnion('type', [
   z.object({ type: z.literal('live.stop') }),
   z.object({ type: z.literal('overlay.show'), content: SlideContent }),
   z.object({ type: z.literal('overlay.clear') }),
+  z.object({ type: z.literal('timer.start'), id: z.string().max(64) }),
+  z.object({ type: z.literal('timer.pause'), id: z.string().max(64) }),
+  z.object({ type: z.literal('timer.reset'), id: z.string().max(64) }),
 ]);
 export type Command = z.infer<typeof Command>;
 
@@ -110,8 +113,9 @@ export const ROLE_COMMANDS: Record<Role, ReadonlyArray<Command['type']>> = {
   operator: [
     'service.load', 'preview.select', 'live.take', 'live.goto', 'live.next', 'live.prev',
     'live.blank', 'live.direct', 'live.resume', 'live.discard', 'live.stop', 'overlay.show', 'overlay.clear',
+    'timer.start', 'timer.pause', 'timer.reset',
   ],
-  remote: ['preview.select', 'live.take', 'live.goto', 'live.next', 'live.prev', 'live.blank', 'overlay.clear'],
+  remote: ['preview.select', 'live.take', 'live.goto', 'live.next', 'live.prev', 'live.blank', 'overlay.clear', 'timer.start', 'timer.pause', 'timer.reset'],
   stage: [],
   display: [],
   viewer: [],
@@ -132,7 +136,18 @@ export type ServerMessage =
   | { v: 1; type: 'ack'; id: string; ok: true; duplicate?: boolean }
   | { v: 1; type: 'nack'; id: string; code: string; message: string }
   | { v: 1; type: 'stage'; view: StageView }
+  | { v: 1; type: 'timers'; timers: TimerDto[] }
   | { v: 1; type: 'changed'; what: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs'; serviceId?: string };
+
+// ───────────── Cronómetros livres ─────────────
+export const TimerDto = z.object({
+  id: z.string(), label: z.string(), mode: z.enum(['down', 'up']), durationSeconds: z.number().int(),
+  running: z.boolean(),
+  /** tempo decorrido no instante em que o servidor enviou (o cliente soma o que passou desde a receção) */
+  elapsedMs: z.number().int(),
+  projected: z.boolean(),
+});
+export type TimerDto = z.infer<typeof TimerDto>;
 
 // ───────────── Bíblia (traduções instaladas pelo utilizador) ─────────────
 export const BibleLicenseId = z.enum(['public-domain', 'open', 'user-licensed']);

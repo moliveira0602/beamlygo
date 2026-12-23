@@ -1,4 +1,4 @@
-import type { BibleTranslation, Song, SongInput, BibleVerseDto, Moment, MomentInput, MomentPatch, ReadyReport, SafeStatus, SearchResult, Service, Slide, SlideContentInput } from '@beamly/protocol';
+import type { BibleTranslation, Song, SongInput, BibleVerseDto, Moment, MomentInput, MomentPatch, ReadyReport, SafeStatus, SearchResult, Service, Slide, SlideContentInput, TimerDto } from '@beamly/protocol';
 
 export interface LibraryItem { id: string; kind: 'song' | 'verse' | 'topic' | 'notice'; title: string; contents: SlideContentInput[] }
 export interface SongImportReport { created: number; duplicates: number; errors: number; report: Array<{ name: string; status: 'created' | 'duplicate' | 'error'; title?: string; songId?: string; duplicateOf?: string[]; error?: string }> }
@@ -62,6 +62,11 @@ export const api = {
   pexelsSetKey: (key: string | null) => req<{ configured: boolean }>('PUT', '/api/pexels/key', { key }),
   pexelsSearch: (category: string, page: number) => req<PexelsSearch>('GET', `/api/pexels/search?category=${encodeURIComponent(category)}&page=${page}`),
   pexelsUse: (id: number) => req<{ hash: string; mime: string; size: number; credit: string }>('POST', '/api/pexels/use', { id }),
+  timers: () => req<TimerDto[]>('GET', '/api/timers'),
+  createTimer: (b: { label: string; mode: 'down' | 'up'; durationSeconds: number }) => req<{ id: string }>('POST', '/api/timers', b),
+  updateTimer: (id: string, b: { label?: string; durationSeconds?: number }) => req<{ ok: true }>('PATCH', `/api/timers/${id}`, b),
+  deleteTimer: (id: string) => req<{ ok: true }>('DELETE', `/api/timers/${id}`),
+  projectTimer: (id: string, on: boolean) => req<{ ok: true }>('POST', `/api/timers/${id}/project`, { on }),
   songs: () => req<Song[]>('GET', '/api/songs'),
   createSong: (s: SongInput) => req<{ song: Song; duplicates: string[] }>('POST', '/api/songs', s),
   songFromText: (title: string, text: string) => req<{ song: Song; duplicates: string[] }>('POST', '/api/songs/from-text', { title, text }),

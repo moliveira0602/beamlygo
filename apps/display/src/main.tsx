@@ -1,7 +1,8 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { LiveState, PublicSlide, ServerMessage } from '@beamly/protocol';
-import { connect, SlideStage } from '@beamly/ui';
+import { formatClock, liveTimerReading } from '@beamly/core';
+import type { LiveState, PublicSlide, ServerMessage, TimerDto } from '@beamly/protocol';
+import { connect, SlideStage, useNow } from '@beamly/ui';
 import '@beamly/ui/fonts.css';
 
 const params = new URLSearchParams(location.search);
@@ -48,15 +49,30 @@ function ExitPill() {
   );
 }
 
+/** Contagem em ecrã inteiro (só o cronómetro que o operador projetou). Nunca passa de 0:00: o público não vê tempo negativo. */
+function TimerScreen({ timer, at }: { timer: TimerDto; at: number }) {
+  const now = useNow(250, timer.running);
+  const r = liveTimerReading(timer, at, now);
+  const text = formatClock(Math.max(0, r.seconds));
+  return (
+    <div data-testid="display-timer" style={{ position: 'fixed', inset: 0, zIndex: 5, background: '#000', color: '#fff', display: 'grid', placeContent: 'center', textAlign: 'center', fontFamily: "'Manrope', 'Inter', system-ui, sans-serif", padding: '4vw' }}>
+      <div style={{ fontSize: '4.2vw', fontWeight: 600, letterSpacing: '.02em', opacity: .85, marginBottom: '2vw', overflowWrap: 'anywhere' }}>{timer.label}</div>
+      <div data-testid="display-timer-clock" style={{ fontSize: '22vw', lineHeight: 1, fontWeight: 800, fontVariantNumeric: 'tabular-nums', letterSpacing: '-.02em', color: timer.mode === 'down' && r.done ? '#f5c451' : '#fff' }}>{text}</div>
+    </div>
+  );
+}
+
 function App() {
   const [state, setState] = useState<LiveState | null>(null);
   const [slide, setSlide] = useState<PublicSlide | null>(null);
+  const [timer, setTimer] = useState<{ t: TimerDto | null; at: number }>({ t: null, at: 0 });
 
   useEffect(() => {
     // O Display nunca mostra erros técnicos: se perder a ligação, mantém o último conteúdo.
     const c = connect({
       onMessage(msg: ServerMessage) {
         if (msg.type === 'state') { setState(msg.state); setSlide(msg.liveSlide); }
+        else if (msg.type === 'timers') setTimer({ t: msg.timers[0] ?? null, at: Date.now() });
       },
     });
     return () => c.close();
@@ -66,6 +82,7 @@ function App() {
   return (
     <>
       <SlideStage slide={slide} blank={!state || state.blank} marginPct={margin} mediaUrl={mediaUrl} style={{ width: '100vw', height: '100vh', aspectRatio: 'auto' }} />
+      {timer.t && state && !state.blank && <TimerScreen timer={timer.t} at={timer.at} />}
       <ExitPill />
     </>
   );

@@ -221,6 +221,7 @@ const en = {
   'px.err.too_big': 'That photo is too large.',
   'px.err.generic': 'Something went wrong with Pexels.',
   'media.credit': 'Photo: {name} · Pexels',
+  'tm.tab': 'Timers', 'tm.empty': 'No timers yet. Create one for the sermon, the worship set or a countdown before the service.', 'tm.add': 'New timer', 'tm.label': 'Name', 'tm.labelPh': 'e.g. Sermon', 'tm.mode': 'Type', 'tm.down': 'Countdown', 'tm.up': 'Stopwatch (counts up)', 'tm.duration': 'Duration', 'tm.durationHint': 'Minutes (30), mm:ss (5:30) or h:mm:ss (1:30:00)', 'tm.create': 'Create', 'tm.start': 'Start', 'tm.pause': 'Pause', 'tm.reset': 'Reset', 'tm.project': 'Show on screen', 'tm.unproject': 'Take off screen', 'tm.projected': 'On screen', 'tm.remove': 'Delete', 'tm.invalid': 'Invalid duration', 'tm.limit': 'Up to 8 timers', 'tm.overtime': 'Over time', 'tm.done': 'Time is up', 'tm.running': 'Running', 'tm.chips': 'Timers running', 'tm.edit': 'Rename', 'tm.save': 'Save', 'tm.hint': 'Timers keep counting even if you switch views. "Show on screen" puts a big countdown on the projection (only one at a time; the black screen still wins).',
 } as const;
 
 export type MessageKey = keyof typeof en;
@@ -448,6 +449,7 @@ const ptPT: Catalog = {
   'px.err.too_big': 'Essa foto é demasiado grande.',
   'px.err.generic': 'Algo correu mal com a Pexels.',
   'media.credit': 'Foto: {name} · Pexels',
+  'tm.tab': 'Cronómetros', 'tm.empty': 'Ainda não há cronómetros. Crie um para a pregação, o louvor ou uma contagem antes do culto.', 'tm.add': 'Novo cronómetro', 'tm.label': 'Nome', 'tm.labelPh': 'Ex.: Pregação', 'tm.mode': 'Tipo', 'tm.down': 'Contagem decrescente', 'tm.up': 'Cronómetro (conta para cima)', 'tm.duration': 'Duração', 'tm.durationHint': 'Minutos (30), mm:ss (5:30) ou h:mm:ss (1:30:00)', 'tm.create': 'Criar', 'tm.start': 'Iniciar', 'tm.pause': 'Pausar', 'tm.reset': 'Repor', 'tm.project': 'Mostrar no ecrã', 'tm.unproject': 'Tirar do ecrã', 'tm.projected': 'No ecrã', 'tm.remove': 'Apagar', 'tm.invalid': 'Duração inválida', 'tm.limit': 'No máximo 8 cronómetros', 'tm.overtime': 'Tempo excedido', 'tm.done': 'Tempo terminado', 'tm.running': 'A contar', 'tm.chips': 'Cronómetros em curso', 'tm.edit': 'Renomear', 'tm.save': 'Guardar', 'tm.hint': 'Os cronómetros continuam a contar mesmo que mude de vista. «Mostrar no ecrã» põe uma contagem grande na projeção (só um de cada vez; o ecrã preto continua a mandar).',
 };
 
 const ptBR: Catalog = {
@@ -546,6 +548,7 @@ const ptBR: Catalog = {
   'px.note': 'Só aparecem fotos de natureza sem pessoas nem objetos, filtradas pela descrição de cada foto. Não é perfeito: confira sempre a miniatura antes de usar.',
   'px.cat.sea': 'Mar',
   'px.cat.meadow': 'Campos',
+  'tm.empty': 'Ainda não há cronômetros. Crie um para a pregação, o louvor ou uma contagem antes do culto.', 'tm.tab': 'Cronômetros', 'tm.add': 'Novo cronômetro', 'tm.up': 'Cronômetro (conta para cima)', 'tm.project': 'Mostrar na tela', 'tm.unproject': 'Tirar da tela', 'tm.projected': 'Na tela', 'tm.pause': 'Pausar', 'tm.save': 'Salvar', 'tm.limit': 'No máximo 8 cronômetros', 'tm.chips': 'Cronômetros em andamento', 'tm.hint': 'Os cronômetros continuam contando mesmo que você mude de tela. "Mostrar na tela" coloca uma contagem grande na projeção (só um de cada vez; a tela preta continua mandando).',
 };
 
 const es: Catalog = {
@@ -770,6 +773,7 @@ const es: Catalog = {
   'px.err.too_big': 'Esa foto es demasiado grande.',
   'px.err.generic': 'Algo salió mal con Pexels.',
   'media.credit': 'Foto: {name} · Pexels',
+  'tm.tab': 'Cronómetros', 'tm.empty': 'Aún no hay cronómetros. Cree uno para la predicación, la alabanza o una cuenta atrás antes del culto.', 'tm.add': 'Nuevo cronómetro', 'tm.label': 'Nombre', 'tm.labelPh': 'Ej.: Predicación', 'tm.mode': 'Tipo', 'tm.down': 'Cuenta atrás', 'tm.up': 'Cronómetro (cuenta hacia arriba)', 'tm.duration': 'Duración', 'tm.durationHint': 'Minutos (30), mm:ss (5:30) o h:mm:ss (1:30:00)', 'tm.create': 'Crear', 'tm.start': 'Iniciar', 'tm.pause': 'Pausar', 'tm.reset': 'Reiniciar', 'tm.project': 'Mostrar en pantalla', 'tm.unproject': 'Quitar de la pantalla', 'tm.projected': 'En pantalla', 'tm.remove': 'Eliminar', 'tm.invalid': 'Duración no válida', 'tm.limit': 'Hasta 8 cronómetros', 'tm.overtime': 'Tiempo excedido', 'tm.done': 'Tiempo terminado', 'tm.running': 'En marcha', 'tm.chips': 'Cronómetros en marcha', 'tm.edit': 'Renombrar', 'tm.save': 'Guardar', 'tm.hint': 'Los cronómetros siguen contando aunque cambie de vista. «Mostrar en pantalla» pone una cuenta atrás grande en la proyección (solo uno a la vez; la pantalla negra sigue mandando).',
 };
 
 export const CATALOGS: Record<Locale, Catalog> = { en, 'pt-PT': ptPT, 'pt-BR': ptBR, es };

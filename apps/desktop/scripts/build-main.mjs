@@ -1,7 +1,7 @@
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { cpSync, existsSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const common = { bundle: true, platform: 'node', target: 'node24', format: 'cjs', sourcemap: false, logLevel: 'info', legalComments: 'none', external: ['electron'] };
@@ -17,6 +17,14 @@ cpSync(join(root, 'renderer/src/assets/beamly-logo.svg'), join(root, 'dist/main/
 // Bíblias de domínio público incluídas (ver bundled/bibles/README.md).
 rmSync(join(root, 'dist/bibles'), { recursive: true, force: true });
 cpSync(join(root, 'bundled/bibles'), join(root, 'dist/bibles'), { recursive: true });
+
+// Chave Pexels por defeito (opcional): ficheiro local FORA do Git (bundled/secrets/ está no .gitignore).
+// Atenção: quem tiver o .dmg consegue extraí-la; não distribuas builds com uma chave que não queiras partilhar.
+rmSync(join(root, 'dist/secrets'), { recursive: true, force: true });
+if (existsSync(join(root, 'bundled/secrets/pexels.key'))) {
+  mkdirSync(join(root, 'dist/secrets'), { recursive: true });
+  cpSync(join(root, 'bundled/secrets/pexels.key'), join(root, 'dist/secrets/pexels.key'));
+}
 
 // O Display é servido pelo servidor local a partir de dist/display.
 for (const app of ['display', 'remote', 'stage']) {

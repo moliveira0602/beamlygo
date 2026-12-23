@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { CATALOGS, detectLocale, translate, type Locale, type MessageKey } from '@beamly/i18n';
-import type { Command, LiveState, Moment, PublicSlide, ServerMessage, Service, Slide, Song } from '@beamly/protocol';
+import type { Command, LiveState, Moment, PublicSlide, ServerMessage, Service, Slide, Song, TimerDto } from '@beamly/protocol';
 import { connect, type ConnStatus, type Connection } from '@beamly/ui';
 import { safeStatus } from '@beamly/core';
 import { api, ApiError, type DeviceInfo, type LibraryItem, type MediaRow } from './api';
@@ -25,6 +25,9 @@ interface Store {
   songs: Song[];
   media: MediaRow[];
   devices: DeviceInfo[];
+  /** cronómetros livres + o instante local em que chegaram (para somar o tempo desde então) */
+  timers: TimerDto[];
+  timersAt: number;
   locale: Locale;
   margin: number;
   toast: string | null;
@@ -54,7 +57,7 @@ const t0 = (l: Locale) => (k: MessageKey, v?: Record<string, string | number>) =
 
 export const useStore = create<Store>((set, get) => ({
   view: 'services', status: 'connecting', live: null, liveSlide: null, previewSlide: null, recoverySlide: null,
-  services: [], serviceId: null, slides: [], moments: [], library: [], songs: [], media: [], devices: [],
+  services: [], serviceId: null, slides: [], moments: [], library: [], songs: [], media: [], devices: [], timers: [], timersAt: 0,
   locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(),
 
   setMode: (mode) => { localStorage.setItem('beamly.mode', mode); set(mode === 'volunteer' ? { mode, view: 'services', quickFind: false } : { mode }); },
@@ -81,6 +84,8 @@ export const useStore = create<Store>((set, get) => ({
           const prevService = get().live?.serviceId;
           set({ live: msg.state, liveSlide: msg.liveSlide, previewSlide: msg.previewSlide, recoverySlide: msg.recoverySlide });
           if (msg.state.serviceId && msg.state.serviceId !== prevService && !get().serviceId) void get().openService(msg.state.serviceId);
+        } else if (msg.type === 'timers') {
+          set({ timers: msg.timers, timersAt: Date.now() });
         } else if (msg.type === 'changed') {
           void get().refresh(msg.what);
         } else if (msg.type === 'nack' && msg.code !== 'start_of_service' && msg.code !== 'end_of_service') {

@@ -7,7 +7,7 @@ const dataDir = mkdtempSync(join(tmpdir(), 'beamly-e2e-'));
 test.afterAll(() => rmSync(dataDir, { recursive: true, force: true }));
 
 function env(dir = dataDir): Record<string, string> {
-  const e = { ...process.env, BEAMLY_DATA_DIR: dir, BEAMLY_PORT: '0', BEAMLY_LAN_PORT: '0', BEAMLY_E2E: '1', BEAMLY_SPLASH_MS: '0', BEAMLY_NO_BUNDLED_BIBLES: '1' } as Record<string, string>;
+  const e = { ...process.env, BEAMLY_DATA_DIR: dir, BEAMLY_PORT: '0', BEAMLY_LAN_PORT: '0', BEAMLY_E2E: '1', BEAMLY_SPLASH_MS: '0', BEAMLY_NO_BUNDLED_BIBLES: '1', BEAMLY_NO_DEFAULT_PEXELS_KEY: '1' } as Record<string, string>;
   delete e.ELECTRON_RUN_AS_NODE; // se estiver definido, o Electron arranca como Node puro
   return e;
 }
@@ -253,6 +253,29 @@ test('Remote por QR: emparelhar, controlar o Display pela rede, isolamento, revo
   await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).toContain('Beta'); // o programa volta onde estava
   // (durante o crossfade as duas camadas coexistem meio segundo: espera-se que a antiga seja esvaziada)
   await expect.poll(() => display.evaluate(() => document.body.innerText), { timeout: 8000 }).not.toContain('sintético');
+
+  // Cronómetro livre: criado no Studio, controlado pelo telemóvel e projetado no Display real
+  const tid = await studio.evaluate(async () => {
+    const r = await fetch('/api/timers', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ label: 'Pregação', mode: 'down', durationSeconds: 300 }) });
+    return ((await r.json()) as { id: string }).id;
+  });
+  await phone.getByTestId('rc-tab-timers').click();
+  await expect(phone.getByTestId('rc-timer')).toContainText('Pregação');
+  await expect(phone.getByTestId('rc-timer-clock')).toHaveText('5:00');
+  await phone.getByTestId('rc-timer-start').click();
+  await expect(phone.getByTestId('rc-timer-pause')).toBeVisible({ timeout: 8000 });
+  await expect.poll(() => phone.getByTestId('rc-timer-clock').innerText(), { timeout: 8000 }).toMatch(/^4:5\d$/);
+  await studio.evaluate((id) => fetch(`/api/timers/${id}/project`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ on: true }) }), tid);
+  await expect(display.getByTestId('display-timer')).toBeVisible({ timeout: 8000 });
+  await expect(display.getByTestId('display-timer')).toContainText('Pregação');
+  await expect.poll(() => display.getByTestId('display-timer-clock').innerText(), { timeout: 8000 }).toMatch(/^4:\d\d$/);
+  await phone.getByTestId('rc-timer-pause').click();
+  await expect(phone.getByTestId('rc-timer-start')).toBeVisible({ timeout: 8000 });
+  await studio.evaluate((id) => fetch(`/api/timers/${id}/project`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ on: false }) }), tid);
+  await expect(display.getByTestId('display-timer')).toHaveCount(0, { timeout: 8000 });
+  await phone.getByTestId('rc-tab-timers').click(); // o separador continua; volta ao controlo
+  await phone.getByRole('button', { name: /^Controlo$|^Controle$|^Control$/ }).click();
+  await expect(next).toBeVisible();
 
   // isolamento: do telemóvel a API de gestão está fechada
   const status = await phone.evaluate(async () => ({
@@ -809,5 +832,67 @@ test('fundos de natureza (Pexels): pede a chave, valida o formato e nunca a most
     // voltar aos meus ficheiros
     await studio.getByTestId('media-tab-mine').click();
     await expect(studio.getByTestId('pexels-setup')).toHaveCount(0);
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('cronómetros livres: criar, iniciar, pausar, repor, mostrar no ecrã e persistir', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-tm-'));
+  const { app, studio } = await launch(dir);
+  try {
+    await newService(studio);
+    await studio.getByRole('dialog').locator('input').fill('Culto cronómetros');
+    await studio.getByRole('dialog').getByRole('button').last().click();
+    await openPanel(studio);
+    await studio.getByTestId('panel-tab-timers').click();
+    await expect(studio.getByTestId('timers-panel')).toBeVisible();
+
+    // contagem decrescente de 5 minutos; duração inválida é recusada
+    await studio.getByTestId('timer-label').fill('Pregação');
+    await studio.getByTestId('timer-duration').fill('abc');
+    await studio.getByTestId('timer-create').click();
+    await expect(studio.getByTestId('timer-row')).toHaveCount(0);
+    await studio.getByTestId('timer-duration').fill('5');
+    await studio.getByTestId('timer-create').click();
+    await expect(studio.getByTestId('timer-row')).toHaveCount(1);
+    await expect(studio.getByTestId('timer-clock')).toHaveText('5:00');
+
+    // cronómetro que conta para cima
+    await studio.getByTestId('timer-label').fill('Aviso');
+    await studio.getByTestId('timer-mode-up').click();
+    await studio.getByTestId('timer-create').click();
+    await expect(studio.getByTestId('timer-row')).toHaveCount(2);
+
+    // iniciar: conta e aparece a pastilha na barra de controlo
+    const first = studio.getByTestId('timer-row').first();
+    await first.getByTestId('timer-start').click();
+    await expect(studio.getByTestId('timer-chips')).toContainText('Pregação');
+    await expect.poll(() => first.getByTestId('timer-clock').innerText(), { timeout: 8000 }).toMatch(/^4:5\d$/);
+    // pausar congela; repor volta a 5:00 e tira a pastilha
+    await first.getByTestId('timer-pause').click();
+    await expect(studio.getByTestId('timer-chips')).toHaveCount(0);
+    const frozen = await first.getByTestId('timer-clock').innerText();
+    await studio.waitForTimeout(1300);
+    expect(await first.getByTestId('timer-clock').innerText()).toBe(frozen);
+    await first.getByTestId('timer-reset').click();
+    await expect(first.getByTestId('timer-clock')).toHaveText('5:00');
+
+    // projetar: só um de cada vez; o ecrã preto continua a mandar
+    const outs = await studio.evaluate(() => window.beamly!.outputs.list());
+    await studio.evaluate((id) => window.beamly!.outputs.open(id), outs[0]!.id);
+    const display = await displayWindow(app);
+    await first.getByTestId('timer-project').click();
+    await expect(display.getByTestId('display-timer')).toBeVisible({ timeout: 8000 });
+    await studio.getByTestId('timer-row').nth(1).getByTestId('timer-project').click();
+    await expect(display.getByTestId('display-timer')).toContainText('Aviso', { timeout: 8000 });
+    await expect(first).not.toHaveAttribute('style', /brand/);
+    await studio.keyboard.press('b');
+    await expect(display.getByTestId('display-timer')).toHaveCount(0, { timeout: 8000 });
+    await studio.keyboard.press('b');
+    await expect(display.getByTestId('display-timer')).toBeVisible({ timeout: 8000 });
+
+    // apagar
+    await studio.getByTestId('timer-row').nth(1).getByTestId('timer-remove').click();
+    await expect(studio.getByTestId('timer-row')).toHaveCount(1);
+    await expect(display.getByTestId('display-timer')).toHaveCount(0, { timeout: 8000 });
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
