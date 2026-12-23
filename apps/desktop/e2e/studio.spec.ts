@@ -612,6 +612,8 @@ test('primeiros passos, estados vazios, gravação visível e Modo Voluntário',
     await expect(studio.getByTestId('getting-started')).toBeVisible();
     // ── Estados vazios com ação ──
     await studio.getByTestId('nav-library').click();
+    await expect(studio.getByTestId('song-new')).toBeVisible(); // louvores: "Novo louvor" / "Importar louvores"
+    await studio.getByTestId('lib-tab-other').click();
     await expect(studio.getByTestId('empty-state')).toBeVisible();
     await studio.getByTestId('empty-state').getByRole('button').click(); // "Ir para Cultos"
     await expect(studio.getByTestId('getting-started')).toBeVisible();
@@ -666,4 +668,116 @@ test('primeiros passos, estados vazios, gravação visível e Modo Voluntário',
     await expect(studio.getByTestId('nav-library')).toBeVisible();
     await expect(studio.getByTestId('volunteer-view')).toHaveCount(0);
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('biblioteca musical: importar, pesquisar, arranjos, inserir no culto, histórico, favoritos e duplicados', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-songs-'));
+  const { app, studio } = await launch(dir);
+  const OL = '<?xml version="1.0"?><song><properties><titles><title>Rei Sobre Todos</title></titles><authors><author>Rui</author></authors></properties><lyrics><verse name="v1"><lines>Rei sobre todos<br/>Senhor do universo</lines></verse><verse name="c1"><lines>Aleluia ao Cordeiro<br/>Aleluia ao Rei</lines></verse></lyrics></song>';
+  const rows = studio.getByTestId('song-row');
+  try {
+    // ── Biblioteca vazia: ações claras ──
+    await studio.getByTestId('nav-library').click();
+    await expect(studio.getByTestId('song-new')).toBeVisible();
+
+    // ── Importar: um ficheiro OpenLyrics e uma letra colada com marcadores ──
+    await studio.getByTestId('song-import').click();
+    await studio.getByTestId('song-import-files').setInputFiles({ name: 'rei.xml', mimeType: 'text/xml', buffer: Buffer.from(OL) });
+    await expect(studio.getByTestId('song-import-count')).toBeVisible();
+    await studio.getByTestId('song-import-paste-title').fill('Grande é o Senhor');
+    await studio.getByTestId('song-import-paste').fill('[Verso 1]\nGrande é o Senhor\ne digno de louvor\n\n[Refrão]\nSanto é o seu nome\n\n[Verso 2]\nFiel e verdadeiro');
+    await studio.getByTestId('song-import-run').click();
+    await expect(studio.getByTestId('song-import-report')).toContainText('Rei Sobre Todos');
+    await expect(studio.getByTestId('song-import-report')).toContainText('Grande é o Senhor');
+    await studio.getByRole('dialog').getByRole('button', { name: /^Fechar$|^Close$|^Cerrar$/ }).click();
+    await expect(rows).toHaveCount(2);
+
+    // ── Pesquisa por um trecho da letra (sem acentos) ──
+    await studio.getByTestId('song-search').fill('cordeiro');
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('Rei Sobre Todos');
+    await studio.getByTestId('song-search').fill('');
+
+    // ── Editar: arranjo com o refrão repetido ──
+    await rows.filter({ hasText: 'Grande é o Senhor' }).click();
+    await expect(studio.getByTestId('song-section')).toHaveCount(3);
+    await studio.getByTestId('song-add-arrangement').click();
+    await expect(studio.getByTestId('arr-step')).toHaveCount(3);
+    await studio.getByTestId('arr-add').selectOption({ label: 'Refrão' });
+    await expect(studio.getByTestId('arr-step')).toHaveCount(4);
+    await expect(studio.getByTestId('song-dirty')).toBeVisible();
+    await studio.getByTestId('song-save').click();
+    await expect(studio.getByTestId('song-dirty')).toHaveCount(0);
+    await expect(studio.getByTestId('song-insert')).toBeDisabled(); // sem culto aberto
+
+    // ── Criar um culto e acrescentar o louvor pelo arranjo ──
+    await studio.getByTestId('nav-services').click();
+    await studio.getByTestId('onb-create').click();
+    await studio.getByRole('dialog').locator('input').fill('Culto de louvor');
+    await studio.getByRole('dialog').getByRole('button').last().click();
+    await expect(studio.getByTestId('prod-panel')).toBeVisible();
+    await studio.getByTestId('nav-library').click();
+    await rows.filter({ hasText: 'Grande é o Senhor' }).click();
+    await studio.getByTestId('song-arr-select').selectOption({ index: 1 }); // o arranjo criado
+    await expect(studio.getByTestId('song-insert')).toBeEnabled();
+    await studio.getByTestId('song-insert').click();
+    await expect(studio.getByTestId('song-history')).toContainText('Culto de louvor');
+    await studio.getByTestId('nav-services').click();
+    await expect(studio.locator('ol li[draggable]')).toHaveCount(4); // Verso 1, Refrão, Verso 2, Refrão
+    await expect(studio.locator('ol li[draggable]').nth(1)).toContainText('Santo é o seu nome');
+    await expect(studio.locator('ol li[draggable]').nth(3)).toContainText('Santo é o seu nome');
+
+    // ── Escolher um louvor dentro do culto (painel Biblioteca) ──
+    await openPanel(studio);
+    await studio.getByTestId('prod-panel').getByRole('button', { name: /^Biblioteca$|^Library$/ }).click();
+    await studio.getByTestId('song-picker-search').fill('universo');
+    await expect(studio.getByTestId('song-pick-row')).toHaveCount(1);
+    await studio.getByTestId('song-pick-insert').click();
+    await expect(studio.locator('ol li[draggable]')).toHaveCount(6); // + Verso 1 e Refrão do "Rei Sobre Todos"
+
+    // ── Quick Find acha o louvor ──
+    await studio.keyboard.press(process.platform === 'darwin' ? 'Meta+K' : 'Control+K');
+    await studio.getByTestId('qf-input').fill('cordeiro');
+    await expect(studio.locator('[data-testid="qf-list"] [data-kind="song"]').first()).toBeVisible();
+    await studio.keyboard.press('Escape');
+
+    // ── Favoritos e contagem de uso ──
+    await studio.getByTestId('nav-library').click();
+    await rows.filter({ hasText: 'Rei Sobre Todos' }).getByTestId('song-fav').click();
+    await studio.getByTestId('song-filter-fav').click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('Rei Sobre Todos');
+    await studio.getByTestId('song-filter-used').click();
+    await expect(rows).toHaveCount(2);
+
+    // ── Duplicados: o mesmo título é saltado; com a opção marcada entra e aparece como repetido ──
+    await studio.getByTestId('song-filter-all').click();
+    await studio.getByTestId('song-import').click();
+    await studio.getByTestId('song-import-paste-title').fill('GRANDE E O SENHOR');
+    await studio.getByTestId('song-import-paste').fill('Outra letra qualquer\nsem relação');
+    await studio.getByTestId('song-import-run').click();
+    await expect(studio.getByTestId('song-import-report')).toContainText(/repetido|duplicate|repetida/i);
+    await expect(rows).toHaveCount(2);
+    await studio.getByRole('dialog').locator('input[type="checkbox"]').check();
+    await studio.getByTestId('song-import-paste-title').fill('GRANDE E O SENHOR');
+    await studio.getByTestId('song-import-paste').fill('Outra letra qualquer\nsem relação');
+    await studio.getByTestId('song-import-run').click();
+    await studio.getByRole('dialog').getByRole('button', { name: /^Fechar$|^Close$|^Cerrar$/ }).click();
+    await expect(rows).toHaveCount(3);
+    await studio.getByTestId('song-filter-dups').click();
+    await expect(rows).toHaveCount(2);
+
+    // ── Persistência: depois de reiniciar, tudo continua lá (arranjo, favorito, histórico) ──
+    await app.close();
+    const again = await launch(dir);
+    try {
+      await again.studio.getByTestId('nav-library').click();
+      await expect(again.studio.getByTestId('song-row')).toHaveCount(3);
+      await again.studio.getByTestId('song-filter-fav').click();
+      await expect(again.studio.getByTestId('song-row')).toHaveCount(1);
+      await again.studio.getByTestId('song-filter-used').click();
+      await again.studio.getByTestId('song-row').first().click();
+      await expect(again.studio.getByTestId('song-history')).toBeVisible();
+    } finally { await again.app.close(); }
+  } finally { await app.close().catch(() => undefined); rmSync(dir, { recursive: true, force: true }); }
 });

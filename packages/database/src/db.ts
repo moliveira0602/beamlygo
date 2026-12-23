@@ -7,6 +7,7 @@ import {
   type Service, type SlideContentInput,
  Moment, MomentInput, MomentPatch,
   type BibleTranslation, type BibleVerseDto,
+  SongInput, type Song, type SongInput as SongInputType,
 } from '@beamly/protocol';
 
 /** Intervalo de versículos (estruturalmente igual ao `BibleRef.ranges` de @beamly/core; evita dependência circular). */
@@ -52,6 +53,7 @@ export class BeamlyDb {
     raw.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL; PRAGMA busy_timeout = 5000;');
     const db = new BeamlyDb(raw);
     db.migrate(file, opts);
+    if (db.schemaVersion >= 6) db.migrateLegacySongs();
     return db;
   }
 
@@ -434,6 +436,81 @@ export class BeamlyDb {
   }
 
   deleteLibraryItem(id: string) { this.run('UPDATE library_item SET deleted_at = ? WHERE id = ?', now(), id); }
+
+  // ─────────── Biblioteca musical ───────────
+  private songFromRow(r: Row): Song {
+    return {
+      id: r.id as string, title: r.title as string, authors: r.authors as string, copyright: r.copyright as string, ccli: r.ccli as string,
+      key: r.song_key as string, themes: JSON.parse(r.themes as string) as string[], notes: r.notes as string, source: r.source as string,
+      sections: JSON.parse(r.sections as string) as Song['sections'], arrangements: JSON.parse(r.arrangements as string) as Song['arrangements'],
+      favorite: (r.favorite as number) === 1, useCount: (r.use_count as number | null) ?? 0, lastUsedAt: (r.last_used as string | null) ?? null,
+      createdAt: r.created_at as string, updatedAt: r.updated_at as string,
+    };
+  }
+
+  private static readonly SONG_SELECT = `SELECT s.*, (SELECT COUNT(*) FROM song_use u WHERE u.song_id = s.id) AS use_count,
+      (SELECT MAX(used_at) FROM song_use u WHERE u.song_id = s.id) AS last_used FROM song s`;
+
+  listSongs(): Song[] {
+    return this.all(`${BeamlyDb.SONG_SELECT} WHERE s.deleted_at IS NULL ORDER BY s.title COLLATE NOCASE`).map((r) => this.songFromRow(r));
+  }
+
+  getSong(id: string): Song | null {
+    const r = this.get(`${BeamlyDb.SONG_SELECT} WHERE s.id = ? AND s.deleted_at IS NULL`, id);
+    return r ? this.songFromRow(r) : null;
+  }
+
+  /** Cria uma música (valida com o esquema partilhado). */
+  createSong(input: SongInputType, id = uuidv7()): Song {
+    const s = SongInput.parse(input);
+    const t = now();
+    this.run(
+      `INSERT INTO song(id,title,authors,copyright,ccli,song_key,themes,notes,source,sections,arrangements,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      id, s.title, s.authors, s.copyright, s.ccli, s.key, JSON.stringify(s.themes), s.notes, s.source, JSON.stringify(s.sections), JSON.stringify(s.arrangements), t, t,
+    );
+    return this.getSong(id)!;
+  }
+
+  updateSong(id: string, input: SongInputType): Song | null {
+    if (!this.getSong(id)) return null;
+    const s = SongInput.parse(input);
+    this.run(
+      `UPDATE song SET title=?,authors=?,copyright=?,ccli=?,song_key=?,themes=?,notes=?,source=?,sections=?,arrangements=?,updated_at=? WHERE id=?`,
+      s.title, s.authors, s.copyright, s.ccli, s.key, JSON.stringify(s.themes), s.notes, s.source, JSON.stringify(s.sections), JSON.stringify(s.arrangements), now(), id,
+    );
+    return this.getSong(id);
+  }
+
+  setSongFavorite(id: string, favorite: boolean): boolean {
+    if (!this.getSong(id)) return false;
+    this.run('UPDATE song SET favorite = ? WHERE id = ?', favorite ? 1 : 0, id);
+    return true;
+  }
+
+  deleteSong(id: string) { this.run('UPDATE song SET deleted_at = ? WHERE id = ?', now(), id); }
+
+  recordSongUse(songId: string, serviceId: string | null) {
+    this.run('INSERT INTO song_use(song_id, service_id, used_at) VALUES (?,?,?)', songId, serviceId, now());
+  }
+
+  songHistory(songId: string, limit = 20): Array<{ serviceId: string | null; serviceName: string | null; usedAt: string }> {
+    return this.all(
+      `SELECT u.service_id, u.used_at, sv.name FROM song_use u LEFT JOIN service sv ON sv.id = u.service_id AND sv.deleted_at IS NULL WHERE u.song_id = ? ORDER BY u.id DESC LIMIT ?`,
+      songId, limit,
+    ).map((r) => ({ serviceId: r.service_id as string | null, serviceName: (r.name as string | null) ?? null, usedAt: r.used_at as string }));
+  }
+
+  /** Uma vez: os louvores antigos da biblioteca (slides soltos) passam a músicas com uma secção por slide. */
+  migrateLegacySongs() {
+    if (this.getSetting<boolean>('songs.legacyMigrated', false)) return;
+    for (const it of this.listLibrary().filter((x) => x.kind === 'song')) {
+      const sections = it.contents.map((c, i) => ({ id: `s${i + 1}`, kind: 'verse' as const, label: `Estrofe ${i + 1}`, text: c.text.slice(0, 5000) })).filter((s) => s.text.trim());
+      if (sections.length === 0 || sections.length > 60) continue;
+      this.createSong({ title: it.title, source: 'biblioteca anterior', sections });
+      this.deleteLibraryItem(it.id);
+    }
+    this.setSetting('songs.legacyMigrated', true);
+  }
 
   // ─────────── Media ───────────
   registerMedia(m: { hash: string; mime: string; size: number; originalName: string }) {

@@ -89,7 +89,10 @@ Envio de notas ao operador · cronómetros · permissões por função (pastor/l
 - ✅ **Onboard** (2026-12-23): guia de primeiros passos quando não há cultos, estados vazios com ação (Biblioteca, Mídia), contagem de slides certa na lista de cultos, indicador "A guardar / Guardado / Falhou" no editor.
 - ✅ **Modo Voluntário / Operador** (2026-12-23): interruptor na barra lateral, guardado neste computador. O Voluntário vê só a programação, o que está no ecrã, a prévia, Anterior/Seguinte, Mostrar e Ecrã preto, sem editar nem apagar nem opções técnicas. Aviso quando a projeção está fechada. **Não é uma permissão** (qualquer pessoa pode trocar de modo); o modo Profissional ainda não existe, por isso não é oferecido.
 - ⬜ Falta validar o "voluntário aprende em 5 minutos" com voluntários reais.
-- ⬜ Biblioteca musical completa · importadores (OpenLyrics…) · cronómetros livres · atalhos personalizáveis · Windows e CI.
+- ✅ **Biblioteca musical** (2026-12-23): louvor com título, autores, tom, direitos, licença (CCLI) e temas; letra em secções (verso, refrão, ponte…) com **arranjos** (a ordem em que a igreja canta, com refrões repetidos); favoritos; **histórico de uso** (quando e em que culto); pesquisa por título, autor ou trecho da letra (sem acentos); deteção de **duplicados** (mesmo título, letra igual ou ≥85% parecida); inserir no culto pelo arranjo (divide por linhas, herda o tema); Quick Find e painel do culto também acham louvores. Os louvores antigos da biblioteca são convertidos uma vez.
+- ✅ **Importação de louvores** (2026-12-23): em lote, **OpenLyrics** (.xml) e texto simples (.txt, com marcadores [Verso 1], [Refrão] ou por linhas em branco; um bloco repetido vira um refrão reutilizado). Relatório por ficheiro e duplicados saltados por defeito. O Beamly não inclui nenhuma letra.
+- ⬜ Falta na biblioteca musical: **acordes e cifras** (só o tom é guardado), importadores de ProPresenter/EasyWorship/Holyrics (formatos binários, por documentar e testar), e a identificação de músicas por trecho cantado (Beamly Sense).
+- ⬜ Cronómetros livres · atalhos personalizáveis · Windows e CI.
 
 ## Fase 3 — Comercialização ⬜
 Supabase Auth/organizações/RLS · licença assinada · entitlements · Stripe (test mode) · dispositivos · portal.

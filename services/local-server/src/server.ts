@@ -13,6 +13,7 @@ import { BeamlyDb, type DeviceRow } from '@beamly/database';
 import { MAX_WS_MESSAGE_BYTES, MomentInput, MomentPatch, Role, SlideContent, type SearchResult } from '@beamly/protocol';
 import { evaluateReadiness, formatReference, momentToCompleteOnLeave, parseReference, SAFE_EDITABLE_SETTINGS, safeStatus, searchDocs, type MediaState, type SearchDoc } from '@beamly/core';
 import { registerBibleRoutes, resolveBible, bibleLocale } from './bible-routes';
+import { registerSongRoutes } from './song-routes';
 import { LiveService } from './live-service';
 import { MediaStore, sniffMime } from './media';
 import { SECURITY_HEADERS, buildCsp, isAllowedHost, isLanAllowedRoute, isLoopbackAddress, isSameOrigin, lanAddresses, localAddresses } from './security';
@@ -335,6 +336,9 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
     for (const it of db.listLibrary()) {
       docs.push({ id: `lib:${it.id}`, kind: it.kind, title: it.title, body: it.contents.map((c) => [c.reference, c.text].filter(Boolean).join('\n')).join('\n'), extra: { context: null, libraryId: it.id } });
     }
+    for (const sg of db.listSongs()) {
+      docs.push({ id: `song:${sg.id}`, kind: 'song', title: sg.title, body: [sg.authors, ...sg.sections.map((x) => x.text)].filter(Boolean).join('\n'), extra: { context: sg.authors || null, songId: sg.id } });
+    }
     for (const m of db.listMedia()) docs.push({ id: `media:${m.hash}`, kind: 'media', title: m.originalName, extra: { context: null, hash: m.hash } });
     const found = searchDocs(docs, q, limit).map((h): SearchResult => ({
       id: h.doc.id, kind: h.doc.kind as SearchResult['kind'], title: h.doc.title, snippet: h.snippet, score: Math.round(h.score * 100) / 100, ...h.doc.extra,
@@ -358,6 +362,7 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
   });
 
   registerBibleRoutes({ app, db, live, operatorOnly, heavy: destructive, destructive });
+  registerSongRoutes({ app, db, live, operatorOnly, destructive });
 
   // ───────── Ready Check ─────────
   app.get('/api/services/:id/ready', localOperator, async (req, reply) => {

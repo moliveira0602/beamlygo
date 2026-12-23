@@ -130,6 +130,37 @@ CREATE VIRTUAL TABLE bible_fts USING fts5(
 );
 `,
   },
+  {
+    version: 6,
+    name: 'songs',
+    // Biblioteca musical: letra em secções (estrofe, refrão…), arranjos como listas ordenadas de secções,
+    // favoritos e histórico de uso (que culto, quando). Substitui os "louvores" soltos da library_item.
+    sql: `
+CREATE TABLE song (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  authors TEXT NOT NULL DEFAULT '',
+  copyright TEXT NOT NULL DEFAULT '',
+  ccli TEXT NOT NULL DEFAULT '',
+  song_key TEXT NOT NULL DEFAULT '',
+  themes TEXT NOT NULL DEFAULT '[]',
+  notes TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT '',
+  sections TEXT NOT NULL,
+  arrangements TEXT NOT NULL DEFAULT '[]',
+  favorite INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL, updated_at TEXT NOT NULL, deleted_at TEXT
+);
+CREATE INDEX idx_song_title ON song(deleted_at, title COLLATE NOCASE);
+CREATE TABLE song_use (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  song_id TEXT NOT NULL REFERENCES song(id),
+  service_id TEXT,
+  used_at TEXT NOT NULL
+);
+CREATE INDEX idx_song_use_song ON song_use(song_id, used_at DESC);
+`,
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

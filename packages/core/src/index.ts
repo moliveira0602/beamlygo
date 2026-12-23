@@ -353,3 +353,4 @@ export function formatClock(totalSeconds: number): string {
 }
 
 export * from './bible';
+export * from './songs';

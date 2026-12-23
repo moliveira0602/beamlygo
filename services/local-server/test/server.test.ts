@@ -957,3 +957,92 @@ describe('Bíblia (servidor)', () => {
     expect(text).toContain('Deus amou');
   });
 });
+
+describe('Biblioteca musical (servidor)', () => {
+  const sec = (id: string, kind: string, label: string, text: string) => ({ id, kind, label, text });
+  type SongRes = { song: { id: string; title: string; useCount: number; favorite: boolean; arrangements: Array<{ id: string }> }; duplicates: string[] };
+  const create = async (body: unknown) => api('/api/songs', { method: 'POST', body: json(body) });
+  const OL = '<?xml version="1.0"?><song><properties><titles><title>Rei Sobre Todos</title></titles><authors><author>Rui</author></authors></properties><lyrics><verse name="v1"><lines>Rei sobre todos<br/>Senhor do universo</lines></verse><verse name="c1"><lines>Aleluia ao Cordeiro<br/>Aleluia ao Rei</lines></verse></lyrics></song>';
+
+  it('cria, avisa de duplicados, favorita, edita e apaga', async () => {
+    const r1 = await create({ title: 'Em Tua Presença', sections: [sec('s1', 'verse', 'Verso 1', 'Em tua presença\nencontro a paz')] });
+    expect(r1.status).toBe(201);
+    const a = (await r1.json()) as SongRes;
+    expect(a.duplicates).toEqual([]);
+    const r2 = await create({ title: 'EM TUA PRESENCA', sections: [sec('s1', 'verse', 'Verso 1', 'outra letra')] });
+    expect(((await r2.json()) as SongRes).duplicates).toEqual([a.song.id]);
+    expect((await create({ title: '', sections: [] })).status).toBe(400);
+    expect((await create({ title: 'x', sections: [sec('s1', 'verse', 'V', 'a')], arrangements: [{ id: 'a1', name: 'n', order: ['zz'] }] })).status).toBe(400);
+
+    expect((await api(`/api/songs/${a.song.id}/favorite`, { method: 'PUT', body: json({ favorite: true }) })).status).toBe(200);
+    const list = (await (await api('/api/songs')).json()) as Array<{ id: string; favorite: boolean }>;
+    expect(list.find((x) => x.id === a.song.id)?.favorite).toBe(true);
+
+    const put = await api(`/api/songs/${a.song.id}`, { method: 'PUT', body: json({ title: 'Em Tua Presença (ao vivo)', sections: [sec('s1', 'verse', 'Verso 1', 'nova')] }) });
+    expect(((await put.json()) as SongRes).song.title).toBe('Em Tua Presença (ao vivo)');
+    expect((await api('/api/songs/nao-existe', { method: 'PUT', body: json({ title: 'x', sections: [sec('s1', 'verse', 'V', 'a')] }) })).status).toBe(404);
+
+    expect((await api(`/api/songs/${a.song.id}`, { method: 'DELETE' })).status).toBe(204);
+    expect(((await (await api('/api/songs')).json()) as Array<{ id: string }>).some((x) => x.id === a.song.id)).toBe(false);
+  });
+
+  it('insere no culto pelo arranjo, divide linhas longas, herda o tema e regista o histórico', async () => {
+    const svc = (await (await api('/api/services', { method: 'POST', body: json({ name: 'Culto dos Louvores' }) })).json()) as { id: string };
+    await api(`/api/services/${svc.id}/slides`, { method: 'POST', body: json({ contents: [content('abertura', { themeId: 'sober' })] }) });
+    const r = await create({
+      title: 'Santo', sections: [sec('s1', 'verse', 'Verso 1', 'l1\nl2\nl3\nl4\nl5'), sec('s2', 'chorus', 'Refrão', 'Santo, santo')],
+      arrangements: [{ id: 'a1', name: 'Domingo', order: ['s2', 's1', 's2'] }],
+    });
+    const { song } = (await r.json()) as SongRes;
+    const ins = await api(`/api/songs/${song.id}/insert`, { method: 'POST', body: json({ serviceId: svc.id, arrangementId: 'a1', maxLines: 3 }) });
+    expect(ins.status).toBe(201);
+    const slides = (await (await api(`/api/services/${svc.id}/slides`)).json()) as Array<{ content: { text: string; title: string; themeId: string | null; groupLabel: string | null } }>;
+    expect(slides.slice(1).map((s) => s.content.title)).toEqual(['Refrão', 'Verso 1 (1/2)', 'Verso 1 (2/2)', 'Refrão']);
+    expect(slides[2]!.content.text).toBe('l1\nl2\nl3');
+    expect(slides.slice(1).every((s) => s.content.themeId === 'sober' && s.content.groupLabel === 'Santo')).toBe(true);
+    const hist = (await (await api(`/api/songs/${song.id}/history`)).json()) as Array<{ serviceName: string }>;
+    expect(hist).toHaveLength(1);
+    expect(hist[0]!.serviceName).toBe('Culto dos Louvores');
+    const after = ((await (await api('/api/songs')).json()) as Array<{ id: string; useCount: number }>).find((x) => x.id === song.id);
+    expect(after?.useCount).toBe(1);
+    expect((await api(`/api/songs/${song.id}/insert`, { method: 'POST', body: json({ serviceId: svc.id, arrangementId: 'zz' }) })).status).toBe(400);
+    expect((await api(`/api/songs/${song.id}/insert`, { method: 'POST', body: json({ serviceId: 'nao' }) })).status).toBe(404);
+  });
+
+  it('importa em lote OpenLyrics e texto, salta duplicados e relata erros por ficheiro', async () => {
+    const body = { files: [
+      { name: 'rei.xml', content: OL },
+      { name: 'Quão Grande.txt', content: 'Senhor meu Deus\nquando eu maravilhado\n\n[Refrão]\nCanta minh’alma\nA ti Senhor' },
+      { name: 'vazio.txt', content: '   ' },
+      { name: 'rei-de-novo.xml', content: OL },
+      { name: 'estragado.xml', content: '<song><lyrics></lyrics></song>' },
+    ] };
+    const res = await api('/api/songs/import', { method: 'POST', body: json(body) });
+    expect(res.status).toBe(200);
+    const out = (await res.json()) as { created: number; duplicates: number; errors: number; report: Array<{ name: string; status: string; error?: string; title?: string }> };
+    expect(out).toMatchObject({ created: 2, duplicates: 1, errors: 2 });
+    expect(out.report.find((x) => x.name === 'rei-de-novo.xml')?.status).toBe('duplicate');
+    expect(out.report.find((x) => x.name === 'vazio.txt')?.error).toBe('empty');
+    expect(out.report.find((x) => x.name === 'estragado.xml')?.error).toBe('no_lyrics');
+    expect(out.report.find((x) => x.name === 'Quão Grande.txt')?.title).toBe('Quão Grande');
+    const again = (await (await api('/api/songs/import', { method: 'POST', body: json({ files: [{ name: 'rei.xml', content: OL }], keepDuplicates: true }) })).json()) as { created: number };
+    expect(again.created).toBe(1);
+    const groups = (await (await api('/api/songs/duplicates')).json()) as string[][];
+    expect(groups.some((g) => g.length >= 2)).toBe(true);
+  });
+
+  it('o Quick Find acha músicas pelo título, autor e por um trecho da letra', async () => {
+    await create({ title: 'Nome Sobre Todo Nome', authors: 'Zélia Costa', sections: [sec('s1', 'verse', 'Verso 1', 'Tua graça me alcançou\nnas profundezas do mar')] });
+    type R = { kind: string; title: string; songId?: string; snippet: string | null };
+    const f = async (q: string) => (await (await api(`/api/search?q=${encodeURIComponent(q)}`)).json()) as R[];
+    expect((await f('nome sobre')).find((r) => r.kind === 'song')?.songId).toBeTruthy();
+    expect((await f('profundezas do mar')).find((r) => r.kind === 'song')?.title).toBe('Nome Sobre Todo Nome');
+    expect((await f('zelia')).some((r) => r.kind === 'song')).toBe(true);
+  });
+
+  it('o telemóvel e o palco não acedem à biblioteca musical', async () => {
+    const t = srv.issueDevice('remote', 'Tel').token;
+    expect((await api('/api/songs', { token: t })).status).toBe(403);
+    expect((await api('/api/songs/import', { method: 'POST', token: t, body: json({ files: [{ name: 'a.txt', content: 'x' }] }) })).status).toBe(403);
+  });
+});

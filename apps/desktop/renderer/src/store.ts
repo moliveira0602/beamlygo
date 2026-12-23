@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { CATALOGS, detectLocale, translate, type Locale, type MessageKey } from '@beamly/i18n';
-import type { Command, LiveState, Moment, PublicSlide, ServerMessage, Service, Slide } from '@beamly/protocol';
+import type { Command, LiveState, Moment, PublicSlide, ServerMessage, Service, Slide, Song } from '@beamly/protocol';
 import { connect, type ConnStatus, type Connection } from '@beamly/ui';
 import { safeStatus } from '@beamly/core';
 import { api, ApiError, type DeviceInfo, type LibraryItem, type MediaRow } from './api';
@@ -22,6 +22,7 @@ interface Store {
   slides: Slide[];
   moments: Moment[];
   library: LibraryItem[];
+  songs: Song[];
   media: MediaRow[];
   devices: DeviceInfo[];
   locale: Locale;
@@ -40,7 +41,7 @@ interface Store {
   send(cmd: Command): void;
   init(): Promise<void>;
   openService(id: string): Promise<void>;
-  refresh(what?: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible'): Promise<void>;
+  refresh(what?: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs'): Promise<void>;
   /** corre uma ação destrutiva; se o servidor a recusar por Safe Mode, avisa em vez de falhar em silêncio */
   guarded(fn: () => Promise<unknown>): Promise<boolean>;
   setLocale(l: Locale): Promise<void>;
@@ -53,7 +54,7 @@ const t0 = (l: Locale) => (k: MessageKey, v?: Record<string, string | number>) =
 
 export const useStore = create<Store>((set, get) => ({
   view: 'services', status: 'connecting', live: null, liveSlide: null, previewSlide: null, recoverySlide: null,
-  services: [], serviceId: null, slides: [], moments: [], library: [], media: [], devices: [],
+  services: [], serviceId: null, slides: [], moments: [], library: [], songs: [], media: [], devices: [],
   locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(),
 
   setMode: (mode) => { localStorage.setItem('beamly.mode', mode); set(mode === 'volunteer' ? { mode, view: 'services', quickFind: false } : { mode }); },
@@ -87,7 +88,7 @@ export const useStore = create<Store>((set, get) => ({
         }
       },
     });
-    await Promise.all([get().refresh('services'), get().refresh('library'), get().refresh('media'), get().refresh('devices'), get().refresh('safe')]);
+    await Promise.all([get().refresh('services'), get().refresh('library'), get().refresh('songs'), get().refresh('media'), get().refresh('devices'), get().refresh('safe')]);
   },
 
   async refresh(what) {
@@ -97,6 +98,7 @@ export const useStore = create<Store>((set, get) => ({
     if ((all || what === 'slides') && get().serviceId) jobs.push(api.slides(get().serviceId!).then((slides) => set({ slides })));
     if ((all || what === 'moments') && get().serviceId) jobs.push(api.moments(get().serviceId!).then((moments) => set({ moments })));
     if (all || what === 'library') jobs.push(api.library().then((library) => set({ library })));
+    if (all || what === 'songs') jobs.push(api.songs().then((songs) => set({ songs })));
     if (all || what === 'media') jobs.push(api.media().then((media) => set({ media })));
     if (all || what === 'devices') jobs.push(api.devices().then((devices) => set({ devices })));
     if (all || what === 'safe') jobs.push(api.safe().then((s) => set({ safeManual: s.manual })));

@@ -8,6 +8,7 @@ import { useSafe, useStore, useT } from '../store';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Lock, PanelRight, Pencil, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
 import { Empty, Ic, Modal } from '../ui';
 import { LibraryList } from './LibraryView';
+import { SongPicker } from './Songs';
 import { FlowPanel, fmtDuration, StateChip, useMomentViews } from './Flow';
 import { ReadyCheck } from './ReadyCheck';
 import { StageMessageBar } from './StageMessage';
@@ -244,7 +245,8 @@ function AddPanel() {
     if (!serviceId || !valid) return;
     const contents = build();
     await api.addSlides(serviceId, contents);
-    if (toLib && (kind === 'song' || kind === 'verse')) await api.saveLibrary({ kind, title: (kind === 'song' ? title : ref).trim() || 'Sem título', contents });
+    if (toLib && kind === 'song') await api.songFromText(title, text);
+    else if (toLib && kind === 'verse') await api.saveLibrary({ kind, title: ref.trim() || 'Sem título', contents });
     setText(''); setTitle(''); setRef(''); setToLib(false);
     await openService(serviceId);
   };
@@ -349,7 +351,7 @@ export function Production() {
           </div>
           {panel === 'edit' && <Editor />}
           {panel === 'add' && <AddPanel />}
-          {panel === 'library' && <LibraryList insertInto={serviceId} />}
+          {panel === 'library' && <><SongPicker insertInto={serviceId} /><LibraryList insertInto={serviceId} /></>}
           {panel === 'flow' && <FlowPanel />}
         </div>}
       </div>

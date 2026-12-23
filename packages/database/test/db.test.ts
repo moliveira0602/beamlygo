@@ -488,3 +488,58 @@ describe('importador do v0', () => {
     expect(r.warnings.length).toBe(1);
   });
 });
+
+describe('biblioteca musical', () => {
+  const sec = (id: string, text: string) => ({ id, kind: 'verse' as const, label: `Verso ${id}`, text });
+
+  it('cria, lê, atualiza e apaga (soft) uma música, com arranjos validados', () => {
+    const db = BeamlyDb.open(':memory:');
+    const s = db.createSong({ title: 'Grande é o Senhor', authors: 'Ana', themes: ['Adoração'], sections: [sec('s1', 'a'), sec('s2', 'b')], arrangements: [{ id: 'a1', name: 'Domingo', order: ['s1', 's2', 's1'] }] });
+    expect(db.getSong(s.id)).toMatchObject({ title: 'Grande é o Senhor', authors: 'Ana', themes: ['Adoração'], favorite: false, useCount: 0, lastUsedAt: null });
+    expect(db.getSong(s.id)!.arrangements[0]!.order).toEqual(['s1', 's2', 's1']);
+    expect(() => db.createSong({ title: 'x', sections: [sec('s1', 'a')], arrangements: [{ id: 'a1', name: 'n', order: ['zz'] }] })).toThrow();
+    expect(() => db.createSong({ title: 'x', sections: [sec('s1', 'a'), sec('s1', 'b')] })).toThrow();
+    const up = db.updateSong(s.id, { title: 'Novo título', sections: [sec('s1', 'z')] });
+    expect(up?.title).toBe('Novo título');
+    expect(up?.arrangements).toEqual([]);
+    expect(db.updateSong('nao-existe', { title: 'x', sections: [sec('s1', 'a')] })).toBeNull();
+    db.deleteSong(s.id);
+    expect(db.getSong(s.id)).toBeNull();
+    expect(db.listSongs()).toEqual([]);
+  });
+
+  it('favoritos e histórico de uso (quantas vezes, quando, em que culto)', () => {
+    const db = BeamlyDb.open(':memory:');
+    const svc = db.createService('Culto A');
+    const s = db.createSong({ title: 'Música', sections: [sec('s1', 'a')] });
+    expect(db.setSongFavorite(s.id, true)).toBe(true);
+    expect(db.setSongFavorite('x', true)).toBe(false);
+    db.recordSongUse(s.id, svc.id);
+    db.recordSongUse(s.id, null);
+    const got = db.getSong(s.id)!;
+    expect(got.favorite).toBe(true);
+    expect(got.useCount).toBe(2);
+    expect(got.lastUsedAt).toBeTruthy();
+    const h = db.songHistory(s.id);
+    expect(h).toHaveLength(2);
+    expect(h[1]).toMatchObject({ serviceId: svc.id, serviceName: 'Culto A' });
+  });
+
+  it('lista por título sem distinguir maiúsculas', () => {
+    const db = BeamlyDb.open(':memory:');
+    for (const t of ['zebra', 'Abraço', 'bênção']) db.createSong({ title: t, sections: [sec('s1', 'a')] });
+    expect(db.listSongs().map((x) => x.title)).toEqual(['Abraço', 'bênção', 'zebra']);
+  });
+
+  it('converte os louvores antigos da biblioteca uma única vez', () => {
+    const db = BeamlyDb.open(':memory:');
+    db.saveLibraryItem({ kind: 'song', title: 'Antigo', contents: [{ kind: 'song', title: '1', text: 'linha 1', reference: null, groupLabel: 'Antigo' }, { kind: 'song', title: '2', text: 'linha 2' }] });
+    db.saveLibraryItem({ kind: 'verse', title: 'Salmo', contents: [{ kind: 'verse', title: 'S', text: 'texto' }] });
+    db.setSetting('songs.legacyMigrated', false);
+    db.migrateLegacySongs();
+    expect(db.listSongs().map((x) => [x.title, x.sections.length, x.source])).toEqual([['Antigo', 2, 'biblioteca anterior']]);
+    expect(db.listLibrary().map((x) => x.kind)).toEqual(['verse']);
+    db.migrateLegacySongs();
+    expect(db.listSongs()).toHaveLength(1);
+  });
+});

@@ -74,6 +74,18 @@ export function QuickFind() {
     st.notify(t('qf.added'));
   };
 
+  /** Louvor achado: acrescenta o arranjo natural ao culto aberto e deixa o primeiro slide em Preview. */
+  const insertSong = async (r: SearchResult) => {
+    const { serviceId } = useStore.getState();
+    if (!serviceId) { st.notify(t('qf.noService')); return; }
+    const res = await api.insertSong(r.songId!, { serviceId }).catch(() => null);
+    if (!res) return;
+    st.setView('services');
+    await st.openService(serviceId);
+    if (res.slides[0]) st.send({ type: 'preview.select', slideId: res.slides[0].id });
+    st.notify(t('song.inserted', { n: res.slides.length }));
+  };
+
   /** Versículo pedido de improviso: cria os slides no culto aberto e deixa o primeiro em Preview (nunca no ar). */
   const insertBible = async (r: SearchResult) => {
     const { serviceId } = useStore.getState();
@@ -89,7 +101,7 @@ export function QuickFind() {
   const rows: Row[] = useMemo(() => {
     const fromServer: Row[] = found.map((r) => ({
       key: r.id, kind: r.kind, title: r.title || '—', sub: r.snippet ?? r.context, score: r.score,
-      run: () => (r.kind === 'service' ? (st.setView('services'), st.openService(r.serviceId!)) : r.kind === 'slide' ? openSlide(r) : r.kind === 'media' ? st.setView('media') : r.kind === 'bible' ? insertBible(r) : insertLibrary(r)),
+      run: () => (r.kind === 'service' ? (st.setView('services'), st.openService(r.serviceId!)) : r.kind === 'slide' ? openSlide(r) : r.kind === 'media' ? st.setView('media') : r.kind === 'bible' ? insertBible(r) : r.songId ? insertSong(r) : insertLibrary(r)),
     }));
     const fromLocal: Row[] = q.trim()
       ? searchDocs(local, q, 8).map((h) => ({ key: h.doc.id, kind: h.doc.kind as Kind, title: h.doc.title, sub: null, score: h.score, run: h.doc.run }))

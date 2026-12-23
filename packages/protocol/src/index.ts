@@ -132,7 +132,7 @@ export type ServerMessage =
   | { v: 1; type: 'ack'; id: string; ok: true; duplicate?: boolean }
   | { v: 1; type: 'nack'; id: string; code: string; message: string }
   | { v: 1; type: 'stage'; view: StageView }
-  | { v: 1; type: 'changed'; what: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible'; serviceId?: string };
+  | { v: 1; type: 'changed'; what: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs'; serviceId?: string };
 
 // ───────────── Bíblia (traduções instaladas pelo utilizador) ─────────────
 export const BibleLicenseId = z.enum(['public-domain', 'open', 'user-licensed']);
@@ -207,6 +207,52 @@ export type MomentInput = z.input<typeof MomentInput>;
 export const MomentPatch = z.object(momentFields).partial().extend({ state: MomentState.optional() });
 export type MomentPatch = z.infer<typeof MomentPatch>;
 
+// ───────────── Biblioteca musical ─────────────
+export const SongSectionKind = z.enum(['verse', 'chorus', 'prechorus', 'bridge', 'intro', 'outro', 'tag', 'other']);
+export type SongSectionKind = z.infer<typeof SongSectionKind>;
+export const SongSection = z.object({
+  /** identificador estável dentro da música (os arranjos referem-no) */
+  id: z.string().regex(/^[a-z0-9]{1,12}$/),
+  kind: SongSectionKind,
+  label: z.string().max(60),
+  text: z.string().max(5000),
+});
+export type SongSection = z.infer<typeof SongSection>;
+export const SongArrangement = z.object({
+  id: z.string().regex(/^[a-z0-9]{1,12}$/),
+  name: z.string().min(1).max(60),
+  /** ordem de execução: ids de secções (podem repetir-se, p.ex. o refrão) */
+  order: z.array(z.string()).min(1).max(120),
+});
+export type SongArrangement = z.infer<typeof SongArrangement>;
+export const SongInput = z.object({
+  title: z.string().trim().min(1).max(200),
+  authors: z.string().max(300).default(''),
+  copyright: z.string().max(500).default(''),
+  /** número de licença de música (CCLI ou outro), só para registo */
+  ccli: z.string().max(40).default(''),
+  key: z.string().max(12).default(''),
+  themes: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+  notes: z.string().max(2000).default(''),
+  source: z.string().max(120).default(''),
+  sections: z.array(SongSection).min(1).max(60),
+  arrangements: z.array(SongArrangement).max(12).default([]),
+}).superRefine((s, ctx) => {
+  const ids = new Set<string>();
+  for (const x of s.sections) { if (ids.has(x.id)) ctx.addIssue({ code: 'custom', message: 'duplicate_section_id', path: ['sections'] }); ids.add(x.id); }
+  for (const a of s.arrangements) for (const id of a.order) if (!ids.has(id)) ctx.addIssue({ code: 'custom', message: 'unknown_section_in_arrangement', path: ['arrangements'] });
+});
+export type SongInput = z.input<typeof SongInput>;
+export type SongData = z.infer<typeof SongInput>;
+export interface Song extends SongData {
+  id: string;
+  favorite: boolean;
+  useCount: number;
+  lastUsedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 // ───────────── Quick Find ─────────────
 export const SearchResult = z.object({
   id: z.string(),
@@ -219,6 +265,7 @@ export const SearchResult = z.object({
   serviceId: z.string().optional(),
   slideId: z.string().optional(),
   libraryId: z.string().optional(),
+  songId: z.string().optional(),
   hash: z.string().optional(),
   /** resultado da Bíblia: referência já formatada e tradução em que foi encontrada */
   bibleRef: z.string().optional(),

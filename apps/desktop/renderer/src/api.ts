@@ -1,6 +1,8 @@
-import type { BibleTranslation, BibleVerseDto, Moment, MomentInput, MomentPatch, ReadyReport, SafeStatus, SearchResult, Service, Slide, SlideContentInput } from '@beamly/protocol';
+import type { BibleTranslation, Song, SongInput, BibleVerseDto, Moment, MomentInput, MomentPatch, ReadyReport, SafeStatus, SearchResult, Service, Slide, SlideContentInput } from '@beamly/protocol';
 
 export interface LibraryItem { id: string; kind: 'song' | 'verse' | 'topic' | 'notice'; title: string; contents: SlideContentInput[] }
+export interface SongImportReport { created: number; duplicates: number; errors: number; report: Array<{ name: string; status: 'created' | 'duplicate' | 'error'; title?: string; songId?: string; duplicateOf?: string[]; error?: string }> }
+export interface SongHistoryRow { serviceId: string | null; serviceName: string | null; usedAt: string }
 export interface MediaRow { hash: string; mime: string; size: number; originalName: string; createdAt: string }
 export interface DeviceInfo { id: string; name: string; role: string; createdAt: string; lastSeenAt: string | null; revokedAt: string | null; online: boolean }
 
@@ -54,6 +56,15 @@ export const api = {
   library: () => req<LibraryItem[]>('GET', '/api/library'),
   saveLibrary: (item: Omit<LibraryItem, 'id'>) => req<LibraryItem>('POST', '/api/library', item),
   deleteLibrary: (id: string) => req<void>('DELETE', `/api/library/${id}`),
+  songs: () => req<Song[]>('GET', '/api/songs'),
+  createSong: (s: SongInput) => req<{ song: Song; duplicates: string[] }>('POST', '/api/songs', s),
+  songFromText: (title: string, text: string) => req<{ song: Song; duplicates: string[] }>('POST', '/api/songs/from-text', { title, text }),
+  updateSong: (id: string, s: SongInput) => req<{ song: Song; duplicates: string[] }>('PUT', `/api/songs/${id}`, s),
+  favoriteSong: (id: string, favorite: boolean) => req<{ ok: true }>('PUT', `/api/songs/${id}/favorite`, { favorite }),
+  deleteSong: (id: string) => req<void>('DELETE', `/api/songs/${id}`),
+  songHistory: (id: string) => req<SongHistoryRow[]>('GET', `/api/songs/${id}/history`),
+  insertSong: (id: string, b: { serviceId: string; arrangementId?: string | null; maxLines?: number }) => req<{ slides: Slide[] }>('POST', `/api/songs/${id}/insert`, b),
+  importSongs: (files: Array<{ name: string; content: string }>, keepDuplicates: boolean) => req<SongImportReport>('POST', '/api/songs/import', { files, keepDuplicates }),
   media: () => req<MediaRow[]>('GET', '/api/media'),
   upload: (file: File) => req<{ hash: string; mime: string; size: number }>('POST', '/api/media', undefined, { data: file, name: file.name }),
   devices: () => req<DeviceInfo[]>('GET', '/api/devices'),
