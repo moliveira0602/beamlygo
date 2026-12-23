@@ -25,26 +25,28 @@ export function GettingStarted({ onCreate }: { onCreate(): void }) {
   const t = useT();
   const setView = useStore((s) => s.setView);
   return (
-    <div className="flex flex-1 items-start justify-center overflow-auto p-8" data-testid="getting-started">
-      <div className="w-full max-w-xl">
+    <div className="onb" data-testid="getting-started">
+      <header>
         <h2>{t('onb.title')}</h2>
-        <p className="mt-0 text-muted">{t('onb.lead')}</p>
-        <ol className="onb-steps">
-          <li>
-            <div><strong>{t('onb.s1')}</strong><p>{t('onb.s1.text')}</p></div>
-            <button className="btn btn-primary" data-testid="onb-create" onClick={onCreate}><Ic icon={Plus} /> {t('onb.s1.cta')}</button>
-          </li>
-          <li>
-            <div><strong>{t('onb.s2')}</strong><p>{t('onb.s2.text')}</p></div>
-          </li>
-          <li>
-            <div><strong>{t('onb.s3')}</strong><p>{t('onb.s3.text')}</p></div>
-            <button className="btn" onClick={() => setView('devices')}><Ic icon={Monitor} /> {t('onb.s3.cta')}</button>
-          </li>
-        </ol>
+        <p className="onb-lead">{t('onb.lead')}</p>
+      </header>
+      <ol className="onb-steps">
+        <li>
+          <div><strong>{t('onb.s1')}</strong><p>{t('onb.s1.text')}</p></div>
+          <button className="btn btn-primary" data-testid="onb-create" onClick={onCreate}><Ic icon={Plus} /> {t('onb.s1.cta')}</button>
+        </li>
+        <li>
+          <div><strong>{t('onb.s2')}</strong><p>{t('onb.s2.text')}</p></div>
+        </li>
+        <li>
+          <div><strong>{t('onb.s3')}</strong><p>{t('onb.s3.text')}</p></div>
+          <button className="btn" onClick={() => setView('devices')}><Ic icon={Monitor} /> {t('onb.s3.cta')}</button>
+        </li>
+      </ol>
+      <section>
         <h3>{t('onb.who')}</h3>
         <ModeCards />
-      </div>
+      </section>
     </div>
   );
 }

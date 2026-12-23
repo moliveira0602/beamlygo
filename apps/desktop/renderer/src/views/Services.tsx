@@ -36,9 +36,11 @@ export function ServicesView() {
     }
   };
 
+  // Primeira utilização: o guia ocupa a largura toda; a lista de cultos (vazia) só voltaria a ser ruído.
+  const firstRun = services.length === 0 && !volunteer && !serviceId;
   return (
     <div className="flex min-w-0 flex-1">
-      <div className="svc-col flex shrink-0 flex-col border-r border-line bg-panel">
+      {!firstRun && <div className="svc-col flex shrink-0 flex-col border-r border-line bg-panel">
         {!volunteer && <div className="p-3"><button className="btn btn-primary w-full justify-center" onClick={() => open({ kind: 'new' })} data-testid="svc-new"><Ic icon={Plus} /> {t('svc.new')}</button></div>}
         {services.length === 0 ? <Empty>{t('svc.empty')}</Empty> : (
           <ul className="m-0 min-h-0 flex-1 list-none overflow-auto px-2 pb-2">
@@ -60,7 +62,7 @@ export function ServicesView() {
             ))}
           </ul>
         )}
-      </div>
+      </div>}
 
       {serviceId ? (volunteer ? <VolunteerView /> : <Production />)
         : services.length === 0 && !volunteer ? <GettingStarted onCreate={() => open({ kind: 'new' })} />

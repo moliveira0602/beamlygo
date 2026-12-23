@@ -29,6 +29,8 @@ const openPanel = async (studio: Page) => {
   if (!(await studio.getByTestId('prod-panel').isVisible())) await studio.getByTestId('panel-toggle').click();
   await expect(studio.getByTestId('prod-panel')).toBeVisible();
 };
+/** Novo culto: na primeira utilização o botão é o do guia; depois, o da lista de cultos. */
+const newService = async (studio: Page) => { await studio.locator('[data-testid="onb-create"], [data-testid="svc-new"]').first().click(); };
 const displayWindow = async (app: ElectronApplication) => {
   await expect.poll(() => app.windows().filter((w) => w.url().includes('/display/')).length, { timeout: 15_000 }).toBeGreaterThan(0);
   return app.windows().find((w) => w.url().includes('/display/'))!;
@@ -58,7 +60,7 @@ test('fluxo completo: criar culto, projetar, segurança do renderer e recuperaç
 
   // ── Criar culto e slides ──
   expect(await studio.locator('.btn-primary').first().evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(40, 118, 95)'); // #28765F
-  await studio.getByTestId('svc-new').click();
+  await newService(studio);
   await studio.getByRole('dialog').locator('input').fill('Culto de teste');
   await studio.getByRole('dialog').getByRole('button').last().click();
   await studio.getByRole('button', { name: /^Adicionar$|^Add$|^Añadir$/ }).click();
@@ -193,7 +195,7 @@ test('Remote por QR: emparelhar, controlar o Display pela rede, isolamento, revo
   const nav = (re: RegExp) => studio.getByRole('button', { name: re }).first();
 
   // culto com 2 slides + saída de projeção
-  await studio.getByTestId('svc-new').click();
+  await newService(studio);
   await studio.getByRole('dialog').locator('input').fill('Culto Remote');
   await studio.getByRole('dialog').getByRole('button').last().click();
   await studio.getByRole('button', { name: /^Adicionar$|^Add$|^Añadir$/ }).click();
@@ -297,7 +299,7 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
   const json = { 'content-type': 'application/json' };
 
   // culto com 2 slides, num momento "Louvor" de 10 min; saída de projeção aberta
-  await studio.getByTestId('svc-new').click();
+  await newService(studio);
   await studio.getByRole('dialog').locator('input').fill('Culto Palco');
   await studio.getByRole('dialog').getByRole('button').last().click();
   await studio.getByRole('button', { name: /^Adicionar$|^Add$|^Añadir$/ }).click();
@@ -439,7 +441,7 @@ test('Bíblia: importar com declaração de licença, pesquisar por referência,
       return ((await (await fetch(`/api/services/${svc[0]!.id}/slides`)).json()) as unknown[]).length;
     });
 
-    await studio.getByTestId('svc-new').click();
+    await newService(studio);
     await studio.getByRole('dialog').locator('input').fill('Culto Bíblia');
     await studio.getByRole('dialog').getByRole('button').last().click();
     await expect.poll(slideCount).toBe(0);
