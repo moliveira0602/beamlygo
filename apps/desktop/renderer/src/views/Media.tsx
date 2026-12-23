@@ -1,8 +1,8 @@
 import { useRef } from 'react';
 import { api, mediaUrl } from '../api';
 import { useStore, useT } from '../store';
-import { Empty, Ic } from '../ui';
-import { Upload } from 'lucide-react';
+import { EmptyState, Ic } from '../ui';
+import { Images, Upload } from 'lucide-react';
 
 const fmt = (n: number) => (n > 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
 
@@ -27,7 +27,7 @@ export function MediaView() {
         <input ref={input} type="file" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" onChange={(e) => void onFiles(e.target.files)} />
       </div>
       <p className="mt-1 text-muted">{t('media.hint')}</p>
-      {media.length === 0 ? <Empty>{t('media.empty')}</Empty> : (
+      {media.length === 0 ? <EmptyState icon={Images} title={t('media.emptyTitle')} text={t('media.emptyText')}><button className="btn btn-primary" onClick={() => input.current?.click()}><Ic icon={Upload} /> {t('media.upload')}</button></EmptyState> : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
           {media.map((m) => (
             <div key={m.hash} className="overflow-hidden rounded-md border border-line bg-panel">

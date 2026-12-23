@@ -19,7 +19,7 @@ function Outputs() {
         {outs.map((o) => (
           <div key={o.id} className="flex items-center gap-3 rounded-md border border-line bg-panel p-3">
             <div className="flex-1">
-              <div className="font-semibold">{o.label || `Display ${o.id}`} {o.primary && <span className="kbd">{t('dev.primary')}</span>}</div>
+              <div className="font-semibold">{o.label || t('dev.outputName', { id: o.id })} {o.primary && <span className="kbd">{t('dev.primary')}</span>}</div>
               <div className="text-xs text-muted">{o.width}×{o.height} @{o.scale}x</div>
             </div>
             <button className="btn" onClick={() => void bridge.outputs.test(o.id)}>{t('dev.test')}</button>

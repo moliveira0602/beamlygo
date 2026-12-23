@@ -1,7 +1,7 @@
 import { api } from '../api';
 import { useSafe, useStore, useT } from '../store';
-import { Empty, Ic } from '../ui';
-import { BookOpen, Music, X } from 'lucide-react';
+import { Empty, EmptyState, Ic } from '../ui';
+import { BookOpen, LibraryBig, Music, Presentation, X } from 'lucide-react';
 
 /** Lista da biblioteca. Com `insertInto`, permite inserir no culto (mantém o fundo guardado). */
 export function LibraryList({ insertInto }: { insertInto?: string | null }) {
@@ -29,10 +29,14 @@ export function LibraryList({ insertInto }: { insertInto?: string | null }) {
 
 export function LibraryView() {
   const t = useT();
+  const empty = useStore((s) => s.library.length === 0);
+  const setView = useStore((s) => s.setView);
   return (
     <div className="flex-1 overflow-auto p-6">
       <h2 className="mt-0">{t('nav.library')}</h2>
-      <div className="max-w-xl"><LibraryList /></div>
+      {empty
+        ? <EmptyState icon={LibraryBig} title={t('lib.emptyTitle')} text={t('lib.emptyText')}><button className="btn btn-primary" onClick={() => setView('services')}><Ic icon={Presentation} /> {t('lib.goServices')}</button></EmptyState>
+        : <div className="max-w-xl"><LibraryList /></div>}
     </div>
   );
 }

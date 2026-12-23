@@ -119,7 +119,7 @@ test('fluxo completo: criar culto, projetar, segurança do renderer e recuperaç
   for (const [text, momentIndex] of [['Estrofe um', 3], ['Estrofe dois', 3], ['pastor', 6]] as const) { // 3 = Louvor, 6 = Pregação (0 = sem momento)
     const row = rows.filter({ hasText: text });
     await row.click();
-    await expect(row).toContainText('PREVIEW'); // espera o Preview chegar: só então o editor mostra este slide
+    await expect(row).toContainText(/PREVIEW|PRÉVIA|VISTA PREVIA/); // espera o Preview chegar: só então o editor mostra este slide
     await studio.getByTestId('slide-moment').selectOption({ index: momentIndex });
     await expect(studio.getByTestId('slide-moment').locator('option:checked')).not.toHaveText(/Sem momento|No moment|Sin momento/);
   }
@@ -601,5 +601,69 @@ test('Bíblia rápida (extra culto): projetar um versículo avulso, andar de ver
     await expect.poll(onScreen, { timeout: 8000 }).toContain('gama dezoito');
     await studio.getByTestId('qb-back').click();
     await expect.poll(onScreen, { timeout: 8000 }).not.toContain('sintético');
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('primeiros passos, estados vazios, gravação visível e Modo Voluntário', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-vol-'));
+  const { app, studio } = await launch(dir);
+  try {
+    // ── Primeira utilização: guia de primeiros passos em vez de um ecrã vazio ──
+    await expect(studio.getByTestId('getting-started')).toBeVisible();
+    // ── Estados vazios com ação ──
+    await studio.getByTestId('nav-library').click();
+    await expect(studio.getByTestId('empty-state')).toBeVisible();
+    await studio.getByTestId('empty-state').getByRole('button').click(); // "Ir para Cultos"
+    await expect(studio.getByTestId('getting-started')).toBeVisible();
+    await studio.getByTestId('nav-media').click();
+    await expect(studio.getByTestId('empty-state').getByRole('button')).toBeVisible(); // "Carregar imagem ou vídeo"
+    await studio.getByTestId('nav-services').click();
+
+    // ── Criar o culto pelo guia; um culto vazio abre o painel em "Adicionar" ──
+    await studio.getByTestId('onb-create').click();
+    await studio.getByRole('dialog').locator('input').fill('Culto de domingo');
+    await studio.getByRole('dialog').getByRole('button').last().click();
+    await expect(studio.getByTestId('prod-panel')).toBeVisible();
+    await studio.locator('textarea').first().fill('Estrofe um\nlinha dois\n\nEstrofe dois');
+    await studio.getByRole('button', { name: /Adicionar ao culto|Add to service|Añadir al culto/ }).click();
+    await expect(studio.locator('ol li[draggable]')).toHaveCount(2);
+    // a contagem na lista de cultos acompanha os slides (antes ficava em "0 slides")
+    await expect(studio.getByText(/\b2 (slides|diapositivas)\b/).first()).toBeVisible();
+
+    // ── Gravação visível ao editar ──
+    await openPanel(studio);
+    await studio.getByTestId('prod-panel').getByRole('button', { name: /^Editar$|^Edit$/ }).click();
+    await studio.locator('ol li[draggable]').first().click();
+    await studio.getByTestId('prod-panel').locator('input').first().fill('Título novo');
+    await expect(studio.getByTestId('save-state')).toHaveAttribute('data-state', 'saved', { timeout: 6000 });
+
+    // ── Modo Voluntário: só o essencial ──
+    await studio.getByTestId('mode-volunteer').click();
+    await expect(studio.getByTestId('volunteer-view')).toBeVisible();
+    for (const hidden of ['nav-library', 'nav-bible', 'nav-media', 'nav-devices', 'nav-settings', 'side-search', 'safe-toggle', 'svc-new', 'panel-toggle']) await expect(studio.getByTestId(hidden)).toHaveCount(0);
+    await expect(studio.getByTestId('quick-bible-open')).toBeVisible(); // o pastor pode pedir um versículo de improviso
+    await expect(studio.locator('ol li[draggable]')).toHaveCount(0); // sem arrastar, editar nem apagar
+    const rows = studio.getByTestId('vol-slide');
+    await expect(rows).toHaveCount(2);
+
+    await rows.nth(0).click(); // prévia
+    await expect(rows.nth(0)).toHaveAttribute('data-preview', 'true');
+    await studio.getByTestId('vol-show').click();
+    await expect(rows.nth(0)).toHaveAttribute('data-live', 'true');
+    await studio.getByTestId('vol-next').click();
+    await expect(rows.nth(1)).toHaveAttribute('data-live', 'true');
+    await studio.getByTestId('vol-prev').click();
+    await expect(rows.nth(0)).toHaveAttribute('data-live', 'true');
+    await studio.getByTestId('vol-blank').click();
+    await expect(studio.getByTestId('vol-blank')).toHaveAttribute('aria-pressed', 'true');
+    await studio.getByTestId('vol-blank').click();
+    await expect(studio.getByTestId('vol-blank')).toHaveAttribute('aria-pressed', 'false');
+
+    // o modo fica guardado e volta-se ao Operador com tudo à vista
+    await studio.reload();
+    await expect(studio.getByTestId('volunteer-view')).toBeVisible();
+    await studio.getByTestId('mode-operator').click();
+    await expect(studio.getByTestId('nav-library')).toBeVisible();
+    await expect(studio.getByTestId('volunteer-view')).toHaveCount(0);
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });

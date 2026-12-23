@@ -24,3 +24,15 @@ export function Ic({ icon: I, size = 16 }: { icon: LucideIcon; size?: number }) 
 export function Empty({ children }: { children: ReactNode }) {
   return <div className="p-6 text-center text-muted">{children}</div>;
 }
+
+/** Estado vazio com explicação e uma ação clara (em vez de só "não há nada"). */
+export function EmptyState({ icon, title, text, children }: { icon: LucideIcon; title: string; text: string; children?: ReactNode }) {
+  return (
+    <div className="empty-state" data-testid="empty-state">
+      <span className="empty-ic"><Ic icon={icon} size={22} /></span>
+      <h3>{title}</h3>
+      <p>{text}</p>
+      {children && <div className="empty-actions">{children}</div>}
+    </div>
+  );
+}

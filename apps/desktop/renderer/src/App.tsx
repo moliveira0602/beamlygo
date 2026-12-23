@@ -47,6 +47,7 @@ export function App() {
     const onFind = (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'k') return;
       e.preventDefault();
+      if (useStore.getState().mode === 'volunteer') return; // o Modo Voluntário não tem pesquisa global
       const st = useStore.getState();
       if (st.quickFind) st.setQuickFind(false);
       else if (!document.querySelector('[role="dialog"]')) st.setQuickFind(true);

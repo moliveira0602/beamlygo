@@ -6,6 +6,9 @@ import { safeStatus } from '@beamly/core';
 import { api, ApiError, type DeviceInfo, type LibraryItem, type MediaRow } from './api';
 
 export type View = 'services' | 'library' | 'bible' | 'media' | 'devices' | 'settings';
+/** Modo de operação: controla a complexidade da interface (não é uma permissão). */
+export type Mode = 'volunteer' | 'operator';
+const loadMode = (): Mode => (localStorage.getItem('beamly.mode') === 'volunteer' ? 'volunteer' : 'operator');
 
 interface Store {
   view: View;
@@ -28,7 +31,9 @@ interface Store {
   safeManual: boolean;
   quickFind: boolean;
   quickBible: boolean;
+  mode: Mode;
 
+  setMode(m: Mode): void;
   setQuickFind(open: boolean): void;
   setQuickBible(open: boolean): void;
   setView(v: View): void;
@@ -49,8 +54,9 @@ const t0 = (l: Locale) => (k: MessageKey, v?: Record<string, string | number>) =
 export const useStore = create<Store>((set, get) => ({
   view: 'services', status: 'connecting', live: null, liveSlide: null, previewSlide: null, recoverySlide: null,
   services: [], serviceId: null, slides: [], moments: [], library: [], media: [], devices: [],
-  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, toast: null, safeManual: false, quickFind: false, quickBible: false,
+  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(),
 
+  setMode: (mode) => { localStorage.setItem('beamly.mode', mode); set(mode === 'volunteer' ? { mode, view: 'services', quickFind: false } : { mode }); },
   setView: (view) => set({ view }),
   setQuickFind: (quickFind) => set({ quickFind }),
   setQuickBible: (quickBible) => set({ quickBible }),

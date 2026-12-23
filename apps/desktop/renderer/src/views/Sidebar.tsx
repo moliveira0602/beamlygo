@@ -1,6 +1,6 @@
-import { BookOpen, BookOpenText, Images, LibraryBig, MonitorSmartphone, Presentation, Search, Settings, Wifi, WifiOff, type LucideIcon } from 'lucide-react';
+import { BookOpen, BookOpenText, Images, LibraryBig, MonitorSmartphone, Presentation, Search, Settings, SlidersHorizontal, UserRound, Wifi, WifiOff, type LucideIcon } from 'lucide-react';
 import logo from '../assets/beamly-logo.svg';
-import { useStore, useT, type View } from '../store';
+import { useStore, useT, type Mode, type View } from '../store';
 import { ProjectionToggle } from './ProjectionToggle';
 import { SafeToggle } from './SafeToggle';
 
@@ -36,8 +36,26 @@ function NavButton({ item }: { item: Item }) {
   );
 }
 
+/** Interruptor Voluntário / Operador, sempre à mão (muda a complexidade da interface, não é uma permissão). */
+function ModeSwitch() {
+  const t = useT();
+  const mode = useStore((s) => s.mode);
+  const setMode = useStore((s) => s.setMode);
+  const opts: { id: Mode; icon: LucideIcon }[] = [{ id: 'volunteer', icon: UserRound }, { id: 'operator', icon: SlidersHorizontal }];
+  return (
+    <div className="side-mode" role="radiogroup" aria-label={t('mode.label')}>
+      {opts.map(({ id, icon: I }) => (
+        <button key={id} type="button" role="radio" aria-checked={mode === id} data-testid={`mode-${id}`} title={t(`mode.${id}.text`)} onClick={() => setMode(id)}>
+          <I size={14} strokeWidth={1.75} aria-hidden /><span>{t(`mode.${id}`)}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function Sidebar() {
   const t = useT();
+  const volunteer = useStore((s) => s.mode) === 'volunteer';
   const status = useStore((s) => s.status);
   const setQuickFind = useStore((s) => s.setQuickFind);
   const setQuickBible = useStore((s) => s.setQuickBible);
@@ -48,19 +66,25 @@ export function Sidebar() {
       {isMac() && <div className="titlebar-drag" aria-hidden />}
       <div className="side-logo"><img src={logo} alt="Beamly" /></div>
 
-      <button type="button" className="side-search" onClick={() => setQuickFind(true)} data-testid="side-search" title={t('nav.search')}>
-        <Search size={15} strokeWidth={1.75} aria-hidden />
-        <span>{t('nav.search')}</span>
-        <kbd className="kbd">{mod}K</kbd>
-      </button>
+      {!volunteer && (
+        <button type="button" className="side-search" onClick={() => setQuickFind(true)} data-testid="side-search" title={t('nav.search')}>
+          <Search size={15} strokeWidth={1.75} aria-hidden />
+          <span>{t('nav.search')}</span>
+          <kbd className="kbd">{mod}K</kbd>
+        </button>
+      )}
 
       <div className="side-group" role="group">
-        {PRODUCTION.map((i) => <NavButton key={i.id} item={i} />)}
+        {(volunteer ? PRODUCTION.slice(0, 1) : PRODUCTION).map((i) => <NavButton key={i.id} item={i} />)}
       </div>
-      <div className="side-sep" role="separator" />
-      <div className="side-group" role="group">
-        {SYSTEM.map((i) => <NavButton key={i.id} item={i} />)}
-      </div>
+      {!volunteer && (
+        <>
+          <div className="side-sep" role="separator" />
+          <div className="side-group" role="group">
+            {SYSTEM.map((i) => <NavButton key={i.id} item={i} />)}
+          </div>
+        </>
+      )}
 
       <div className="side-actions">
         <button type="button" className="btn side-btn" data-testid="quick-bible-open" title={t('qb.nav')} onClick={() => setQuickBible(true)}>
@@ -69,8 +93,9 @@ export function Sidebar() {
           <kbd className="kbd">{mod}B</kbd>
         </button>
         <ProjectionToggle />
-        <SafeToggle />
+        {!volunteer && <SafeToggle />}
       </div>
+      <ModeSwitch />
       <div className="side-status" role="status" data-online={online}>
         {online ? <Wifi size={14} strokeWidth={1.75} aria-hidden /> : <WifiOff size={14} strokeWidth={1.75} aria-hidden />}
         <span>{online ? t('conn.connected') : t('conn.reconnecting')}</span>

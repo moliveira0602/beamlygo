@@ -85,6 +85,12 @@ Interruptor no Studio (desligado por omissão) · listener `0.0.0.0` só enquant
 ### Remote — o que NÃO existe ainda
 Envio de notas ao operador · cronómetros · permissões por função (pastor/líder) · convites remotos · HTTPS na rede local · duração da sessão configurável na UI (existe só por API) · app instalável offline (sem service worker: precisa de contexto seguro) · teste com telemóvel real/Safari/iOS e com Wi-Fi com isolamento de clientes.
 
+## Fase A — Consolidação (evolução 2026-12) 🟡
+- ✅ **Onboard** (2026-12-23): guia de primeiros passos quando não há cultos, estados vazios com ação (Biblioteca, Mídia), contagem de slides certa na lista de cultos, indicador "A guardar / Guardado / Falhou" no editor.
+- ✅ **Modo Voluntário / Operador** (2026-12-23): interruptor na barra lateral, guardado neste computador. O Voluntário vê só a programação, o que está no ecrã, a prévia, Anterior/Seguinte, Mostrar e Ecrã preto, sem editar nem apagar nem opções técnicas. Aviso quando a projeção está fechada. **Não é uma permissão** (qualquer pessoa pode trocar de modo); o modo Profissional ainda não existe, por isso não é oferecido.
+- ⬜ Falta validar o "voluntário aprende em 5 minutos" com voluntários reais.
+- ⬜ Biblioteca musical completa · importadores (OpenLyrics…) · cronómetros livres · atalhos personalizáveis · Windows e CI.
+
 ## Fase 3 — Comercialização ⬜
 Supabase Auth/organizações/RLS · licença assinada · entitlements · Stripe (test mode) · dispositivos · portal.
 

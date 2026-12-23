@@ -3,12 +3,15 @@ import { api, ApiError } from '../api';
 import { useSafe, useStore, useT } from '../store';
 import { Empty, Ic, Modal } from '../ui';
 import { Production } from './Production';
+import { GettingStarted } from './Onboarding';
+import { VolunteerView } from './VolunteerView';
 import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
 
 type Dlg = { kind: 'new' } | { kind: 'rename'; id: string; name: string } | { kind: 'dup'; id: string; name: string } | { kind: 'delete'; id: string; name: string } | null;
 
 export function ServicesView() {
-  const { services, serviceId, openService, refresh, notify, live } = useStore();
+  const { services, serviceId, openService, refresh, notify, live, slides } = useStore();
+  const volunteer = useStore((s) => s.mode) === 'volunteer';
   const safe = useSafe();
   const t = useT();
   const [dlg, setDlg] = useState<Dlg>(null);
@@ -36,7 +39,7 @@ export function ServicesView() {
   return (
     <div className="flex min-w-0 flex-1">
       <div className="svc-col flex shrink-0 flex-col border-r border-line bg-panel">
-        <div className="p-3"><button className="btn btn-primary w-full justify-center" onClick={() => open({ kind: 'new' })} data-testid="svc-new"><Ic icon={Plus} /> {t('svc.new')}</button></div>
+        {!volunteer && <div className="p-3"><button className="btn btn-primary w-full justify-center" onClick={() => open({ kind: 'new' })} data-testid="svc-new"><Ic icon={Plus} /> {t('svc.new')}</button></div>}
         {services.length === 0 ? <Empty>{t('svc.empty')}</Empty> : (
           <ul className="m-0 min-h-0 flex-1 list-none overflow-auto px-2 pb-2">
             {services.map((s) => (
@@ -46,12 +49,12 @@ export function ServicesView() {
                   <span className="min-w-0 flex-1 truncate font-semibold">{live?.serviceId === s.id && live.live ? <span className="live-dot" aria-label="live" /> : null}{s.name}</span>
                 </div>
                 <div className="flex items-center text-xs text-muted">
-                  <span className="flex-1">{t('svc.slides', { n: s.slideCount ?? 0 })}</span>
-                  <span className="hidden gap-1 group-hover:flex">
+                  <span className="flex-1">{t('svc.slides', { n: s.id === serviceId ? slides.length : (s.slideCount ?? 0) })}</span>
+                  {!volunteer && <span className="hidden gap-1 group-hover:flex">
                     <button className="btn btn-ghost px-1 py-0" title={t('common.rename')} onClick={(e) => { e.stopPropagation(); open({ kind: 'rename', id: s.id, name: s.name }, s.name); }}><Ic icon={Pencil} size={14} /></button>
                     <button className="btn btn-ghost px-1 py-0" title={t('svc.duplicate')} onClick={(e) => { e.stopPropagation(); open({ kind: 'dup', id: s.id, name: s.name }, `${s.name} (2)`); }}><Ic icon={Copy} size={14} /></button>
                     <button className="btn btn-ghost btn-danger px-1 py-0" disabled={safe.active} title={safe.active ? t('safe.locked') : t('common.delete')} onClick={(e) => { e.stopPropagation(); open({ kind: 'delete', id: s.id, name: s.name }); }}><Ic icon={Trash2} size={14} /></button>
-                  </span>
+                  </span>}
                 </div>
               </li>
             ))}
@@ -59,7 +62,9 @@ export function ServicesView() {
         )}
       </div>
 
-      {serviceId ? <Production /> : <div className="flex flex-1 items-center justify-center text-muted">{t('svc.pick')}</div>}
+      {serviceId ? (volunteer ? <VolunteerView /> : <Production />)
+        : services.length === 0 && !volunteer ? <GettingStarted onCreate={() => open({ kind: 'new' })} />
+        : <div className="flex flex-1 items-center justify-center text-muted">{volunteer ? t('vol.noService') : t('svc.pick')}</div>}
 
       <Modal open={!!dlg} onOpenChange={(o) => !o && setDlg(null)} title={dlg?.kind === 'new' ? t('svc.new') : dlg?.kind === 'rename' ? t('common.rename') : dlg?.kind === 'dup' ? t('svc.duplicate') : t('common.delete')}>
         {dlg?.kind === 'delete' ? <p className="mt-0 text-muted"><strong>{dlg.name}</strong><br />{t('svc.deleteConfirm')}</p> : (

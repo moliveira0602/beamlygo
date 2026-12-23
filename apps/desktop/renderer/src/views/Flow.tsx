@@ -24,7 +24,7 @@ export function useMomentViews() {
 
 export function StateChip({ view }: { view: MomentView }) {
   const t = useT();
-  return <span className="rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-wide" style={{ color: VIEW_COLOR[view], borderColor: VIEW_COLOR[view] }} data-testid="moment-state" data-state={view}>{t(`flow.state.${view}` as MessageKey)}</span>;
+  return <span className="rounded-full border px-2 py-0.5 text-[11px] uppercase tracking-wide" style={{ color: VIEW_COLOR[view], borderColor: VIEW_COLOR[view] }} data-testid="moment-state" data-state={view}>{t(`flow.state.${view}` as MessageKey)}</span>;
 }
 
 export function FlowPanel() {

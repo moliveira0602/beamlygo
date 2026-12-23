@@ -15,7 +15,7 @@ import { StageMessageBar } from './StageMessage';
 const KINDS = ['song', 'verse', 'topic', 'notice'] as const;
 
 function Chip({ color, children }: { color: string; children: string }) {
-  return <span style={{ background: color, color: '#0b0d10' }} className="rounded px-1.5 py-px text-[10px] font-bold">{children}</span>;
+  return <span style={{ background: color, color: '#0b0d10' }} className="rounded px-1.5 py-px text-[11px] font-bold">{children}</span>;
 }
 
 /** Seletor de tema do Display: amostras com a fonte e as cores reais; o tema nunca altera o texto. */
@@ -31,7 +31,7 @@ function ThemePicker({ value, onChange, onApplyAll }: { value: string | null | u
             onClick={() => { setDone(null); onChange(th.id); }}
             style={{ background: th.background, color: th.color, fontFamily: FONT_STACKS[th.font], fontWeight: th.weight, textTransform: th.uppercase ? 'uppercase' : 'none', border: `2px solid ${current === th.id ? 'var(--color-brand)' : 'var(--color-line)'}`, borderRadius: 6, padding: '10px 0 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
             <span style={{ fontSize: 20, lineHeight: 1 }}>Aa</span>
-            <span style={{ fontSize: 9, fontFamily: 'var(--font-sans)', fontWeight: 600, textTransform: 'none', color: th.color, opacity: 0.85 }}>{t(`theme.${th.id}`)}</span>
+            <span style={{ fontSize: 11, fontFamily: 'var(--font-sans)', fontWeight: 600, textTransform: 'none', color: th.color, opacity: 0.85 }}>{t(`theme.${th.id}`)}</span>
           </button>
         ))}
       </div>
@@ -113,8 +113,8 @@ function SlideList({ onRemove, onEdit }: { onRemove(s: Slide): void; onEdit(s: S
                 <span>{t(`slide.kind.${s.content.kind}`)}</span>
                 {s.content.groupLabel && <span className="truncate">· {s.content.groupLabel}</span>}
                 {isLive && <Chip color="var(--color-live)">{t('live.onAir')}</Chip>}
-                {isPrev && !isLive && <Chip color="var(--color-preview)">PREVIEW</Chip>}
-                {stale && <Chip color="var(--color-warn)">EDIT</Chip>}
+                {isPrev && !isLive && <Chip color="var(--color-preview)">{t('live.previewChip')}</Chip>}
+                {stale && <Chip color="var(--color-warn)">{t('live.editedChip')}</Chip>}
               </div>
               <div className="line-clamp-2 whitespace-pre-line text-[13px]">{s.content.text}</div>
             </div>
@@ -139,19 +139,25 @@ function Editor() {
   const [stageNote, setStageNote] = useState('');
   const pending = useRef<{ id: string; content?: SlideContentInput; note?: string; stageNote?: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
 
   const flush = async () => {
     clearTimeout(timer.current);
     const p = pending.current; pending.current = null;
     if (!p) return;
-    if (p.content) await api.updateSlide(p.id, p.content).catch(() => {});
-    if (p.note !== undefined) await api.setNote(p.id, p.note).catch(() => {});
-    if (p.stageNote !== undefined) await api.setStageNote(p.id, p.stageNote).catch(() => {});
-    if (serviceId && p.content) void useStore.getState().refresh('slides');
+    let failed = false;
+    const bad = () => { failed = true; };
+    setSaveState('saving');
+    if (p.content) await api.updateSlide(p.id, p.content).catch(bad);
+    if (p.note !== undefined) await api.setNote(p.id, p.note).catch(bad);
+    if (p.stageNote !== undefined) await api.setStageNote(p.id, p.stageNote).catch(bad);
+    setSaveState(failed ? 'failed' : 'saved');
+    if (serviceId && p.content && !failed) void useStore.getState().refresh('slides');
   };
   const queue = (patch: { content?: SlideContentInput; note?: string; stageNote?: string }) => {
     if (!slide) return;
     pending.current = { id: slide.id, ...pending.current, ...patch };
+    setSaveState('saving');
     clearTimeout(timer.current);
     timer.current = setTimeout(() => void flush(), 700);
   };
@@ -162,6 +168,7 @@ function Editor() {
     setC(slide ? { ...slide.content } : null);
     setNote(slide?.note ?? '');
     setStageNote(slide?.stageNote ?? '');
+    setSaveState('idle');
     return () => { void flush(); };
   }, [slide?.id]);
   void openService;
@@ -171,7 +178,10 @@ function Editor() {
 
   return (
     <div className="overflow-auto p-3">
-      <label className="lbl">{t('slide.title')}</label>
+      <div role="status" data-testid="save-state" data-state={saveState} className="h-4 text-right text-xs" style={{ color: saveState === 'failed' ? 'var(--color-live)' : 'var(--color-muted)' }}>
+        {saveState === 'saving' ? t('save.saving') : saveState === 'saved' ? t('save.saved') : saveState === 'failed' ? t('save.failed') : ''}
+      </div>
+      <label className="lbl" style={{ marginTop: 2 }}>{t('slide.title')}</label>
       <input value={c.title} onChange={(e) => set({ title: e.target.value })} />
       {(c.kind === 'verse' || c.reference) && (<><label className="lbl">{t('slide.reference')}</label><input value={c.reference ?? ''} placeholder={t('slide.verseRef')} onChange={(e) => set({ reference: e.target.value || null })} /></>)}
       <label className="lbl">{t('slide.text')}</label>
