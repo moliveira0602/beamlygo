@@ -3,7 +3,7 @@
 ## Estado real
 | Artefacto | Estado |
 |---|---|
-| `Beamly-0.3.3-arm64.dmg` (macOS Apple Silicon) | ✅ gerado, montado, e2e a passar no binário instalado. **NÃO assinado nem notarizado.** |
+| `Beamly-0.3.4-arm64.dmg` (macOS Apple Silicon) | ✅ gerado, montado, e2e a passar no binário instalado. **NÃO assinado nem notarizado.** |
 | macOS x64 / universal | ⬜ não gerado |
 | Windows NSIS x64 | ⬜ configurado em `electron-builder.yml`, **nunca construído nem testado** (precisa de runner/VM Windows) |
 | Atualizações automáticas (`electron-updater`) | ⬜ não implementado |

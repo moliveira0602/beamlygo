@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4 — 2026-12-23
+
+- Cronómetros livres: contagem decrescente e cronómetro (até 8), com iniciar, pausar e repor no Studio e no Remote, pastilhas na barra de controlo, tempos no Palco e contagem em ecrã inteiro no Display. Sobrevivem a reinícios.
+- A chave da Pexels pode vir embutida na build (ficheiro local fora do Git).
+
 ## 0.3.3 — 2026-12-23
 
 - Fundos de natureza da Pexels em Mídia: 12 categorias fixas, sem pessoas nem objetos (filtro por descrição, não é infalível), com crédito do fotógrafo. Precisa da chave gratuita da Pexels, guardada só neste computador.
