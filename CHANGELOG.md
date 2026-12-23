@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.8 — 2026-12-23
+- **Base de dados:** se a abertura falha (base de uma versão futura ou migração que falha), a ligação ao ficheiro é fechada em vez de ficar aberta. No Windows um ficheiro aberto não se apaga nem restaura.
+- **CI:** prazo largo nos testes das Bíblias incluídas, que num runner Windows demoram vários segundos.
+
 ## 0.3.7 — 2026-12-23
 - **CI no Windows:** os testes da base de dados fecham as ligações antes de apagar os ficheiros temporários (EBUSY) e o teste das Bíblias incluídas usa um caminho de ficheiro válido em Windows. Sem alterações ao código do app.
 
