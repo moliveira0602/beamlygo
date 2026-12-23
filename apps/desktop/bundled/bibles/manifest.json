@@ -1,0 +1,11 @@
+[
+  {
+    "file": "ALM1911.xml",
+    "name": "Almeida 1911",
+    "abbreviation": "ALM1911",
+    "language": "pt",
+    "license": "public-domain",
+    "licenseNote": "Tradução de João Ferreira de Almeida, edição de 1911 (grafia anterior à reforma ortográfica). Marcada como domínio público pela coletânea de origem.",
+    "source": "https://github.com/damarals/biblias (ALM1911.xml, formato Zefania)"
+  }
+]

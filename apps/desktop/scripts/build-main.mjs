@@ -14,6 +14,10 @@ await build({ ...common, entryPoints: [join(root, 'src/preload/index.ts')], outf
 // Logótipo do splash (lido em runtime, junto do bundle principal).
 cpSync(join(root, 'renderer/src/assets/beamly-logo.svg'), join(root, 'dist/main/beamly-logo.svg'));
 
+// Bíblias de domínio público incluídas (ver bundled/bibles/README.md).
+rmSync(join(root, 'dist/bibles'), { recursive: true, force: true });
+cpSync(join(root, 'bundled/bibles'), join(root, 'dist/bibles'), { recursive: true });
+
 // O Display é servido pelo servidor local a partir de dist/display.
 for (const app of ['display', 'remote', 'stage']) {
   const dist = join(root, `../${app}/dist`);

@@ -4,7 +4,7 @@
  */
 import { join } from 'node:path';
 import { importLegacyV0, type BeamlyDb } from '@beamly/database';
-import { startLocalServer, type LocalServer } from '@beamly/local-server';
+import { installBundledBibles, startLocalServer, type LocalServer } from '@beamly/local-server';
 import type { Role } from '@beamly/protocol';
 
 const port = (process as unknown as { parentPort: { postMessage(m: unknown): void; on(ev: 'message', cb: (e: { data: any }) => void): void } }).parentPort;
@@ -58,6 +58,14 @@ async function main() {
     }
   });
   port.postMessage({ type: 'ready', url: server.url, port: server.port });
+  // Bíblias de domínio público incluídas: instaladas uma só vez, depois do arranque (nunca atrasam o Studio).
+  if (!process.env.BEAMLY_NO_BUNDLED_BIBLES) {
+    setTimeout(() => {
+      const r = installBundledBibles(server.db, join(root, 'bibles'));
+      for (const e of r.errors) process.stderr.write(`bundled bible: ${e}\n`);
+      if (r.installed.length) server.live.broadcastChanged('bible');
+    }, 1500);
+  }
 }
 
 main().catch((err) => { port.postMessage({ type: 'fatal', error: String(err?.stack ?? err) }); process.exit(1); });
