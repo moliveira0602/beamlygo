@@ -1,6 +1,6 @@
 {
   "name": "@beamly/display",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "private": true,
   "type": "module",
   "scripts": { "build": "vite build", "typecheck": "tsc --noEmit -p ." },

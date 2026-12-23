@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.6 — 2026-12-23
+- **Windows:** instalador NSIS x64 (`pnpm dist:win`), gerado por cross-build; ainda por validar num Windows real e sem assinatura.
+- **CI:** workflow reescrito (tipos, lint e testes em Linux e Windows; e2e e instaladores em macOS e Windows; Release no GitHub nas tags `v*`).
+- **Correções:** erros de tipos revelados por uma cópia limpa do repositório; prazos do teste e2e do Palco; `.gitattributes` com fins de linha LF.
+
 ## 0.3.5 — 2026-12-23
 
 - Atalhos de teclado personalizáveis (Configurações): várias teclas por ação, conflitos recusados, letras configuráveis para a Pesquisa rápida, a Bíblia rápida e o atalho global de projeção, e repor. As dicas dos botões seguem os atalhos escolhidos.
