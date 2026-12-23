@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, safeStorage, session, shell, utilityProcess, type UtilityProcess } from 'electron';
 import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { actionForKey } from '@beamly/ui/shortcuts';
+import { DEFAULT_BINDINGS, isValidComboKey, resolveBindings } from '@beamly/ui/shortcuts';
 import { openLpToBeamlyJson, OpenLpError } from './openlp';
 import { splashHtml, splashLang, splashStepScript, type SplashStep } from './splash';
 import { STAGE_LAYOUT_IDS } from '@beamly/core';
@@ -168,6 +168,7 @@ function registerIpc() {
   ipcMain.handle('outputs:test', (e, id) => { if (trusted(e) && isId(id)) outputs.open(id, true); });
   ipcMain.handle('outputs:close', (e, id) => { if (trusted(e) && isId(id)) outputs.close(id); });
   ipcMain.handle('outputs:toggle', (e) => { if (trusted(e)) outputs.toggle(); });
+  ipcMain.handle('shortcuts:projection', (e, key) => (trusted(e) && typeof key === 'string' ? changeProjectionKey(key) : false));
   ipcMain.handle('outputs:stop', (e) => { if (trusted(e)) outputs.stop(); });
   // Instalar Bíblia: o ficheiro é lido aqui e analisado pelo servidor local; o renderer só recebe o resumo (nunca o texto inteiro).
   ipcMain.handle('bible:pick', async (e) => {
@@ -204,11 +205,25 @@ function registerIpc() {
 }
 
 /** Atalho global: funciona mesmo que a janela de projeção cubra o Studio (um só monitor). */
-const PROJECTION_ACCELERATOR = 'CommandOrControl+Alt+P';
-const PROJECTION_KEY_LABEL = process.platform === 'darwin' ? '⌥⌘P' : 'Ctrl+Alt+P';
+let projectionKey = DEFAULT_BINDINGS.combos.projection; // a letra é personalizável (Definições → Atalhos)
+const projectionAccelerator = (k = projectionKey) => `CommandOrControl+Alt+${k.toUpperCase()}`;
+const projectionLabel = () => (process.platform === 'darwin' ? `⌥⌘${projectionKey.toUpperCase()}` : `Ctrl+Alt+${projectionKey.toUpperCase()}`);
 function registerProjectionShortcut() {
   if (IS_TEST) return;
-  if (!globalShortcut.register(PROJECTION_ACCELERATOR, () => outputs?.toggle())) console.warn(`[beamly] atalho ${PROJECTION_ACCELERATOR} indisponível (já usado por outra app)`);
+  if (!globalShortcut.register(projectionAccelerator(), () => outputs?.toggle())) console.warn(`[beamly] atalho ${projectionAccelerator()} indisponível (já usado por outra app)`);
+}
+/** Troca a letra do atalho global. Se a nova estiver ocupada, mantém a anterior e devolve false. */
+function changeProjectionKey(key: string): boolean {
+  if (!isValidComboKey(key)) return false;
+  if (key === projectionKey) return true;
+  if (!IS_TEST) {
+    const old = projectionAccelerator();
+    if (!globalShortcut.register(projectionAccelerator(key), () => outputs?.toggle())) return false;
+    globalShortcut.unregister(old);
+  }
+  projectionKey = key;
+  buildMenu(); // o menu mostra a tecla atual
+  return true;
 }
 app.on('will-quit', () => globalShortcut.unregisterAll());
 
@@ -222,7 +237,7 @@ function buildMenu() {
       ...(isMac ? [] : [{ role: 'quit' as const }]),
     ] },
     { label: 'Projeção', submenu: [
-      { label: `Projetar / fechar projeção  (${PROJECTION_KEY_LABEL})`, click: () => outputs?.toggle() },
+      { label: `Projetar / fechar projeção  (${projectionLabel()})`, click: () => outputs?.toggle() },
       { label: 'Fechar todas as projeções', click: () => outputs?.stop() },
     ] },
     { role: 'editMenu' as const },
@@ -278,12 +293,14 @@ void app.whenReady().then(async () => {
     await provisionTokens(serverUrl);
     splashStep('studio');
     for (const part of [STUDIO_PARTITION, DISPLAY_PARTITION, STAGE_PARTITION]) lockDownSession(session.fromPartition(part), origin);
-    outputs = new Outputs(origin, () => studio?.webContents.send('outputs:changed'), (key) => {
-      const action = actionForKey({ key });
-      if (action) studio?.webContents.send('shortcut', action);
-    }, DISPLAY_PARTITION);
+    // As teclas carregadas na janela de projeção vão em bruto para o Studio, que decide a ação com os atalhos do utilizador.
+    outputs = new Outputs(origin, () => studio?.webContents.send('outputs:changed'), (key) => studio?.webContents.send('shortcut', key), DISPLAY_PARTITION);
     stageWin = new StageWindow(origin, () => studio?.webContents.send('stage:changed'), STAGE_PARTITION);
     try { const m = await (await fetch(`${serverUrl}/api/settings/display.safeMargin`, { headers: { authorization: `Bearer ${operatorToken}` } })).json() as { value: number | null }; outputs.margin = m.value ?? 0; } catch { /* sem margem guardada */ }
+    try {
+      const sc = await (await fetch(`${serverUrl}/api/settings/shortcuts`, { headers: { authorization: `Bearer ${operatorToken}` } })).json() as { value: unknown };
+      projectionKey = resolveBindings(sc.value).combos.projection;
+    } catch { /* sem atalhos guardados: usa o padrão */ }
     registerIpc();
     buildMenu();
     registerProjectionShortcut();

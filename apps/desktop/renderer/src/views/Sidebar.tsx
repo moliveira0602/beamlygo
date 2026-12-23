@@ -61,6 +61,7 @@ export function Sidebar() {
   const setQuickBible = useStore((s) => s.setQuickBible);
   const online = status === 'open';
   const mod = isMac() ? '⌘' : 'Ctrl+';
+  const combos = useStore((s) => s.bindings.combos);
   return (
     <nav className="side" aria-label="Beamly">
       {isMac() && <div className="titlebar-drag" aria-hidden />}
@@ -70,7 +71,7 @@ export function Sidebar() {
         <button type="button" className="side-search" onClick={() => setQuickFind(true)} data-testid="side-search" title={t('nav.search')}>
           <Search size={15} strokeWidth={1.75} aria-hidden />
           <span>{t('nav.search')}</span>
-          <kbd className="kbd">{mod}K</kbd>
+          <kbd className="kbd">{mod}{combos.quickFind.toUpperCase()}</kbd>
         </button>
       )}
 
@@ -90,7 +91,7 @@ export function Sidebar() {
         <button type="button" className="btn side-btn" data-testid="quick-bible-open" title={t('qb.nav')} onClick={() => setQuickBible(true)}>
           <BookOpenText size={16} strokeWidth={1.75} aria-hidden />
           <span>{t('qb.nav')}</span>
-          <kbd className="kbd">{mod}B</kbd>
+          <kbd className="kbd">{mod}{combos.quickBible.toUpperCase()}</kbd>
         </button>
         <ProjectionToggle />
         {!volunteer && <SafeToggle />}

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, MonitorPlay, Presentation } from 'lucide-react';
-import { SlideStage } from '@beamly/ui';
+import { SlideStage, primaryKeyLabel, type ShortcutAction } from '@beamly/ui';
 import { mediaUrl } from '../api';
 import { useStore, useT } from '../store';
 import { Empty, Ic } from '../ui';
@@ -23,7 +23,8 @@ function useProjectionOpen(): boolean | null {
  * anterior/seguinte, mostrar e ecrã preto. Sem edição, sem apagar, sem opções técnicas.
  */
 export function VolunteerView() {
-  const { live, liveSlide, previewSlide, slides, margin, send } = useStore();
+  const { live, liveSlide, previewSlide, slides, margin, send, bindings } = useStore();
+  const hint = (a: ShortcutAction) => primaryKeyLabel(bindings, a);
   const t = useT();
   const projection = useProjectionOpen();
   const preview = useMemo(() => (previewSlide ? { id: previewSlide.id, rev: previewSlide.rev, content: previewSlide.content } : null), [previewSlide]);
@@ -78,10 +79,10 @@ export function VolunteerView() {
 
         <div className="vol-controls">
           <button className="vol-btn" data-testid="vol-prev" onClick={() => send({ type: 'live.prev' })}><Ic icon={ChevronLeft} size={22} /> {t('vol.prev')}</button>
-          <button className="vol-btn vol-btn-main" data-testid="vol-next" onClick={() => send({ type: 'live.next' })}>{t('vol.next')} <Ic icon={ChevronRight} size={22} /><span className="kbd">Space</span></button>
-          <button className="vol-btn" data-testid="vol-show" disabled={!live?.preview} onClick={() => send({ type: 'live.take' })}><Ic icon={Presentation} size={20} /> {t('vol.show')}<span className="kbd">Enter</span></button>
+          <button className="vol-btn vol-btn-main" data-testid="vol-next" onClick={() => send({ type: 'live.next' })}>{t('vol.next')} <Ic icon={ChevronRight} size={22} /><span className="kbd">{hint('next')}</span></button>
+          <button className="vol-btn" data-testid="vol-show" disabled={!live?.preview} onClick={() => send({ type: 'live.take' })}><Ic icon={Presentation} size={20} /> {t('vol.show')}<span className="kbd">{hint('take')}</span></button>
           <button className="vol-btn" data-testid="vol-blank" aria-pressed={!!live?.blank} style={{ borderColor: live?.blank ? 'var(--color-warn)' : undefined }} onClick={() => send({ type: 'live.blank' })}>
-            <Ic icon={live?.blank ? Eye : EyeOff} size={20} /> {live?.blank ? t('live.unblank') : t('live.blank')}<span className="kbd">B</span>
+            <Ic icon={live?.blank ? Eye : EyeOff} size={20} /> {live?.blank ? t('live.unblank') : t('live.blank')}<span className="kbd">{hint('blank')}</span>
           </button>
         </div>
       </section>

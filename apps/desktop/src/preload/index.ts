@@ -36,5 +36,6 @@ contextBridge.exposeInMainWorld('beamly', {
     setLayout: (layout: string) => ipcRenderer.invoke('stage:layout', layout),
     onChange: (cb: () => void) => subscribe('stage:changed', cb),
   },
-  onShortcut: (cb: (action: string) => void) => subscribe('shortcut', (a) => cb(String(a))),
+  setProjectionKey: (key: string) => ipcRenderer.invoke('shortcuts:projection', key) as Promise<boolean>,
+  onShortcut: (cb: (key: string) => void) => subscribe('shortcut', (a) => cb(String(a))),
 });

@@ -2,7 +2,7 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { FONT_STACKS, THEMES, resolveTheme, splitLyrics } from '@beamly/rendering';
 import type { Slide, SlideContentInput } from '@beamly/protocol';
-import { SlideStage } from '@beamly/ui';
+import { SlideStage, primaryKeyLabel, type ShortcutAction } from '@beamly/ui';
 import { api, mediaUrl, type MediaRow } from '../api';
 import { useSafe, useStore, useT } from '../store';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Lock, PanelRight, Pencil, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
@@ -288,6 +288,8 @@ export function Production() {
   const { live, liveSlide, previewSlide, recoverySlide, slides, serviceId, margin, send, openService, guarded } = useStore();
   const t = useT();
   const safe = useSafe();
+  const bindings = useStore((s) => s.bindings);
+  const hint = (a: ShortcutAction) => primaryKeyLabel(bindings, a);
   const [overflow, setOverflow] = useState(false);
   const [toRemove, setToRemove] = useState<Slide | null>(null);
   const [panel, setPanel] = useState<'edit' | 'add' | 'library' | 'flow' | 'timers'>('edit');
@@ -307,10 +309,10 @@ export function Production() {
     <div className="flex h-full min-w-0 flex-1 flex-col">
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-2">
         <strong className="mr-2 truncate text-[15px]">{svc?.name}</strong>
-        <button className="btn" onClick={() => send({ type: 'live.prev' })}><Ic icon={ChevronLeft} /> {t('live.prev')} <span className="kbd">←</span></button>
-        <button className="btn" onClick={() => send({ type: 'live.next' })} data-testid="live-next">{t('live.next')} <Ic icon={ChevronRight} /> <span className="kbd">Space</span></button>
-        <button className="btn btn-live" onClick={() => send({ type: 'live.take' })} disabled={!live?.preview}>{t('live.take')} <span className="kbd" style={{ color: '#fff' }}>Enter</span></button>
-        <button className="btn" style={{ borderColor: live?.blank ? 'var(--color-warn)' : undefined }} onClick={() => send({ type: 'live.blank' })} data-testid="live-blank"><Ic icon={live?.blank ? Eye : EyeOff} /> {live?.blank ? t('live.unblank') : t('live.blank')} <span className="kbd">B</span></button>
+        <button className="btn" onClick={() => send({ type: 'live.prev' })}><Ic icon={ChevronLeft} /> {t('live.prev')} <span className="kbd">{hint('prev')}</span></button>
+        <button className="btn" onClick={() => send({ type: 'live.next' })} data-testid="live-next">{t('live.next')} <Ic icon={ChevronRight} /> <span className="kbd">{hint('next')}</span></button>
+        <button className="btn btn-live" onClick={() => send({ type: 'live.take' })} disabled={!live?.preview}>{t('live.take')} <span className="kbd" style={{ color: '#fff' }}>{hint('take')}</span></button>
+        <button className="btn" style={{ borderColor: live?.blank ? 'var(--color-warn)' : undefined }} onClick={() => send({ type: 'live.blank' })} data-testid="live-blank"><Ic icon={live?.blank ? Eye : EyeOff} /> {live?.blank ? t('live.unblank') : t('live.blank')} <span className="kbd">{hint('blank')}</span></button>
         <button className="btn" onClick={() => send({ type: 'live.stop' })} disabled={!live?.live}>{t('live.stop')}</button>
         <ReadyCheck />
         <TimerChips />

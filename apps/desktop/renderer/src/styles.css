@@ -207,3 +207,13 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; }
 .tm-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; padding: 5px 10px; border-radius: 999px; border: 1px solid var(--color-line); background: var(--color-panel-2); font-size: 12.5px; }
 .tm-chip b { font-variant-numeric: tabular-nums; }
 .tm-chip.over { border-color: var(--color-live); color: var(--color-live); }
+
+/* ───────── Editor de atalhos ───────── */
+.sc-group { margin: 14px 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted); }
+.sc-keys { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sc-key { display: inline-flex; align-items: center; gap: 2px; }
+.sc-x { display: inline-grid; place-items: center; width: 18px; height: 18px; border: 0; border-radius: 50%; background: transparent; color: var(--color-muted); cursor: pointer; }
+.sc-x:hover { background: var(--color-panel-2); color: var(--color-ink); }
+.sc-btn { padding: 3px 9px; font-size: 12px; }
+.sc-link { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--color-muted); font-size: 12px; cursor: pointer; text-decoration: underline; }
+.sc-press { padding: 3px 10px; border-radius: 999px; border: 1px dashed var(--color-brand); color: var(--color-brand); font-size: 12px; }

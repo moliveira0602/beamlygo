@@ -6,6 +6,8 @@ export interface BeamlyBridge {
   version: string;
   platform: string;
   dataDir: string;
+  /** muda a letra do atalho global de projeção; false se estiver ocupada por outra aplicação */
+  setProjectionKey(key: string): Promise<boolean>;
   outputs: {
     list(): Promise<OutputInfo[]>;
     open(id: number): Promise<void>;
@@ -32,6 +34,7 @@ export interface BeamlyBridge {
   };
   /** abre uma página da Pexels no navegador do sistema; devolve false se o endereço não for permitido */
   openExternal(url: string): Promise<boolean>;
-  onShortcut(cb: (action: string) => void): () => void;
+  /** teclas carregadas nas janelas de projeção (o Studio decide a ação com os atalhos do utilizador) */
+  onShortcut(cb: (key: string) => void): () => void;
 }
 declare global { interface Window { beamly?: BeamlyBridge } }

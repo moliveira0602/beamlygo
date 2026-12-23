@@ -54,7 +54,7 @@ export interface LocalServer {
 const COOKIE = 'beamly_token';
 const idParam = z.object({ id: z.string().min(1).max(64) });
 const nameBody = z.object({ name: z.string().min(1).max(200) });
-const SETTING_KEYS = new Set(['locale', 'display.outputs', 'display.safeMargin', 'app.windowBounds', 'remote.enabled', 'remote.sessionHours']);
+const SETTING_KEYS = new Set(['locale', 'display.outputs', 'display.safeMargin', 'app.windowBounds', 'remote.enabled', 'remote.sessionHours', 'shortcuts']);
 const DEFAULT_REMOTE_HOURS = 12;
 
 declare module 'fastify' {
@@ -471,7 +471,10 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
     if (!SETTING_KEYS.has(key)) return reply.code(404).send({ error: 'unknown_setting' });
     const safe = safeNow();
     if (safe.active && !SAFE_EDITABLE_SETTINGS.has(key)) return reply.code(423).send({ error: 'safe_mode', reason: safe.reason });
-    db.setSetting(key, z.object({ value: z.unknown() }).parse(req.body).value);
+    const value = z.object({ value: z.unknown() }).parse(req.body).value;
+    // Atalhos: só um objeto pequeno (o cliente valida o conteúdo ao ler; aqui só se impede lixo enorme).
+    if (key === 'shortcuts' && value !== null && (typeof value !== 'object' || Array.isArray(value) || JSON.stringify(value).length > 2000)) return reply.code(400).send({ error: 'bad_request' });
+    db.setSetting(key, value);
     return { ok: true };
   });
 

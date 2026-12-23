@@ -40,12 +40,12 @@ export function App() {
       if (isTypingTarget(e.target) || document.querySelector('[role="dialog"]')) return;
       // Esc com um extra (versículo avulso) no ar: volta ao culto.
       if (e.key === 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey && useStore.getState().live?.overlay) { e.preventDefault(); useStore.getState().send({ type: 'overlay.clear' }); return; }
-      const a = actionForKey(e);
+      const a = actionForKey(e, useStore.getState().bindings);
       if (a) { e.preventDefault(); runShortcut(a); }
     };
     // Ctrl/⌘+K abre/fecha o Quick Find (também a partir de um campo de texto).
     const onFind = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== 'k') return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.key.toLowerCase() !== useStore.getState().bindings.combos.quickFind) return;
       e.preventDefault();
       if (useStore.getState().mode === 'volunteer') return; // o Modo Voluntário não tem pesquisa global
       const st = useStore.getState();
@@ -54,7 +54,7 @@ export function App() {
     };
     // Ctrl/⌘+B abre/fecha a Bíblia rápida (também a partir de um campo de texto).
     const onBible = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'b') return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== useStore.getState().bindings.combos.quickBible) return;
       e.preventDefault();
       const st = useStore.getState();
       if (st.quickBible) st.setQuickBible(false);
@@ -63,7 +63,8 @@ export function App() {
     window.addEventListener('keydown', onKey);
     window.addEventListener('keydown', onFind);
     window.addEventListener('keydown', onBible);
-    const off = window.beamly?.onShortcut(runShortcut);
+    // Teclas carregadas na janela de projeção chegam em bruto; a ação é a dos atalhos do utilizador.
+    const off = window.beamly?.onShortcut((key) => { const a = actionForKey({ key }, useStore.getState().bindings); if (a) runShortcut(a); });
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keydown', onFind); window.removeEventListener('keydown', onBible); off?.(); };
   }, []);
 

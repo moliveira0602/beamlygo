@@ -47,7 +47,7 @@ test('fluxo completo: criar culto, projetar, segurança do renderer e recuperaç
   expect(probe.require).toBe('undefined');
   expect(probe.process).toBe('undefined');
   expect(probe.cookie).not.toContain('beamly_token'); // httpOnly: JS não lê o token
-  expect(probe.api).toEqual(['bible', 'dataDir', 'onShortcut', 'openExternal', 'outputs', 'platform', 'stage', 'version']);
+  expect(probe.api).toEqual(['bible', 'dataDir', 'onShortcut', 'openExternal', 'outputs', 'platform', 'setProjectionKey', 'stage', 'version']);
 
   // ── Preloader: aparece no arranque e sai quando os dados chegam (nunca fica a tapar a app) ──
   await expect(studio.locator('#boot')).toHaveCount(0, { timeout: 8000 });
@@ -895,4 +895,121 @@ test('cronómetros livres: criar, iniciar, pausar, repor, mostrar no ecrã e per
     await expect(studio.getByTestId('timer-row')).toHaveCount(1);
     await expect(display.getByTestId('display-timer')).toHaveCount(0, { timeout: 8000 });
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('atalhos personalizáveis: reatribuir, recusar conflitos, combinações, repor e persistir', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-sc-'));
+  let { app, studio } = await launch(dir);
+  try {
+    await newService(studio);
+    await studio.getByRole('dialog').locator('input').fill('Culto atalhos');
+    await studio.getByRole('dialog').getByRole('button').last().click();
+    await studio.locator('textarea').first().fill('Alfa\n\nBeta\n\nGama');
+    await studio.getByRole('button', { name: /Adicionar ao culto|Add to service|Añadir al culto/ }).click();
+    await expect(studio.locator('ol li[draggable]')).toHaveCount(3);
+    const outs = await studio.evaluate(() => window.beamly!.outputs.list());
+    await studio.evaluate((id) => window.beamly!.outputs.open(id), outs[0]!.id);
+    const display = await displayWindow(app);
+    const onScreen = () => display.evaluate(() => document.body.innerText);
+    const settle = () => studio.waitForTimeout(900); // o fade do Display demora ~0,5 s
+
+    // atalhos por defeito: Enter envia a prévia, Espaço avança
+    await studio.locator('ol li[draggable]').first().click();
+    await studio.keyboard.press('Enter');
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('Alfa');
+    await studio.keyboard.press(' ');
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('Beta');
+    await expect(studio.getByTestId('live-next')).toContainText('Space');
+
+    // ── Definições → atalhos ──
+    // Com conteúdo no ar as definições ficam bloqueadas (Safe Mode): primeiro limpa-se o ecrã.
+    await studio.getByTestId('nav-settings').click();
+    await expect(studio.getByTestId('sc-add-next')).toBeDisabled();
+    await studio.getByTestId('nav-services').click();
+    await studio.getByRole('button', { name: /Limpar (ecrã|tela)|Clear screen|Limpiar pantalla/ }).click();
+    await studio.getByTestId('nav-settings').click();
+    await expect(studio.getByTestId('shortcuts-editor')).toBeVisible();
+    // acrescentar "N" a "seguinte" e tirar o Espaço
+    await studio.getByTestId('sc-add-next').click();
+    await expect(studio.getByTestId('sc-capturing')).toBeVisible();
+    await studio.keyboard.press('Escape'); // Esc cancela e não grava
+    await expect(studio.getByTestId('sc-capturing')).toHaveCount(0);
+    await expect(studio.getByTestId('sc-key-next')).toHaveCount(3);
+    await studio.getByTestId('sc-add-next').click();
+    await studio.keyboard.press('n');
+    await expect(studio.getByTestId('sc-msg')).toHaveText(/Guardado|Saved|Salvo/);
+    await expect(studio.getByTestId('sc-key-next')).toHaveCount(4);
+    await studio.getByTestId('sc-remove-next-space').click();
+    await expect(studio.getByTestId('sc-key-next')).toHaveCount(3);
+
+    // conflito: Enter já é "enviar para o ar"; Esc e Tab são reservadas; nada é gravado
+    await studio.getByTestId('sc-add-next').click();
+    await studio.keyboard.press('Enter');
+    await expect(studio.getByTestId('sc-msg')).toContainText(/Enviar a prévia para o ar|Take preview live|Enviar la vista previa/);
+    await expect(studio.getByTestId('sc-key-next')).toHaveCount(3);
+    await studio.keyboard.press('Tab');
+    await expect(studio.getByTestId('sc-msg')).toContainText(/reservada|reserved/);
+    await studio.keyboard.press('Control+x'); // com Ctrl não é uma tecla simples
+    await expect(studio.getByTestId('sc-msg')).toContainText(/sozinha|on its own|sola/);
+    await studio.keyboard.press('Escape');
+    await expect(studio.getByTestId('sc-capturing')).toHaveCount(0);
+
+    // a tecla nova funciona; o Espaço já não avança; as teclas por defeito que ficaram continuam
+    await studio.getByTestId('nav-services').click();
+    await expect(studio.getByTestId('live-next')).toContainText('→');
+    await studio.locator('ol li[draggable]').nth(1).click();
+    await studio.keyboard.press('Enter'); // Beta no ar
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('Beta');
+    await studio.keyboard.press('n');
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('Gama');
+    await studio.keyboard.press('ArrowLeft');
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('Beta');
+    await studio.keyboard.press(' ');
+    await settle();
+    expect(await onScreen()).toContain('Beta');
+    expect(await onScreen()).not.toContain('Gama');
+    await studio.keyboard.press('ArrowRight');
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('Gama');
+
+    // ── Combinações: Pesquisa rápida passa a Ctrl/⌘+J; a letra do sistema é recusada ──
+    await studio.getByRole('button', { name: /Limpar (ecrã|tela)|Clear screen|Limpiar pantalla/ }).click();
+    await studio.getByTestId('nav-settings').click();
+    await studio.getByTestId('sc-change-quickFind').click();
+    await studio.keyboard.press('c');
+    await expect(studio.getByTestId('sc-msg')).toContainText(/sistema|system/);
+    await studio.keyboard.press('b'); // já é a Bíblia rápida
+    await expect(studio.getByTestId('sc-msg')).toContainText(/Bíblia rápida|Quick Bible/);
+    await studio.keyboard.press('j');
+    await expect(studio.getByTestId('sc-combo-quickFind')).toContainText('J');
+    await studio.getByTestId('nav-services').click();
+    await studio.keyboard.press('Control+k');
+    await expect(studio.getByTestId('qf-input')).toHaveCount(0);
+    await studio.keyboard.press('Control+j');
+    await expect(studio.getByTestId('qf-input')).toBeVisible();
+    await studio.keyboard.press('Escape');
+    // o atalho global de projeção também muda (em testes só se valida a escolha)
+    await studio.getByTestId('nav-settings').click();
+    await studio.getByTestId('sc-change-projection').click();
+    await studio.keyboard.press('o');
+    await expect(studio.getByTestId('sc-combo-projection')).toContainText('O');
+
+    // ── Persistir: fechar e reabrir mantém tudo ──
+    await app.close();
+    ({ app, studio } = await launch(dir));
+    await studio.getByTestId('nav-settings').click();
+    await expect(studio.getByTestId('sc-key-next')).toHaveCount(3);
+    await expect(studio.getByTestId('sc-row-next')).toContainText('N');
+    await expect(studio.getByTestId('sc-combo-quickFind')).toContainText('J');
+    await expect(studio.getByTestId('sc-combo-projection')).toContainText('O');
+
+    // ── Repor ──
+    await studio.getByTestId('sc-reset-next').click();
+    await expect(studio.getByTestId('sc-key-next')).toHaveCount(3);
+    await expect(studio.getByTestId('sc-row-next')).not.toContainText('N');
+    await expect(studio.getByTestId('sc-row-next')).toContainText('Space');
+    await studio.getByTestId('sc-reset-all').click();
+    await expect(studio.getByTestId('sc-combo-quickFind')).toContainText('K');
+    await expect(studio.getByTestId('sc-combo-projection')).toContainText('P');
+    await expect(studio.getByTestId('sc-reset-all')).toBeDisabled();
+  } finally { await app.close().catch(() => {}); rmSync(dir, { recursive: true, force: true }); }
 });

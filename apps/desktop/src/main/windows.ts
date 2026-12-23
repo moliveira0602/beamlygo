@@ -81,6 +81,7 @@ export class Outputs {
       if (input.type !== 'keyDown') return;
       // Esc na janela de projeção fecha-a (só com ela em foco: não afeta o que está no ar nem o estado do culto).
       if (input.key === 'Escape') { setImmediate(() => this.close(id)); return; }
+      if (input.control || input.meta || input.alt) return; // só teclas simples vão para o Studio
       this.onKey(input.key);
     });
     // Recuperação: se o renderer morrer, volta a carregar sem intervenção.

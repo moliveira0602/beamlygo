@@ -3,6 +3,7 @@ import { CATALOGS, detectLocale, translate, type Locale, type MessageKey } from 
 import type { Command, LiveState, Moment, PublicSlide, ServerMessage, Service, Slide, Song, TimerDto } from '@beamly/protocol';
 import { connect, type ConnStatus, type Connection } from '@beamly/ui';
 import { safeStatus } from '@beamly/core';
+import { DEFAULT_BINDINGS, resolveBindings, type Bindings } from '@beamly/ui/shortcuts';
 import { api, ApiError, type DeviceInfo, type LibraryItem, type MediaRow } from './api';
 
 export type View = 'services' | 'library' | 'bible' | 'media' | 'devices' | 'settings';
@@ -28,6 +29,8 @@ interface Store {
   /** cronómetros livres + o instante local em que chegaram (para somar o tempo desde então) */
   timers: TimerDto[];
   timersAt: number;
+  /** atalhos de teclado (personalizáveis); o valor guardado é sempre validado ao ler */
+  bindings: Bindings;
   locale: Locale;
   margin: number;
   toast: string | null;
@@ -49,6 +52,8 @@ interface Store {
   guarded(fn: () => Promise<unknown>): Promise<boolean>;
   setLocale(l: Locale): Promise<void>;
   setMargin(m: number): Promise<void>;
+  /** Guarda os atalhos. 'taken': o atalho global está ocupado por outra app; 'safe': Safe Mode ligado. */
+  setBindings(b: Bindings): Promise<'ok' | 'safe' | 'taken' | 'error'>;
   notify(msg: string): void;
 }
 
@@ -57,7 +62,7 @@ const t0 = (l: Locale) => (k: MessageKey, v?: Record<string, string | number>) =
 
 export const useStore = create<Store>((set, get) => ({
   view: 'services', status: 'connecting', live: null, liveSlide: null, previewSlide: null, recoverySlide: null,
-  services: [], serviceId: null, slides: [], moments: [], library: [], songs: [], media: [], devices: [], timers: [], timersAt: 0,
+  services: [], serviceId: null, slides: [], moments: [], library: [], songs: [], media: [], devices: [], timers: [], timersAt: 0, bindings: DEFAULT_BINDINGS,
   locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(),
 
   setMode: (mode) => { localStorage.setItem('beamly.mode', mode); set(mode === 'volunteer' ? { mode, view: 'services', quickFind: false } : { mode }); },
@@ -75,6 +80,8 @@ export const useStore = create<Store>((set, get) => ({
       if (typeof m.value === 'number') set({ margin: m.value });
       const l = await api.getSetting<Locale>('locale');
       if (l.value && l.value in CATALOGS) set({ locale: l.value });
+      const sc = await api.getSetting<unknown>('shortcuts');
+      if (sc.value) set({ bindings: resolveBindings(sc.value) });
     } catch { /* primeira execução */ }
 
     conn = connect({
@@ -131,6 +138,18 @@ export const useStore = create<Store>((set, get) => ({
     localStorage.setItem('beamly.locale', locale);
     set({ locale });
     await api.setSetting('locale', locale).catch(() => {});
+  },
+  async setBindings(next) {
+    const prev = get().bindings;
+    const projChanged = next.combos.projection !== prev.combos.projection;
+    if (projChanged && window.beamly && !(await window.beamly.setProjectionKey(next.combos.projection))) return 'taken';
+    set({ bindings: next });
+    try { await api.setSetting('shortcuts', next); return 'ok'; }
+    catch (e) {
+      set({ bindings: prev });
+      if (projChanged) await window.beamly?.setProjectionKey(prev.combos.projection);
+      return e instanceof ApiError && e.status === 423 ? 'safe' : 'error';
+    }
   },
   async setMargin(margin) {
     set({ margin });
