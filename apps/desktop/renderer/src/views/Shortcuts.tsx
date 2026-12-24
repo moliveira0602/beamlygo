@@ -66,10 +66,12 @@ export function ShortcutsEditor() {
 
   return (
     <div data-testid="shortcuts-editor">
-      <h3 className="mt-6">{t('shortcuts.title')}</h3>
+      <h3 className="mt-0">{t('shortcuts.title')}</h3>
       <p className="mt-0 text-[13px] text-muted">{t('sc.hint')}</p>
       <fieldset disabled={locked} className="m-0 border-0 p-0" style={{ opacity: locked ? 0.55 : 1 }}>
-        <div className="sc-group">{t('sc.live')}</div>
+        <div className="grid items-start gap-x-10 lg:grid-cols-2">
+        <div>
+        <div className="sc-group mt-0">{t('sc.live')}</div>
         <table className="w-full text-[13px]"><tbody>
           {SHORTCUT_ACTIONS.map((a) => (
             <tr key={a} className="border-b border-line" data-testid={`sc-row-${a}`}>
@@ -96,8 +98,10 @@ export function ShortcutsEditor() {
             </tr>
           ))}
         </tbody></table>
+        </div>
 
-        <div className="sc-group">{t('sc.general')}</div>
+        <div>
+        <div className="sc-group mt-0">{t('sc.general')}</div>
         <table className="w-full text-[13px]"><tbody>
           {COMBO_ACTIONS.map((a) => (
             <tr key={a} className="border-b border-line" data-testid={`sc-row-${a}`}>
@@ -116,6 +120,8 @@ export function ShortcutsEditor() {
             </tr>
           ))}
         </tbody></table>
+        </div>
+        </div>
         <div className="mt-3">
           <button type="button" className="btn" data-testid="sc-reset-all" disabled={isDefault} onClick={() => void apply(DEFAULT_BINDINGS)}><Ic icon={RotateCcw} /> {t('sc.resetAll')}</button>
         </div>

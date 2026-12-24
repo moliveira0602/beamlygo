@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.12 — 2026-12-24
+- **Configurações:** o ecrã ocupa a largura toda, com o idioma e a margem ao lado da versão e da pasta de dados, e os atalhos de teclado em duas colunas ("Durante o culto" e "Gerais"). Em janelas estreitas as colunas empilham.
+
 ## 0.3.11 — 2026-12-23
 - **Testes:** o e2e do Esc na janela de projeção espera que a página esteja montada e repete a tecla até a janela fechar; no runner macOS do GitHub, lento e sem foco, a primeira tecla perdia-se. Sem alterações ao código do app.
 
