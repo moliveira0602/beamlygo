@@ -110,8 +110,9 @@ html = f"""<!doctype html>
 <a class="skip" href="#conteudo">Saltar para o conteúdo</a>
 <header class="nav">
   <a href="#topo" class="logo"><img src="assets/logo.svg" alt="Beamly" width="104" height="28"></a>
-  <nav aria-label="Principal"><a href="#telemovel">Telemóvel</a><a href="#funcionalidades">Funcionalidades</a><a href="#ecras">Ecrãs</a><a href="#tudo">Tudo incluído</a><a href="#perguntas">Perguntas</a></nav>
-  {btn("Participar", "#participar", "dark small")}
+  <nav aria-label="Principal" id="menu"><a href="#telemovel">Telemóvel</a><a href="#funcionalidades">Funcionalidades</a><a href="#ecras">Ecrãs</a><a href="#tudo">Tudo incluído</a><a href="#perguntas">Perguntas</a></nav>
+  {btn("Testar agora", "#participar", "dark small", "data-form")}
+  <button type="button" class="menu" aria-controls="menu" aria-expanded="false" aria-label="Menu"><i></i><i></i><i></i></button>
 </header>
 <main id="conteudo">
 
@@ -120,7 +121,7 @@ html = f"""<!doctype html>
   <p class="badge" data-reveal-load="fade"><i></i>Servindo quem serve.</p>
   <h1 class="rotativo"><span class="frase"><span class="g1">Cuide da adoração.</span><br><span class="g3">O Beamly cuida do ecrã.</span></span></h1>
   <p class="lead" data-reveal-load="fade">Software de apresentação para igrejas. Projete letras e Bíblia, acompanhe o palco e conduza o culto pelo telemóvel, tudo sem internet.</p>
-  <p class="actions" data-reveal-load="fade">{btn("Participar nos testes", "#participar")}{btn("Ver funcionalidades", "#funcionalidades", "dark")}</p>
+  <p class="actions" data-reveal-load="fade">{btn("Testar na minha igreja", "#participar", extra="data-form")}{btn("Ver funcionalidades", "#funcionalidades", "dark")}</p>
   <ul class="trust" data-reveal-load="fade"><li class="destaque"><a href="#telemovel">{ic("remoto")}Comando pelo telemóvel</a></li><li>{ic("offline")}Funciona sem internet</li><li>{ic("biblia")}Bíblia incluída</li><li>{ic("dados")}Dados no computador da igreja</li></ul>
   <figure class="hero-shot sky" data-reveal-load="image"><div class="device"><img fetchpriority="high" src="assets/studio.webp" width="1440" height="900" alt="Studio do Beamly: lista de slides, prévia e o que está ao vivo"></div><i class="bottom-blur" aria-hidden="true"></i></figure>
 </section>
@@ -203,7 +204,7 @@ html = f"""<!doctype html>
 <section class="block" id="tudo">
   <h2 data-reveal="text">Tudo o que o Beamly faz</h2>
   <p class="sub" data-reveal="fade">Versão 0.10.0, em testes.</p>
-  <div class="all" data-reveal="group">{"".join(f'<div><h3 class="with-ic">{ic(g)}{t}</h3><ul class="ticks">{li(i)}</ul></div>' for g,(t,i) in zip(["preparar","projecao","palco","escudo"],groups))}</div>
+  <div class="all" data-reveal="group">{"".join(f'<div><h3><button type="button" class="with-ic ac">{ic(g)}{t}</button></h3><ul class="ticks">{li(i)}</ul></div>' for g,(t,i) in zip(["preparar","projecao","palco","escudo"],groups))}</div>
 </section>
 
 <section class="faq block sky" id="perguntas">
@@ -218,8 +219,8 @@ html = f"""<!doctype html>
     <p class="status-pill" data-reveal="fade"><i></i>Fase de testes · sem custo</p>
     <h2 data-reveal="text">Quer testar o Beamly na sua igreja?</h2>
     <p class="cta-lead" data-reveal="fade">Procuramos equipas que o usem em cultos reais e nos digam o que falta.</p>
-    <ol class="steps" data-reveal="group"><li><b>1</b><span>Peça para participar</span></li><li><b>2</b><span>Use-o num culto, num Mac com Apple Silicon</span></li><li><b>3</b><span>Diga-nos o que falta</span></li></ol>
-    <p class="actions" data-reveal="fade">{btn("Quero participar", "#participar", "light", 'id="contacto" hidden')}<span id="em-breve" class="soon"><i></i>Inscrições a abrir em breve</span>{btn("Ver perguntas", "#perguntas", "dark")}</p>
+    <ol class="steps" data-reveal="group"><li><b>1</b><span>Peça o acesso</span></li><li><b>2</b><span>Use-o num culto, num Mac com Apple Silicon</span></li><li><b>3</b><span>Diga-nos o que falta</span></li></ol>
+    <p class="actions" data-reveal="fade">{btn("Testar na minha igreja", "#participar", "light", "data-form")}{btn("Ver perguntas", "#perguntas", "dark")}</p>
     <p class="cta-mail" data-reveal="fade">Ou escreva para <a href="mailto:ola@beamly.live">ola@beamly.live</a>, com o nome da igreja e a cidade. <a href="privacidade.html">Como usamos os seus dados</a>.</p>
   </div>
   <div class="cta-app" data-reveal="image" aria-hidden="true"><img loading="lazy" src="assets/studio.webp" width="1440" height="900" alt=""><span class="chip c1">{ic("projecao")}No ar</span><span class="chip c2">{ic("offline")}Sem internet</span></div>
@@ -229,14 +230,44 @@ html = f"""<!doctype html>
 <footer>
   <div class="foot">
     <div class="foot-top" data-reveal="group">
-      <div class="brand"><img src="assets/logo.svg" alt="Beamly" width="132" height="36"><p><b>Servindo quem serve.</b>Software de apresentação para igrejas: letras, Bíblia, palco e comando remoto no computador da igreja.</p>{btn("Participar nos testes", "#participar")}</div>
+      <div class="brand"><img src="assets/logo.svg" alt="Beamly" width="132" height="36"><p><b>Servindo quem serve.</b>Software de apresentação para igrejas: letras, Bíblia, palco e comando remoto no computador da igreja.</p>{btn("Testar na minha igreja", "#participar", extra="data-form")}</div>
       <nav aria-label="Produto"><h2>Produto</h2><a href="#telemovel">Comando pelo telemóvel</a><a href="#funcionalidades">Funcionalidades</a><a href="#ecras">Central de telas</a><a href="#tudo">Tudo incluído</a></nav>
-      <nav aria-label="Para a equipa"><h2>Para a equipa</h2><a href="#modos">Voluntário e Operador</a><a href="#perguntas">Perguntas frequentes</a><a href="#participar">Participar</a><a href="mailto:ola@beamly.live">ola@beamly.live</a></nav>
+      <nav aria-label="Para a equipa"><h2>Para a equipa</h2><a href="#modos">Voluntário e Operador</a><a href="#perguntas">Perguntas frequentes</a><a href="#participar" data-form>Testar o Beamly</a><a href="mailto:ola@beamly.live">ola@beamly.live</a></nav>
       <div><h2>Estado</h2><ul class="status"><li>{ic("versao")}Versão 0.10.0, em testes</li><li>{ic("computador")}macOS (Apple Silicon)</li><li>{ic("janela")}Windows em preparação</li><li>{ic("offline")}Funciona sem internet</li></ul></div>
     </div>
     <div class="foot-bottom"><div class="legal-group"><p>© 2026 Beamly. Todos os direitos reservados.</p><details class="credits"><summary>Créditos</summary><p>Bíblias incluídas: Almeida 1911 (domínio público) e Bíblia Livre (CC BY 4.0: Diego Santos, Mario Sérgio e Marco Teles). Fotografias: Pexels.</p></details><a href="privacidade.html">Privacidade</a></div><p class="gloria">Feito para a glória de Deus.</p></div>
   </div>
 </footer>
+<dialog class="pedido" id="pedido" aria-labelledby="pedido-titulo" data-lenis-prevent>
+  <button type="button" class="fechar" aria-label="Fechar">&#215;</button>
+  <div class="pd">
+    <aside class="pd-lado">
+      <img src="assets/logo.svg" alt="Beamly" width="104" height="28">
+      <div>
+        <h2 id="pedido-titulo">Testar na minha igreja</h2>
+        <p>Fase de testes, sem custo.</p>
+        <ol><li><b>1</b>Envia o pedido</li><li><b>2</b>Respondemos por email</li><li><b>3</b>Usa o Beamly num culto</li></ol>
+      </div>
+    </aside>
+    <div class="pd-corpo">
+      <form action="contacto.php" method="post" novalidate>
+        <div class="campos">
+          <label class="todo">O seu nome<input name="nome" autocomplete="name" maxlength="80" required></label>
+          <label class="todo">Email<input name="email" type="email" autocomplete="email" maxlength="120" placeholder="nome@exemplo.pt" required></label>
+          <label>Igreja<input name="igreja" autocomplete="organization" maxlength="120" required></label>
+          <label>Cidade<input name="cidade" autocomplete="address-level2" maxlength="80" required></label>
+          <fieldset class="todo"><legend>Computador usado no culto</legend><div class="chips">{"".join(f'<label><input type="radio" name="computador" value="{v}"{c}><span>{t}</span></label>' for v,t,c in [("Mac com Apple Silicon","Mac (Apple)",""),("Mac com Intel","Mac (Intel)",""),("Windows","Windows",""),("Não sei","Não sei"," checked")])}</div></fieldset>
+          <label class="todo"><span>O que gostaria de resolver? <em>(opcional)</em></span><textarea name="mensagem" rows="2" maxlength="1500"></textarea></label>
+        </div>
+        <div class="hp" aria-hidden="true"><label>Não preencha este campo<input name="hp_site" tabindex="-1" autocomplete="off"></label></div>
+        <label class="consent"><input type="checkbox" name="consentimento" value="sim" required><span>Aceito que o Beamly use estes dados para me responder, como explica a <a href="privacidade.html" target="_blank">política de privacidade</a>.</span></label>
+        <p class="erro" role="alert"></p>
+        <button type="submit" class="enviar">Enviar pedido</button>
+      </form>
+      <div class="feito" hidden tabindex="-1"><span aria-hidden="true">{ic("verificar")}</span><h2>Pedido enviado</h2><p>Obrigado. Vamos responder para o email que indicou.</p><button type="button" class="enviar fechar-feito">Fechar</button></div>
+    </div>
+  </div>
+</dialog>
 <a class="subir" href="#topo" aria-label="Voltar ao topo">{ic("subir")}</a>
 </body>
 </html>
@@ -264,9 +295,10 @@ def privacidade():
 <p class="data">Última atualização: 24 de dezembro de 2026</p>
 <p>Esta política aplica-se ao site beamly.live e aos emails enviados para o Beamly. Para qualquer assunto sobre os seus dados, escreva para <a href="mailto:ola@beamly.live">ola@beamly.live</a>.</p>
 <h2>O que o site recolhe</h2>
-<p>O site não usa cookies, não tem estatísticas de visitas nem carrega conteúdos de terceiros. Não tem formulários nem contas.</p>
+<p>O site não usa cookies, não tem estatísticas de visitas nem carrega conteúdos de terceiros. Não tem contas.</p>
+<p>O formulário "Testar na minha igreja" pede o nome, o email, a igreja, a cidade, o tipo de computador e, se quiser, uma mensagem. Esses dados são enviados por email para ola@beamly.live. Para travar abusos, o servidor guarda durante uma hora um código derivado do seu endereço IP.</p>
 <p>Como em qualquer site, o servidor regista os pedidos que recebe (endereço IP, data e hora, página pedida e navegador), para funcionamento e segurança.</p>
-<h2>Quando nos escreve</h2>
+<h2>Quando nos escreve ou envia o formulário</h2>
 <p>Recebemos o seu endereço de email e o que decidir escrever, como o seu nome, o nome da igreja e a cidade. Usamos esses dados apenas para responder e para organizar os testes do Beamly, com base no seu pedido e no consentimento que dá ao enviá-lo. Saber que pertence a uma igreja pode revelar convicções religiosas: envie só o necessário.</p>
 <p>Não vendemos nem cedemos estes dados, nem os usamos para publicidade. Ficam alojados no fornecedor do nosso servidor.</p>
 <h2>Durante quanto tempo</h2>

@@ -1,14 +1,7 @@
 /* global gsap, ScrollTrigger, SplitText, Lenis, Motion */
-// Preencher com o endereço público de contacto para mostrar o botão (ex.: 'mailto:ola@dominio.pt').
-const CONTACTO = 'mailto:ola@beamly.live?subject=Quero%20testar%20o%20Beamly';
-if (CONTACTO) {
-  const a = document.getElementById('contacto');
-  a.href = CONTACTO; a.hidden = false;
-  document.getElementById('em-breve').hidden = true;
-}
-
 const $ = (s, el = document) => [...el.querySelectorAll(s)];
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let rolagem; // rolagem suave, parada enquanto o formulário está aberto
 
 // Perguntas: abrem e fecham com a altura animada.
 for (const d of $('.faq details')) {
@@ -36,7 +29,8 @@ if (window.gsap && !still) {
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
-  for (const a of $('a[href^="#"]')) a.addEventListener('click', (e) => {
+  rolagem = lenis;
+  for (const a of $('a[href^="#"]:not([data-form])')) a.addEventListener('click', (e) => {
     const target = document.querySelector(a.getAttribute('href'));
     if (target) { e.preventDefault(); lenis.scrollTo(target, { offset: -90 }); }
   });
@@ -156,3 +150,80 @@ const verSubir = () => subir.classList.toggle('visivel', penultima.getBoundingCl
 window.addEventListener('scroll', verSubir, { passive: true });
 window.addEventListener('resize', verSubir);
 verSubir();
+
+// Formulário "Testar na minha igreja"
+const pedido = document.getElementById('pedido');
+const form = pedido.querySelector('form');
+const feito = pedido.querySelector('.feito');
+const erro = form.querySelector('.erro');
+let abertoEm = 0;
+for (const a of $('[data-form]')) a.addEventListener('click', (e) => {
+  e.preventDefault();
+  if (!feito.hidden) { form.hidden = false; feito.hidden = true; }
+  abertoEm = performance.now();
+  pedido.showModal();
+  rolagem?.stop();
+});
+pedido.addEventListener('close', () => rolagem?.start());
+for (const b of $('.fechar, .fechar-feito', pedido)) b.addEventListener('click', () => pedido.close());
+// clique no fundo escuro fecha; dentro do painel não
+pedido.addEventListener('pointerdown', (e) => {
+  const r = pedido.getBoundingClientRect();
+  if (e.target === pedido && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) pedido.close();
+});
+form.addEventListener('input', (e) => e.target.removeAttribute('aria-invalid'));
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  erro.textContent = '';
+  const maus = [...form.elements].filter((el) => el.willValidate && !el.validity.valid);
+  for (const el of maus) el.setAttribute('aria-invalid', 'true');
+  if (maus.length) {
+    erro.textContent = maus[0].type === 'checkbox' ? 'Falta aceitar o uso dos dados para responder.' : 'Preencha o nome, um email válido, a igreja e a cidade.';
+    maus[0].focus();
+    return;
+  }
+  const botao = form.querySelector('.enviar');
+  botao.disabled = true; botao.textContent = 'A enviar…';
+  const dados = new FormData(form);
+  dados.set('demorou', Math.round(performance.now() - abertoEm));
+  try {
+    const r = await fetch(form.action, { method: 'POST', body: dados });
+    const j = await r.json();
+    if (!j.ok) throw new Error(j.mensagem);
+    form.reset(); form.hidden = true; feito.hidden = false; feito.focus();
+  } catch (falha) {
+    erro.textContent = falha instanceof Error && !(falha instanceof SyntaxError || falha instanceof TypeError) && falha.message ? falha.message : 'Não foi possível enviar. Tente de novo ou escreva para ola@beamly.live.';
+  } finally {
+    botao.disabled = false; botao.textContent = 'Enviar pedido';
+  }
+});
+
+// Menu do telemóvel
+const nav = document.querySelector('.nav');
+const botaoMenu = nav.querySelector('.menu');
+const menu = (aberto) => { nav.classList.toggle('aberta', aberto); botaoMenu.setAttribute('aria-expanded', aberto); };
+botaoMenu.addEventListener('click', () => menu(!nav.classList.contains('aberta')));
+for (const a of $('a', nav)) a.addEventListener('click', () => menu(false));
+document.addEventListener('click', (e) => { if (!nav.contains(e.target)) menu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') menu(false); });
+
+// "Tudo o que o Beamly faz": no telemóvel cada grupo abre ao toque
+const tudo = document.querySelector('.all');
+const estreito = matchMedia('(max-width: 640px)');
+const grupos = $('.ac', tudo);
+const acordeao = () => {
+  tudo.classList.toggle('acordeao', estreito.matches);
+  grupos.forEach((b, i) => {
+    b.tabIndex = estreito.matches ? 0 : -1;
+    b.closest('h3').parentElement.classList.toggle('aberto', i === 0);
+    if (estreito.matches) b.setAttribute('aria-expanded', i === 0); else b.removeAttribute('aria-expanded');
+  });
+  window.ScrollTrigger?.refresh();
+};
+for (const b of grupos) b.addEventListener('click', () => {
+  if (!estreito.matches) return;
+  b.setAttribute('aria-expanded', b.closest('h3').parentElement.classList.toggle('aberto'));
+  window.ScrollTrigger?.refresh();
+});
+estreito.addEventListener('change', acordeao);
+acordeao();
