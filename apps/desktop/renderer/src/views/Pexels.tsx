@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, ExternalLink, ImagePlus, KeyRound, Loader2 } from 'lucide-react';
+import { Check, ExternalLink, Film, Image as ImageIcon, ImagePlus, KeyRound, Loader2, Play } from 'lucide-react';
 import { PEXELS_CATEGORIES } from '@beamly/core';
-import { api, ApiError, type PexelsPhoto } from '../api';
+import { api, ApiError, type PexelsKind, type PexelsPhoto } from '../api';
 import { useStore, useT } from '../store';
 import { Ic } from '../ui';
 
@@ -15,13 +15,16 @@ export function ExtLink({ url, children, className }: { url: string; children: R
 const ERROR_KEYS = ['invalid_key', 'rate_limited', 'offline', 'upstream', 'expired', 'too_big'] as const;
 
 /** Sem `onPick` guarda a foto na Multimédia; com `onPick` (janela "Fundo") um clique na foto usa-a logo. */
-export function PexelsPanel({ onPick }: { onPick?: (hash: string) => void } = {}) {
+export function PexelsPanel({ onPick }: { onPick?: (hash: string, mime: string) => void } = {}) {
   const t = useT();
   const { refresh, notify } = useStore();
   const [configured, setConfigured] = useState<boolean | null>(null);
   const [fromEnv, setFromEnv] = useState(false);
   const [editingKey, setEditingKey] = useState(false);
   const [keyText, setKeyText] = useState('');
+  const [kind, setKind] = useState<PexelsKind>('photo');
+  const mounted = useRef(true);
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const [category, setCategory] = useState<string>(PEXELS_CATEGORIES[0].id);
   const [photos, setPhotos] = useState<PexelsPhoto[]>([]);
   const [page, setPage] = useState(1);
@@ -38,11 +41,11 @@ export function PexelsPanel({ onPick }: { onPick?: (hash: string) => void } = {}
 
   useEffect(() => { void api.pexelsStatus().then((s) => { setConfigured(s.configured); setFromEnv(s.fromEnv); }).catch(() => setConfigured(false)); }, []);
 
-  const load = useCallback(async (cat: string, pg: number, append: boolean) => {
+  const load = useCallback(async (k: PexelsKind, cat: string, pg: number, append: boolean) => {
     const mine = ++seq.current;
     setLoading(true); setError(null);
     try {
-      const r = await api.pexelsSearch(cat, pg);
+      const r = await api.pexelsSearch(cat, pg, k);
       if (mine !== seq.current) return;
       setPhotos((cur) => (append ? [...cur, ...r.photos.filter((p) => !cur.some((c) => c.id === p.id))] : r.photos));
       setPage(r.page); setHasMore(r.hasMore); setHidden((h) => (append ? h + r.hidden : r.hidden));
@@ -54,7 +57,7 @@ export function PexelsPanel({ onPick }: { onPick?: (hash: string) => void } = {}
     } finally { if (mine === seq.current) setLoading(false); }
   }, []);
 
-  useEffect(() => { if (configured) { setPhotos([]); void load(category, 1, false); } }, [configured, category, load]);
+  useEffect(() => { if (configured) { setPhotos([]); setSaved(new Set()); setHidden(0); setHasMore(false); void load(kind, category, 1, false); } }, [configured, kind, category, load]);
 
   const saveKey = async (key: string | null) => {
     try {
@@ -72,10 +75,11 @@ export function PexelsPanel({ onPick }: { onPick?: (hash: string) => void } = {}
     if (busy || (!onPick && saved.has(p.id))) return;
     setBusy(p.id); setError(null);
     try {
-      const m = await api.pexelsUse(p.id);
+      const m = await api.pexelsUse(p.id, kind);
       setSaved((s) => new Set(s).add(p.id));
       await refresh('media');
-      if (onPick) onPick(m.hash); else notify(t('px.savedToast'));
+      // Um vídeo demora: se a janela foi fechada entretanto, só fica guardado (não muda fundos às escondidas).
+      if (onPick && mounted.current) onPick(m.hash, m.mime); else notify(t('px.savedToast'));
     } catch (e) { setError(codeOf(e)); }
     finally { setBusy(null); }
   };
@@ -101,6 +105,11 @@ export function PexelsPanel({ onPick }: { onPick?: (hash: string) => void } = {}
 
   return (
     <div data-testid="pexels-panel">
+      <div className="mb-3 flex gap-2">
+        {(['photo', 'video'] as const).map((k) => (
+          <button key={k} type="button" aria-pressed={kind === k} className={`btn ${kind === k ? 'btn-primary' : ''}`} disabled={busy !== null} data-testid={`pexels-kind-${k}`} onClick={() => setKind(k)}><Ic icon={k === 'photo' ? ImageIcon : Film} /> {t(`px.kind.${k}`)}</button>
+        ))}
+      </div>
       <div className="mb-3 flex flex-wrap items-center gap-2" role="tablist">
         {PEXELS_CATEGORIES.map((c) => (
           <button key={c.id} role="tab" aria-selected={category === c.id} className="btn" data-testid={`pexels-chip-${c.id}`} style={{ borderColor: category === c.id ? 'var(--color-brand)' : undefined }} onClick={() => setCategory(c.id)}>{t(`px.cat.${c.id}` as 'px.cat.forest')}</button>
@@ -112,12 +121,13 @@ export function PexelsPanel({ onPick }: { onPick?: (hash: string) => void } = {}
       {photos.length === 0 && !loading && !error && <p className="text-muted" data-testid="pexels-empty">{t('px.empty')}</p>}
       <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${onPick ? 170 : 220}px, 1fr))` }} data-testid="pexels-grid">
         {photos.map((p) => (
-          <figure key={p.id} className="m-0 overflow-hidden rounded-md border border-line bg-panel" data-testid="pexels-tile">
+          <figure key={`${kind}-${p.id}`} className="m-0 overflow-hidden rounded-md border border-line bg-panel" data-testid="pexels-tile">
             <div className="group relative aspect-video bg-black">
-              <img src={`/api/pexels/thumb/${p.id}`} alt={p.alt} loading="lazy" className="h-full w-full object-cover" />
+              <img src={`/api/pexels/thumb/${p.id}?kind=${kind}`} alt={p.alt} loading="lazy" className="h-full w-full object-cover" />
+              {p.duration !== undefined && <span className="px-badge"><Ic icon={Play} size={11} /> {p.duration} s</span>}
               {onPick ? (
                 <button type="button" className="px-pick" disabled={busy !== null} data-testid="pexels-use" aria-label={`${t('px.use')}: ${p.alt}`} onClick={() => void use(p)}>
-                  {busy === p.id && <Ic icon={Loader2} size={22} />}
+                  {busy === p.id && <span className="px-busy"><Ic icon={Loader2} size={22} />{kind === 'video' && ` ${t('px.downloading')}`}</span>}
                 </button>
               ) : (
                 <button className={`btn absolute bottom-2 right-2 ${saved.has(p.id) ? '' : 'btn-primary'}`} disabled={busy === p.id || saved.has(p.id)} data-testid="pexels-use" onClick={() => void use(p)}>
@@ -125,13 +135,13 @@ export function PexelsPanel({ onPick }: { onPick?: (hash: string) => void } = {}
                 </button>
               )}
             </div>
-            <figcaption className="truncate p-2 text-xs text-muted"><ExtLink url={p.photographerUrl}>{t('px.photoBy', { name: p.photographer })}</ExtLink></figcaption>
+            <figcaption className="truncate p-2 text-xs text-muted"><ExtLink url={p.photographerUrl}>{t(kind === 'video' ? 'px.videoBy' : 'px.photoBy', { name: p.photographer })}</ExtLink></figcaption>
           </figure>
         ))}
       </div>
       <div className="mt-4 flex items-center gap-3">
         {loading && <span className="text-muted"><Ic icon={Loader2} /> {t('px.loading')}</span>}
-        {!loading && hasMore && <button className="btn" data-testid="pexels-more" onClick={() => void load(category, page + 1, true)}>{t('px.more')}</button>}
+        {!loading && hasMore && <button className="btn" data-testid="pexels-more" onClick={() => void load(kind, category, page + 1, true)}>{t('px.more')}</button>}
         {hidden > 0 && <span className="text-xs text-muted">{t('px.hidden', { n: hidden })}</span>}
       </div>
       <p className="mb-0 mt-4 text-xs text-muted">{t('px.note')}</p>

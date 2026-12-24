@@ -4,7 +4,8 @@ export interface LibraryItem { id: string; kind: 'song' | 'verse' | 'topic' | 'n
 export interface SongImportReport { created: number; duplicates: number; errors: number; report: Array<{ name: string; status: 'created' | 'duplicate' | 'error'; title?: string; songId?: string; duplicateOf?: string[]; error?: string }> }
 export interface SongHistoryRow { serviceId: string | null; serviceName: string | null; usedAt: string }
 export interface MediaRow { hash: string; mime: string; size: number; originalName: string; createdAt: string; credit?: string; creditUrl?: string }
-export interface PexelsPhoto { id: number; alt: string; width: number; height: number; photographer: string; photographerUrl: string; pageUrl: string }
+export interface PexelsPhoto { id: number; alt: string; width: number; height: number; photographer: string; photographerUrl: string; pageUrl: string; duration?: number }
+export type PexelsKind = 'photo' | 'video';
 export interface PexelsSearch { photos: PexelsPhoto[]; page: number; hasMore: boolean; hidden: number }
 export interface DeviceInfo { id: string; name: string; role: string; createdAt: string; lastSeenAt: string | null; revokedAt: string | null; online: boolean }
 
@@ -69,8 +70,8 @@ export const api = {
   deleteLibrary: (id: string) => req<void>('DELETE', `/api/library/${id}`),
   pexelsStatus: () => req<{ configured: boolean; fromEnv: boolean }>('GET', '/api/pexels/status'),
   pexelsSetKey: (key: string | null) => req<{ configured: boolean }>('PUT', '/api/pexels/key', { key }),
-  pexelsSearch: (category: string, page: number) => req<PexelsSearch>('GET', `/api/pexels/search?category=${encodeURIComponent(category)}&page=${page}`),
-  pexelsUse: (id: number) => req<{ hash: string; mime: string; size: number; credit: string }>('POST', '/api/pexels/use', { id }),
+  pexelsSearch: (category: string, page: number, kind: PexelsKind = 'photo') => req<PexelsSearch>('GET', `/api/pexels/search?category=${encodeURIComponent(category)}&page=${page}&kind=${kind}`),
+  pexelsUse: (id: number, kind: PexelsKind = 'photo') => req<{ hash: string; mime: string; size: number; credit: string }>('POST', '/api/pexels/use', { id, kind }),
   timers: () => req<TimerDto[]>('GET', '/api/timers'),
   createTimer: (b: { label: string; mode: 'down' | 'up'; durationSeconds: number }) => req<{ id: string }>('POST', '/api/timers', b),
   updateTimer: (id: string, b: { label?: string; durationSeconds?: number }) => req<{ ok: true }>('PATCH', `/api/timers/${id}`, b),

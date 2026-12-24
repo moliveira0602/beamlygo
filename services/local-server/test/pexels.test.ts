@@ -25,6 +25,24 @@ const SEARCH = {
   ],
 };
 
+const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypmp42'), Buffer.alloc(64, 3)]);
+const video = (id: number, slug: string, extra: Record<string, unknown> = {}) => ({
+  id, width: 3840, height: 2160, duration: 12, url: `https://www.pexels.com/video/${slug}-${id}/`, image: `https://images.pexels.com/videos/${id}/medium.jpeg`,
+  user: { name: `Autor ${id}`, url: `https://www.pexels.com/@autor-${id}` },
+  video_files: [
+    { file_type: 'video/mp4', width: 3840, size: 90_000_000, link: `https://videos.pexels.com/video-files/${id}/uhd.mp4` },
+    { file_type: 'video/mp4', width: 640, size: 900_000, link: `https://videos.pexels.com/video-files/${id}/sd.mp4` },
+    { file_type: 'video/mp4', width: 1920, size: 9_000_000, link: `https://videos.pexels.com/video-files/${id}/hd.mp4` },
+  ],
+  ...extra,
+});
+const VIDEOS = { videos: [
+  video(1, 'drone-view-of-a-green-forest'),
+  video(2, 'people-walking-on-the-beach'),
+  video(3, 'ocean-waves', { video_files: [{ file_type: 'video/mp4', width: 1920, size: 9_000_000, link: 'https://evil.example.com/a.mp4' }] }),
+  { ...video(4, 'x'), url: 'https://www.pexels.com/video/4/' },
+] };
+
 let dir: string; let srv: LocalServer; let op: string;
 let calls: Array<{ url: string; auth: string | null }> = [];
 let mode: 'ok' | 'invalid' | 'limit' | 'down' = 'ok';
@@ -37,8 +55,9 @@ const fakeFetch: typeof fetch = async (input, init) => {
   if (u.hostname === 'api.pexels.com') {
     if (mode === 'invalid') return new Response('{}', { status: 401 });
     if (mode === 'limit') return new Response('{}', { status: 429 });
-    return new Response(JSON.stringify(SEARCH), { status: 200, headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify(u.pathname.startsWith('/videos/') ? VIDEOS : SEARCH), { status: 200, headers: { 'content-type': 'application/json' } });
   }
+  if (u.hostname === 'videos.pexels.com') return new Response(MP4, { status: 200 });
   if (u.hostname === 'images.pexels.com') return new Response(u.pathname.includes('medium') ? PNG : JPEG, { status: 200 });
   throw new Error(`pedido inesperado a ${url}`);
 };
@@ -74,6 +93,19 @@ describe('Pexels (fundos de natureza)', () => {
     expect((await api('/api/settings/pexels.key')).status).toBe(404); // a chave não é uma definição legível
     expect((await setKey(null)).status).toBe(200);
     expect(((await (await api('/api/pexels/status')).json()) as { configured: boolean }).configured).toBe(false);
+  });
+
+  it('vídeos: filtra pelo endereço, escolhe o MP4 até 1920 e guarda com o crédito', async () => {
+    await setKey(KEY);
+    const r = (await (await api('/api/pexels/search?category=forest&kind=video')).json()) as Search;
+    expect(r.photos.map((p) => p.id)).toEqual([1]);
+    expect(r.hidden).toBe(3);
+    expect((await api('/api/pexels/thumb/1?kind=video')).status).toBe(200);
+    expect((await api('/api/pexels/thumb/1')).status).toBe(404); // o id de um vídeo não vale como foto
+    const used = await api('/api/pexels/use', { method: 'POST', body: JSON.stringify({ id: 1, kind: 'video' }) });
+    expect(used.status).toBe(201);
+    expect(((await used.json()) as { mime: string }).mime).toBe('video/mp4');
+    expect(calls.filter((c) => c.url.includes('videos.pexels.com')).map((c) => [c.url.split('/').pop(), c.auth])).toEqual([['hd.mp4', null]]);
   });
 
   it('só devolve natureza: filtra pessoas, objetos, fotos sem texto, endereços de outros sítios e lixo', async () => {

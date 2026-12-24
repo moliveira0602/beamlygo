@@ -60,7 +60,7 @@ export function BackgroundPicker({ value, onChange }: { value: string | null; on
       <AddMediaTile className="btn" onAdded={pick} />
       <button type="button" className="btn" data-testid="bg-browse" onClick={() => setNature(true)}><Ic icon={ImageIcon} /> {t('px.tab')}</button>
       <Modal open={nature} onOpenChange={setNature} title={`${t('px.tab')} · Pexels`} width={880}>
-        <div className="bg-scroll"><PexelsPanel onPick={(hash) => { setNature(false); pick({ hash, mime: 'image/jpeg' }); }} /></div>
+        <div className="bg-scroll"><PexelsPanel onPick={(hash, mime) => { setNature(false); pick({ hash, mime }); }} /></div>
       </Modal>
       <button className="btn" style={{ borderColor: value === null ? 'var(--color-brand)' : undefined }} onClick={() => pick(null)}>{t('slide.noBackground')}</button>
       {media.map((m: MediaRow) => (

@@ -1,6 +1,6 @@
 {
   "name": "@beamly/stage",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": { "build": "vite build", "typecheck": "tsc --noEmit -p ." },

@@ -23,11 +23,15 @@ export interface PexelsRouteCtx {
 }
 
 const API = 'https://api.pexels.com/v1/search';
+const VIDEO_API = 'https://api.pexels.com/videos/search';
 const IMAGE_HOST = 'images.pexels.com';
+const VIDEO_HOST = 'videos.pexels.com';
 const PAGE_HOSTS = ['www.pexels.com', 'pexels.com'];
 const KEY_SETTING = 'pexels.key';
 const MAX_THUMB = 2 * 1024 * 1024;
 const MAX_IMAGE = 25 * 1024 * 1024;
+const MAX_VIDEO = 60 * 1024 * 1024;
+const MAX_VIDEO_WIDTH = 1920; // o palco é 1920×1080: acima disso só pesa
 const SEARCH_TTL_MS = 10 * 60 * 1000;
 const MAX_PHOTOS_CACHED = 800;
 const PER_PAGE = 40;
@@ -46,33 +50,65 @@ const RawPhoto = z.object({
   alt: z.string().nullish(),
   src: z.object({ large2x: z.string(), medium: z.string() }),
 });
-const RawSearch = z.object({ photos: z.array(z.unknown()), next_page: z.string().optional() });
+const RawVideo = z.object({
+  id: z.number().int().positive(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  duration: z.number().nonnegative(),
+  url: z.string(),
+  image: z.string(),
+  user: z.object({ name: z.string().max(200), url: z.string() }),
+  video_files: z.array(z.unknown()),
+});
+const RawFile = z.object({ file_type: z.string(), width: z.number().int().positive(), size: z.number().int().positive().nullish(), link: z.string() });
+const RawSearch = z.object({ photos: z.array(z.unknown()).optional(), videos: z.array(z.unknown()).optional(), next_page: z.string().optional() });
+const Kind = z.enum(['photo', 'video']).default('photo');
+type Kind = z.infer<typeof Kind>;
 
-export interface PexelsPhotoDto { id: number; alt: string; width: number; height: number; photographer: string; photographerUrl: string; pageUrl: string }
+/** O melhor MP4 para o palco: o mais largo até 1920 que caiba no limite. */
+function pickVideoFile(files: unknown[]): string | null {
+  const ok = files.flatMap((f) => {
+    const p = RawFile.safeParse(f);
+    return p.success && p.data.file_type === 'video/mp4' && p.data.width <= MAX_VIDEO_WIDTH && (p.data.size ?? 0) <= MAX_VIDEO && hostOk(p.data.link, [VIDEO_HOST]) ? [p.data] : [];
+  });
+  return ok.sort((a, b) => b.width - a.width)[0]?.link ?? null;
+}
+
+/** Os vídeos não trazem descrição: o filtro de natureza usa as palavras do endereço. "drone" é só o modo de filmar. */
+function videoTitle(url: string): string {
+  const slug = /\/video\/([^/]+?)-?\d+\/?$/.exec(url)?.[1] ?? '';
+  return slug.split('-').filter((w) => w !== 'drone').join(' ');
+}
+
+/** Serve para fotos e vídeos (`duration` em segundos só nos vídeos). */
+export interface PexelsPhotoDto { id: number; alt: string; width: number; height: number; photographer: string; photographerUrl: string; pageUrl: string; duration?: number }
 interface Entry extends PexelsPhotoDto { thumbUrl: string; fullUrl: string }
 
 /** Fotos da Pexels como fundos. Só natureza: categorias fixas + filtro pelo texto alternativo. A chave nunca sai do servidor. */
 export function registerPexelsRoutes(c: PexelsRouteCtx) {
   const { app, db, live, media } = c;
   const doFetch = c.fetchImpl ?? fetch;
-  const photos = new Map<number, Entry>();
+  const found = new Map<string, Entry>(); // chave `tipo:id`
   const searches = new Map<string, { at: number; body: { photos: PexelsPhotoDto[]; page: number; hasMore: boolean; hidden: number } }>();
 
   // Ordem: variável de ambiente > chave guardada pelo utilizador > chave por defeito embutida na build (opcional).
   const defaultKey = (c.defaultKey ?? '').trim();
   const apiKey = (): string | null => process.env.BEAMLY_PEXELS_KEY?.trim() || db.getSetting<string | null>(KEY_SETTING, null) || (KEY_RE.test(defaultKey) ? defaultKey : null);
-  const remember = (e: Entry) => {
-    photos.delete(e.id);
-    photos.set(e.id, e);
-    while (photos.size > MAX_PHOTOS_CACHED) photos.delete(photos.keys().next().value as number);
+  const remember = (kind: Kind, e: Entry) => {
+    const k = `${kind}:${e.id}`;
+    found.delete(k);
+    found.set(k, e);
+    while (found.size > MAX_PHOTOS_CACHED) found.delete(found.keys().next().value as string);
   };
 
-  async function download(url: string, limit: number): Promise<Buffer | 'too_big' | null> {
-    if (!hostOk(url, [IMAGE_HOST])) return null;
-    const res = await doFetch(url, { signal: AbortSignal.timeout(30_000), redirect: 'error' }).catch(() => null);
+  async function download(url: string, limit: number, host = IMAGE_HOST, ms = 30_000): Promise<Buffer | 'too_big' | null> {
+    if (!hostOk(url, [host])) return null;
+    const res = await doFetch(url, { signal: AbortSignal.timeout(ms), redirect: 'error' }).catch(() => null);
     if (!res || !res.ok) return null;
     if (Number(res.headers.get('content-length') ?? 0) > limit) return 'too_big';
-    const buf = Buffer.from(await res.arrayBuffer());
+    const body = await res.arrayBuffer().catch(() => null); // ligação cortada a meio
+    if (!body) return null;
+    const buf = Buffer.from(body);
     return buf.length > limit ? 'too_big' : buf;
   }
 
@@ -86,28 +122,44 @@ export function registerPexelsRoutes(c: PexelsRouteCtx) {
   });
 
   app.get('/api/pexels/search', c.operatorOnly, async (req, reply) => {
-    const q = z.object({ category: z.string(), page: z.coerce.number().int().min(1).max(40).default(1) }).safeParse(req.query);
+    const q = z.object({ category: z.string(), page: z.coerce.number().int().min(1).max(40).default(1), kind: Kind }).safeParse(req.query);
     const cat = q.success ? PEXELS_CATEGORIES.find((x) => x.id === q.data.category) : undefined;
     if (!q.success || !cat) return reply.code(400).send({ error: 'bad_category' });
     const key = apiKey();
     if (!key) return reply.code(412).send({ error: 'no_key' });
 
-    const ck = `${cat.id}:${q.data.page}`;
+    const kind = q.data.kind;
+    const ck = `${kind}:${cat.id}:${q.data.page}`;
     const hit = searches.get(ck);
     if (hit && Date.now() - hit.at < SEARCH_TTL_MS) return hit.body;
 
-    const url = `${API}?${new URLSearchParams({ query: cat.query, orientation: 'landscape', size: 'large', per_page: String(PER_PAGE), page: String(q.data.page) })}`;
+    const url = `${kind === 'video' ? VIDEO_API : API}?${new URLSearchParams({ query: cat.query, orientation: 'landscape', size: kind === 'video' ? 'medium' : 'large', per_page: String(PER_PAGE), page: String(q.data.page) })}`;
     const res = await doFetch(url, { headers: { Authorization: key }, signal: AbortSignal.timeout(12_000), redirect: 'error' }).catch(() => null);
     if (!res) return reply.code(502).send({ error: 'offline' });
     if (res.status === 401 || res.status === 403) return reply.code(401).send({ error: 'invalid_key' });
     if (res.status === 429) return reply.code(429).send({ error: 'rate_limited' });
     if (!res.ok) return reply.code(502).send({ error: 'upstream' });
     const parsed = RawSearch.safeParse(await res.json().catch(() => null));
-    if (!parsed.success) return reply.code(502).send({ error: 'upstream' });
+    const items = parsed.success ? (kind === 'video' ? parsed.data.videos : parsed.data.photos) : undefined;
+    if (!parsed.success || !items) return reply.code(502).send({ error: 'upstream' });
 
     const kept: PexelsPhotoDto[] = [];
     let hidden = 0;
-    for (const item of parsed.data.photos) {
+    for (const item of items) {
+      if (kind === 'video') {
+        const v = RawVideo.safeParse(item);
+        const file = v.success ? pickVideoFile(v.data.video_files) : null;
+        const title = v.success ? videoTitle(v.data.url) : '';
+        if (!v.success || !file || !hostOk(v.data.url, PAGE_HOSTS) || !hostOk(v.data.image, [IMAGE_HOST]) || !isNaturePhoto(title)) { hidden += 1; continue; }
+        const r = v.data;
+        const dto: PexelsPhotoDto = {
+          id: r.id, alt: title.slice(0, 200), width: r.width, height: r.height, duration: Math.round(r.duration), photographer: r.user.name,
+          photographerUrl: hostOk(r.user.url, PAGE_HOSTS) ? r.user.url : r.url, pageUrl: r.url,
+        };
+        remember(kind, { ...dto, thumbUrl: r.image, fullUrl: file });
+        kept.push(dto);
+        continue;
+      }
       const p = RawPhoto.safeParse(item);
       if (!p.success) { hidden += 1; continue; }
       const r = p.data;
@@ -117,7 +169,7 @@ export function registerPexelsRoutes(c: PexelsRouteCtx) {
         id: r.id, alt: (r.alt ?? '').slice(0, 200), width: r.width, height: r.height, photographer: r.photographer,
         photographerUrl: hostOk(r.photographer_url, PAGE_HOSTS) ? r.photographer_url : r.url, pageUrl: r.url,
       };
-      remember({ ...dto, thumbUrl: r.src.medium, fullUrl: r.src.large2x });
+      remember(kind, { ...dto, thumbUrl: r.src.medium, fullUrl: r.src.large2x });
       kept.push(dto);
     }
     const body = { photos: kept, page: q.data.page, hasMore: !!parsed.data.next_page, hidden };
@@ -128,7 +180,8 @@ export function registerPexelsRoutes(c: PexelsRouteCtx) {
   /** Miniatura por intermédio do servidor (a app não carrega imagens externas). Só fotos vindas de uma pesquisa recente. */
   app.get('/api/pexels/thumb/:id', c.operatorOnly, async (req, reply) => {
     const { id } = z.object({ id: z.coerce.number().int().positive() }).parse(req.params);
-    const e = photos.get(id);
+    const { kind } = z.object({ kind: Kind }).parse(req.query);
+    const e = found.get(`${kind}:${id}`);
     if (!e) return reply.code(404).send({ error: 'expired' });
     const buf = await download(e.thumbUrl, MAX_THUMB);
     const type = buf && buf !== 'too_big' ? sniffMime(buf) : null;
@@ -136,15 +189,16 @@ export function registerPexelsRoutes(c: PexelsRouteCtx) {
     return reply.header('Content-Type', type.mime).header('Cache-Control', 'private, max-age=3600').send(buf);
   });
 
-  /** Guarda a foto como fundo (fica em disco, funciona sem internet) com o crédito do fotógrafo. */
+  /** Guarda a foto ou o vídeo como fundo (fica em disco, funciona sem internet) com o crédito do autor. */
   app.post('/api/pexels/use', c.operatorOnly, async (req, reply) => {
-    const { id } = z.object({ id: z.number().int().positive() }).parse(req.body);
-    const e = photos.get(id);
+    const { id, kind } = z.object({ id: z.number().int().positive(), kind: Kind }).parse(req.body);
+    const e = found.get(`${kind}:${id}`);
     if (!e) return reply.code(404).send({ error: 'expired' });
-    const buf = await download(e.fullUrl, MAX_IMAGE);
+    const buf = kind === 'video' ? await download(e.fullUrl, MAX_VIDEO, VIDEO_HOST, 180_000) : await download(e.fullUrl, MAX_IMAGE);
     if (buf === 'too_big') return reply.code(413).send({ error: 'too_big' });
     const type = buf ? sniffMime(buf) : null;
-    if (!buf || !type || !['image/jpeg', 'image/png', 'image/webp'].includes(type.mime)) return reply.code(502).send({ error: 'upstream' });
+    const accepted = kind === 'video' ? ['video/mp4'] : ['image/jpeg', 'image/png', 'image/webp'];
+    if (!buf || !type || !accepted.includes(type.mime)) return reply.code(502).send({ error: 'upstream' });
     const stored = media.put(buf);
     db.registerMedia({ ...stored, originalName: `Pexels ${e.id}.${type.ext}`, credit: e.photographer, creditUrl: e.pageUrl });
     live.broadcastChanged('media');

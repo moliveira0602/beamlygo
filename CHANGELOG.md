@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.7.0 — 2026-12-24
+- **Vídeos de natureza da Pexels como fundo:** alterne entre **Fotos** e **Vídeos** onde já havia as fotos. O vídeo (MP4 até 1920 de largura, máx. 60 MB) é descarregado e fica disponível sem internet, com o crédito do autor.
+
 ## 0.6.1 — 2026-12-24
 - **Fundos da Pexels na janela Fundo:** as fotos de natureza aparecem logo ali, por categoria; um clique descarrega a foto e aplica-a (no slide, no momento ou no culto todo). O editor e a janela de novo slide ganham o botão **Fundos de natureza**.
 - **Correção:** a prévia (e o projetor) podiam ficar pretos quando o conteúdo chegava logo após o monitor aparecer.
