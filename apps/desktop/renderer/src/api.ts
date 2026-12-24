@@ -17,6 +17,11 @@ export interface BibleLookup { label: string; book: number; translations: Array<
 /** Uma passagem proposta pelo Beamly Sense, já confirmada (ou não) na tradução escolhida. */
 export interface SenseHit { label: string; book: number; heard: string; confidence: 'high' | 'medium' | 'low'; reasons: string[]; found: boolean; verses: number; preview: string }
 export interface BibleShown { content: SlideContentInput; chunks: number; index: number; book: number; first: { c: number; v: number }; last: { c: number; v: number }; label: string }
+/** Rascunho da importação da programação: `songTitle: null` = o louvor não está na biblioteca. */
+export interface ProgramItem { kind: 'song' | 'verse' | 'topic' | 'notice'; text: string; songTitle?: string | null; found?: boolean }
+export interface ProgramMoment { kind: MomentInput['kind']; title: string; responsible: string; plannedSeconds: number; notes: string; items: ProgramItem[] }
+export interface ProgramDraft { title: string; moments: ProgramMoment[]; ignored: string[] }
+export interface ProgramReport { songsFound: number; songsMissing: number; versesMissing: number; slides: number }
 export type BibleHit = BibleVerseDto & { label: string };
 export class ApiError extends Error { constructor(public status: number, public code: string) { super(code); } }
 
@@ -80,6 +85,14 @@ export const api = {
   songHistory: (id: string) => req<SongHistoryRow[]>('GET', `/api/songs/${id}/history`),
   insertSong: (id: string, b: { serviceId: string; arrangementId?: string | null; maxLines?: number }) => req<{ slides: Slide[] }>('POST', `/api/songs/${id}/insert`, b),
   importSongs: (files: Array<{ name: string; content: string }>, keepDuplicates: boolean) => req<SongImportReport>('POST', '/api/songs/import', { files, keepDuplicates }),
+  /** Lê um documento ou texto colado e devolve um rascunho; nada é gravado. */
+  parseProgram: (source: File | string, translation: string | null, loc: string) => {
+    const q = `?loc=${loc}${translation ? `&t=${encodeURIComponent(translation)}` : ''}`;
+    return typeof source === 'string'
+      ? req<ProgramDraft>('POST', `/api/program/parse${q}`, { text: source })
+      : req<ProgramDraft>('POST', `/api/program/parse${q}`, undefined, { data: source, name: source.name });
+  },
+  createFromProgram: (b: { name: string; translation: string | null; locale: string; moments: ProgramMoment[] }) => req<{ service: Service; report: ProgramReport }>('POST', '/api/program/create', b),
   media: () => req<MediaRow[]>('GET', '/api/media'),
   upload: (file: File) => req<{ hash: string; mime: string; size: number }>('POST', '/api/media', undefined, { data: file, name: file.name }),
   devices: () => req<DeviceInfo[]>('GET', '/api/devices'),

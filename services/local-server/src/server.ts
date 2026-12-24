@@ -14,6 +14,7 @@ import { MAX_WS_MESSAGE_BYTES, MomentInput, MomentPatch, Role, SlideContent, typ
 import { evaluateReadiness, formatReference, momentToCompleteOnLeave, parseReference, SAFE_EDITABLE_SETTINGS, safeStatus, searchDocs, type MediaState, type SearchDoc } from '@beamly/core';
 import { registerBibleRoutes, resolveBible, bibleLocale } from './bible-routes';
 import { registerSenseRoutes } from './sense-routes';
+import { registerProgramRoutes } from './program-routes';
 import { registerSongRoutes } from './song-routes';
 import { registerPexelsRoutes } from './pexels-routes';
 import { registerTimerRoutes } from './timer-routes';
@@ -371,6 +372,7 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
 
   registerBibleRoutes({ app, db, live, operatorOnly, heavy: destructive, destructive });
   registerSenseRoutes({ app, db, operatorOnly });
+  registerProgramRoutes({ app, db, live, localOperator });
   registerSongRoutes({ app, db, live, operatorOnly, destructive });
   registerPexelsRoutes({ app, db, live, media, operatorOnly, destructive, fetchImpl: opts.pexelsFetch, defaultKey: opts.pexelsDefaultKey });
   registerTimerRoutes({ app, live, operatorOnly });

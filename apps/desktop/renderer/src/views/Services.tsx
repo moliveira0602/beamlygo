@@ -5,7 +5,8 @@ import { Empty, Ic, Modal } from '../ui';
 import { Production } from './Production';
 import { GettingStarted } from './Onboarding';
 import { VolunteerView } from './VolunteerView';
-import { Copy, Pencil, Plus, Trash2 } from 'lucide-react';
+import { ImportProgram } from './ImportProgram';
+import { Copy, FileUp, Pencil, Plus, Trash2 } from 'lucide-react';
 
 type Dlg = { kind: 'new' } | { kind: 'rename'; id: string; name: string } | { kind: 'dup'; id: string; name: string } | { kind: 'delete'; id: string; name: string } | null;
 
@@ -16,6 +17,7 @@ export function ServicesView() {
   const t = useT();
   const [dlg, setDlg] = useState<Dlg>(null);
   const [name, setName] = useState('');
+  const [importing, setImporting] = useState(false);
 
   const open = (d: Dlg, initial = '') => { setName(initial); setDlg(d); };
   const submit = async () => {
@@ -41,7 +43,10 @@ export function ServicesView() {
   return (
     <div className="flex min-w-0 flex-1">
       {!firstRun && <div className="svc-col flex shrink-0 flex-col border-r border-line bg-panel">
-        {!volunteer && <div className="p-3"><button className="btn btn-primary w-full justify-center" onClick={() => open({ kind: 'new' })} data-testid="svc-new"><Ic icon={Plus} /> {t('svc.new')}</button></div>}
+        {!volunteer && <div className="flex flex-col gap-2 p-3">
+          <button className="btn btn-primary w-full justify-center" onClick={() => open({ kind: 'new' })} data-testid="svc-new"><Ic icon={Plus} /> {t('svc.new')}</button>
+          <button className="btn w-full justify-center" onClick={() => setImporting(true)} data-testid="svc-import"><Ic icon={FileUp} /> {t('prog.open')}</button>
+        </div>}
         {services.length === 0 ? <Empty>{t('svc.empty')}</Empty> : (
           <ul className="m-0 min-h-0 flex-1 list-none overflow-auto px-2 pb-2">
             {services.map((s) => (
@@ -65,9 +70,10 @@ export function ServicesView() {
       </div>}
 
       {serviceId ? (volunteer ? <VolunteerView /> : <Production />)
-        : services.length === 0 && !volunteer ? <GettingStarted onCreate={() => open({ kind: 'new' })} />
+        : services.length === 0 && !volunteer ? <GettingStarted onCreate={() => open({ kind: 'new' })} onImport={() => setImporting(true)} />
         : <div className="flex flex-1 items-center justify-center text-muted">{volunteer ? t('vol.noService') : t('svc.pick')}</div>}
 
+      <ImportProgram open={importing} onOpenChange={setImporting} />
       <Modal open={!!dlg} onOpenChange={(o) => !o && setDlg(null)} title={dlg?.kind === 'new' ? t('svc.new') : dlg?.kind === 'rename' ? t('common.rename') : dlg?.kind === 'dup' ? t('svc.duplicate') : t('common.delete')}>
         {dlg?.kind === 'delete' ? <p className="mt-0 text-muted"><strong>{dlg.name}</strong><br />{t('svc.deleteConfirm')}</p> : (
           <><label className="lbl">{t('svc.name')}</label><input autoFocus value={name} onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && name.trim() && void submit()} /></>

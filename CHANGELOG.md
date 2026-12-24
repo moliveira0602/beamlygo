@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0 — 2026-12-24
+- **Importar programação:** na aba Cultos (e no guia inicial), o botão **Importar programação** lê um PDF, Word (.docx), ficheiro de texto ou texto colado e propõe os momentos do culto (tipo, responsável, duração), os louvores, as referências bíblicas, o tema e os avisos. Revê e corrige antes de criar; nada é gravado até **Criar culto**. Os louvores da biblioteca entram com a letra (os outros ficam só com o título, assinalados) e as referências entram com o texto da Bíblia escolhida. As linhas que não foram reconhecidas são mostradas.
+- **Só neste computador:** o documento é lido em memória, sem internet nem IA, e não é guardado.
+- **Limites:** reconhece por regras (nomes de momentos em português, inglês e espanhol); um PDF digitalizado (imagem) não tem texto, o `.doc` antigo não é suportado e PDFs a duas colunas podem sair baralhados.
+
 ## 0.4.2 — 2026-12-24
 - **Testes:** o arranque dos testes e2e já não rebenta quando uma janela (o splash) fecha enquanto se procura o Studio, e o teste da Projeção deixa de contar janelas já fechadas. No CI, um teste que falhe é repetido até 2 vezes, com rasto, e aparece como "flaky" em vez de esconder o problema. Sem alterações ao código do app.
 

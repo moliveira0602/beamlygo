@@ -6,6 +6,9 @@
   Crédito: Diego Santos, Mario Sérgio e Marco Teles. Fonte: https://ebible.org/porbr2018/copyright.htm.
   Texto incluído sem alterações de conteúdo (só normalização de espaços ao importar).
 
+## Leitura de PDF
+`unpdf` (MIT), que inclui o **PDF.js** da Mozilla (Apache License 2.0), para ler a programação do culto no próprio computador.
+
 ## Fontes
 Inter, Manrope, Lora e Oswald — SIL Open Font License 1.1 (licenças em `packages/ui/fonts/`).
 

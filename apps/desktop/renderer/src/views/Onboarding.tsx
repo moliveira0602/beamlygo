@@ -1,4 +1,4 @@
-import { Monitor, Plus, SlidersHorizontal, UserRound } from 'lucide-react';
+import { FileUp, Monitor, Plus, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useStore, useT, type Mode } from '../store';
 import { Ic } from '../ui';
 
@@ -21,7 +21,7 @@ export function ModeCards() {
 }
 
 /** Primeira utilização: três passos até ao primeiro culto pronto a projetar. */
-export function GettingStarted({ onCreate }: { onCreate(): void }) {
+export function GettingStarted({ onCreate, onImport }: { onCreate(): void; onImport(): void }) {
   const t = useT();
   const setView = useStore((s) => s.setView);
   return (
@@ -33,7 +33,10 @@ export function GettingStarted({ onCreate }: { onCreate(): void }) {
       <ol className="onb-steps">
         <li>
           <div><strong>{t('onb.s1')}</strong><p>{t('onb.s1.text')}</p></div>
-          <button className="btn btn-primary" data-testid="onb-create" onClick={onCreate}><Ic icon={Plus} /> {t('onb.s1.cta')}</button>
+          <div className="flex flex-wrap gap-2">
+            <button className="btn btn-primary" data-testid="onb-create" onClick={onCreate}><Ic icon={Plus} /> {t('onb.s1.cta')}</button>
+            <button className="btn" data-testid="onb-import" onClick={onImport}><Ic icon={FileUp} /> {t('prog.open')}</button>
+          </div>
         </li>
         <li>
           <div><strong>{t('onb.s2')}</strong><p>{t('onb.s2.text')}</p></div>

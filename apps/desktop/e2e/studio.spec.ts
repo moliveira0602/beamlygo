@@ -1091,3 +1091,36 @@ test('atalhos personalizáveis: reatribuir, recusar conflitos, combinações, re
     await expect(studio.getByTestId('sc-reset-all')).toBeDisabled();
   } finally { await app.close().catch(() => {}); rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('importar a programação: do documento ao culto, só depois de rever', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-prog-'));
+  const { app, studio } = await launch(dir);
+  const doc = ['Culto de domingo', '19:00 Boas-vindas - Pr. João Silva', '19:05 Oração inicial', '19:10 Louvor - Ministério de Louvor', 'Grande é o Senhor', 'Porque Ele vive',
+    '19:30 Avisos', '• Reunião de oração na quarta às 19h30', '19:40 Pregação: A graça que nos sustenta', 'Texto base: Romanos 8:28', '20:20 Encerramento'].join('\n');
+
+  await studio.getByTestId('onb-import').click();
+  await studio.getByTestId('prog-file').setInputFiles({ name: 'domingo.txt', mimeType: 'text/plain', buffer: Buffer.from(doc) });
+  await expect(studio.getByTestId('prog-name')).toHaveValue('Culto de domingo');
+  await expect(studio.getByTestId('prog-moment')).toHaveCount(6);
+  await studio.screenshot({ path: 'test-results/importar-revisao.png' });
+  // um clique fora não deita a revisão fora
+  await studio.mouse.click(10, 10);
+  await expect(studio.getByTestId('prog-dialog')).toBeVisible();
+  // nada foi criado ainda; o operador corrige e só então cria
+  expect(await studio.evaluate(async () => (await (await fetch('/api/services')).json()).length)).toBe(0);
+  await studio.getByTestId('prog-moment').nth(1).getByRole('button', { name: 'Retirar momento' }).click();
+  await studio.getByTestId('prog-create').click();
+
+  await expect(studio.getByTestId('prog-dialog')).toHaveCount(0);
+  const created = await studio.evaluate(async () => {
+    const [s] = await (await fetch('/api/services')).json();
+    const moments = await (await fetch(`/api/services/${s.id}/moments`)).json();
+    const slides = await (await fetch(`/api/services/${s.id}/slides`)).json();
+    return { name: s.name, moments: moments.map((m: any) => m.title), slides: slides.length };
+  });
+  expect(created).toEqual({ name: 'Culto de domingo', moments: ['Boas-vindas', 'Louvor', 'Avisos', 'Pregação', 'Encerramento'], slides: 5 });
+  await openPanel(studio);
+  await studio.screenshot({ path: 'test-results/importar-culto.png' });
+  await app.close();
+  rmSync(dir, { recursive: true, force: true });
+});

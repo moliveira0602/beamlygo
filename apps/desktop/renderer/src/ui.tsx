@@ -2,12 +2,12 @@ import * as Dialog from '@radix-ui/react-dialog';
 import type { ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
-export function Modal({ open, onOpenChange, title, children, wide = false }: { open: boolean; onOpenChange(o: boolean): void; title: string; children: ReactNode; wide?: boolean }) {
+export function Modal({ open, onOpenChange, title, children, wide = false, sticky = false }: { open: boolean; onOpenChange(o: boolean): void; title: string; children: ReactNode; wide?: boolean; sticky?: boolean }) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog" aria-describedby={undefined} style={wide ? { width: "min(680px, 92vw)" } : undefined}>
+        <Dialog.Content className="dialog" aria-describedby={undefined} onInteractOutside={sticky ? (e) => e.preventDefault() : undefined} style={wide ? { width: "min(680px, 92vw)" } : undefined}>
           <Dialog.Title style={{ margin: '0 0 12px', fontSize: 16 }}>{title}</Dialog.Title>
           {children}
         </Dialog.Content>

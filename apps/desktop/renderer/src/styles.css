@@ -237,3 +237,13 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; }
 .page-masonry { column-count: 1; column-gap: 16px; }
 @media (min-width: 900px) { .page-masonry { column-count: 2; } }
 .page-masonry > * { break-inside: avoid; margin-bottom: 16px; }
+
+/* Importação da programação: revisão antes de criar o culto */
+.prog-review { max-height: 52vh; overflow: auto; }
+.prog-moment { border: 1px solid var(--color-line); border-radius: 8px; padding: 10px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 6px; }
+.prog-row { display: flex; align-items: center; gap: 6px; }
+.prog-row > select, .prog-row > input[type='number'] { flex-shrink: 0; }
+.prog-row > input { min-width: 0; }
+.prog-item { padding-left: 14px; }
+.prog-tag { flex-shrink: 0; font-size: 11px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--color-line); color: var(--color-muted); }
+.prog-warn { color: var(--color-warn); border-color: var(--color-warn); }

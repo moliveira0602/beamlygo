@@ -52,7 +52,7 @@ type Resolved = Extract<ReturnType<typeof resolveBible>, { ok: true }>;
 interface BuiltChunk { content: SlideContentInput; first: { c: number; v: number }; last: { c: number; v: number } }
 
 /** Blocos de versículos prontos a projetar (uma ou duas traduções): usado pelos slides do culto e pela projeção rápida. */
-function buildVerseContents(r: Resolved, loc: BibleLocale, maxChars: number): BuiltChunk[] | null {
+export function buildVerseContents(r: Resolved, loc: BibleLocale, maxChars: number): BuiltChunk[] | null {
   const primary = r.per[0]!;
   if (primary.verses.length === 0) return null;
   const second = r.per[1];
