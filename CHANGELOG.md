@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1 — 2026-12-24
+- **Projeção:** o texto ganha um respiro nas bordas, mesmo com a margem de segurança em zero (no tema Noturno colava à esquerda).
+- **Recuperação:** o aviso ao reabrir já não diz que a aplicação "fechou inesperadamente" quando foi fechada normalmente com conteúdo no ecrã.
+
 ## 0.5.0 — 2026-12-24
 - **Importar programação:** na aba Cultos (e no guia inicial), o botão **Importar programação** lê um PDF, Word (.docx), ficheiro de texto ou texto colado e propõe os momentos do culto (tipo, responsável, duração), os louvores, as referências bíblicas, o tema e os avisos. Revê e corrige antes de criar; nada é gravado até **Criar culto**. Os louvores da biblioteca entram com a letra (os outros ficam só com o título, assinalados) e as referências entram com o texto da Bíblia escolhida. As linhas que não foram reconhecidas são mostradas.
 - **Só neste computador:** o documento é lido em memória, sem internet nem IA, e não é guardado.

@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <img alt="versão" src="https://img.shields.io/badge/versão-0.5.0-399777">
+  <img alt="versão" src="https://img.shields.io/badge/versão-0.5.1-399777">
   <img alt="estado" src="https://img.shields.io/badge/fase-2%20·%20operação%20profissional-28765F">
   <img alt="plataforma" src="https://img.shields.io/badge/macOS-arm64-lightgrey">
   <img alt="offline" src="https://img.shields.io/badge/offline-first-399777">

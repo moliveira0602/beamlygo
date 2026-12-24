@@ -42,6 +42,9 @@ function preload(url: string | null, kind: 'image' | 'video' | null): Promise<vo
   });
 }
 
+/** Respiro do texto (px no palco 1920×1080), além da margem do projetor: com margem 0 o texto não cola na borda. */
+const TEXT_PADDING = '54px 96px';
+
 function Layer({ data, visible, marginPct, mediaUrl, onOverflow }: {
   data: LayerData; visible: boolean; marginPct: number; mediaUrl: (h: string) => string; onOverflow?: (o: boolean) => void;
 }) {
@@ -75,7 +78,7 @@ function Layer({ data, visible, marginPct, mediaUrl, onOverflow }: {
         : <div style={{ ...bgStyle, backgroundImage: `url("${mediaUrl(c.backgroundMediaId)}")`, backgroundSize: 'cover', backgroundPosition: 'center' }} />)}
       {c?.backgroundMediaId && <div style={{ position: 'absolute', inset: 0, background: theme.overlay.color, opacity: theme.overlay.opacity }} />}
       {c && (
-        <div style={{ position: 'absolute', left: area.x, top: area.y, width: area.w, height: area.h, display: 'flex', flexDirection: 'column', alignItems: theme.align === 'left' ? 'flex-start' : 'center', justifyContent: 'center', textAlign: theme.align }}>
+        <div style={{ position: 'absolute', left: area.x, top: area.y, width: area.w, height: area.h, boxSizing: 'border-box', padding: TEXT_PADDING, display: 'flex', flexDirection: 'column', alignItems: theme.align === 'left' ? 'flex-start' : 'center', justifyContent: 'center', textAlign: theme.align }}>
           {c.reference && (
             <div style={{ color: theme.refColor, fontSize: 56, fontWeight: 600, marginBottom: 24, letterSpacing: 0.5, fontFamily: FONT_STACKS[theme.font], fontFeatureSettings: 'normal', fontVariantNumeric: 'normal', textTransform: theme.uppercase ? 'uppercase' : 'none' }}>{c.reference}</div>
           )}
