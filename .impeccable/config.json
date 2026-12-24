@@ -16,6 +16,33 @@
         "rule": "overused-font",
         "value": "inter",
         "createdAt": "2026-12-23T00:33:58.354Z"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "apps/site/index.html"
+        ],
+        "createdAt": "2026-12-24T18:53:20.015Z",
+        "reason": "assistant: false positive; measured padding on .faq, .panel and .cta is 12-96px at 1440 and 390 wide"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "apps/site/index.html"
+        ],
+        "createdAt": "2026-12-24T18:53:20.029Z",
+        "reason": "user decided: asked for animations and illustrations identical to the reference template, which uses glows"
+      },
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "apps/site/privacidade.html"
+        ],
+        "createdAt": "2026-12-24T19:42:20.369Z",
+        "reason": "assistant: false positive; no element on this page has box-shadow or text-shadow (checked computed styles); the glow rules in the shared styles.css only apply to index.html"
       }
     ]
   }
