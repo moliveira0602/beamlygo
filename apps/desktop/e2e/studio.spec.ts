@@ -1341,6 +1341,7 @@ test('central: monitor com função de pastor mostra o esboço, que avança à p
     };
     const pastor = await screenWith('pastor');
     await expect(pastor.getByTestId('stage-outline')).toContainText('PONTO UM');
+    await expect(studio.getByTestId('screen-thumb')).toHaveAttribute('src', /^data:image\/jpeg/);
     await studio.getByTestId('outline-next').click();
     await expect(pastor.getByTestId('stage-outline')).toContainText('PONTO DOIS');
     await pastor.keyboard.press('ArrowLeft'); // o pastor também vira a página no ecrã dele

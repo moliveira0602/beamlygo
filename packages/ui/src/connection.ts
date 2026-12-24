@@ -16,6 +16,8 @@ const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${
 export function connect(handlers: {
   onMessage(msg: ServerMessage): void;
   onStatus?(s: ConnStatus): void;
+  /** parâmetros do endereço, relidos a cada (re)ligação */
+  query?(): string;
 }): Connection {
   let ws: WebSocket | null = null;
   let stopped = false;
@@ -25,7 +27,7 @@ export function connect(handlers: {
   const open = () => {
     handlers.onStatus?.('connecting');
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${proto}://${location.host}/ws`);
+    ws = new WebSocket(`${proto}://${location.host}/ws${handlers.query?.() ?? ''}`);
     ws.onopen = () => { attempt = 0; handlers.onStatus?.('open'); };
     ws.onmessage = (e) => {
       try { handlers.onMessage(JSON.parse(String(e.data)) as ServerMessage); } catch { /* ignora lixo */ }

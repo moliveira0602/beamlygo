@@ -21,6 +21,8 @@ export interface BeamlyBridge {
     assign(id: number, role: ScreenRole): Promise<void>;
     openAll(): Promise<void>;
     identify(): Promise<void>;
+    /** miniatura (data URL) de cada monitor com janela aberta */
+    thumbnails(): Promise<Record<number, string>>;
     setMargin(pct: number): Promise<void>;
     onChange(cb: () => void): () => void;
   };

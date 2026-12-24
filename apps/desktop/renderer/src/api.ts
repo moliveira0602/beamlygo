@@ -9,6 +9,8 @@ export type PexelsKind = 'photo' | 'video';
 export interface PexelsSearch { photos: PexelsPhoto[]; page: number; hasMore: boolean; hidden: number }
 export interface DeviceInfo { id: string; name: string; role: string; createdAt: string; lastSeenAt: string | null; revokedAt: string | null; online: boolean }
 
+export interface StageScreen { id: string; name: string; online: boolean; layout: string | null }
+
 export interface LanAddress { ip: string; iface: string }
 export interface RemoteInfo { enabled: boolean; port: number; addresses: LanAddress[]; sessionHours?: number }
 export interface RemotePair { code: string; expiresAt: string; sessionHours: number; urls: Array<LanAddress & { url: string }> }
@@ -100,6 +102,8 @@ export const api = {
   upload: (file: File) => req<{ hash: string; mime: string; size: number }>('POST', '/api/media', undefined, { data: file, name: file.name }),
   devices: () => req<DeviceInfo[]>('GET', '/api/devices'),
   pair: (role: string, name: string) => req<{ code: string; expiresAt: string }>('POST', '/api/devices/pair', { role, name }),
+  stageScreens: () => req<StageScreen[]>('GET', '/api/stage/screens'),
+  setStageScreen: (id: string, layout: string) => req<void>('POST', `/api/stage/screens/${id}/layout`, { layout }),
   revoke: (id: string) => req<void>('DELETE', `/api/devices/${id}`),
   moments: (serviceId: string) => req<Moment[]>('GET', `/api/services/${serviceId}/moments`),
   createMoment: (serviceId: string, m: MomentInput) => req<Moment>('POST', `/api/services/${serviceId}/moments`, m),

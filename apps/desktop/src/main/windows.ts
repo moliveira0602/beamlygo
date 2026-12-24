@@ -135,6 +135,18 @@ export class Outputs {
 
   openAll() { for (const o of this.list()) if (o.role !== 'off') { if (!this.savedRole(screen.getAllDisplays().find((d) => d.id === o.id)!)) this.assign(o.id, o.role); this.open(o.id); } }
 
+  /** Imagem reduzida do que cada janela aberta está a mostrar neste momento. */
+  async thumbnails(): Promise<Record<number, string>> {
+    const out: Record<number, string> = {};
+    await Promise.all([...this.wins].map(async ([id, w]) => {
+      try {
+        const img = await w.webContents.capturePage();
+        if (!img.isEmpty()) out[id] = `data:image/jpeg;base64,${img.resize({ width: 400 }).toJPEG(70).toString('base64')}`;
+      } catch { /* a janela fechou entretanto: fica sem miniatura */ }
+    }));
+    return out;
+  }
+
   /** Mostra um número grande em cada monitor durante três segundos, para saber qual é qual. */
   identify() {
     screen.getAllDisplays().forEach((d, i) => {

@@ -109,7 +109,9 @@ function useWakeLock() {
   }, []);
 }
 
-function Stage({ layoutId, onLost }: { layoutId: StageLayoutId; onLost(reason: MessageKey): void }) {
+function Stage({ layoutId, onLayout, onLost }: { layoutId: StageLayoutId; onLayout(id: StageLayoutId): void; onLost(reason: MessageKey): void }) {
+  const layoutRef = useRef(layoutId);
+  layoutRef.current = layoutId;
   const L = STAGE_LAYOUTS[layoutId];
   const [view, setView] = useState<StageView | null>(null);
   const [receivedAt, setReceivedAt] = useState(0);
@@ -122,9 +124,11 @@ function Stage({ layoutId, onLost }: { layoutId: StageLayoutId; onLost(reason: M
   useEffect(() => {
     conn.current = connect({
       onStatus: setStatus,
+      query: () => `?layout=${layoutRef.current}`,
       onMessage: (m: ServerMessage) => {
         if (m.type === 'stage') { setView(m.view); setReceivedAt(Date.now()); }
         else if (m.type === 'timers') setTimers({ list: m.timers, at: Date.now() });
+        else if (m.type === 'layout') onLayout(parseStageLayout(m.layout));
       },
     });
     return () => conn.current?.close();
@@ -262,7 +266,13 @@ function Stage({ layoutId, onLost }: { layoutId: StageLayoutId; onLost(reason: M
 }
 
 function App() {
-  const [layoutId] = useState<StageLayoutId>(resolveLayout);
+  const [layoutId, setLayoutId] = useState<StageLayoutId>(resolveLayout);
+  // mandado pela Central: fica no endereço e guardado, para sobreviver a recarregar
+  const changeLayout = useCallback((id: StageLayoutId) => {
+    history.replaceState(null, '', `?layout=${id}`);
+    try { localStorage.setItem(LAYOUT_KEY, id); } catch { /* modo privado */ }
+    setLayoutId(id);
+  }, []);
   const [phase, setPhase] = useState<'checking' | 'pair' | 'ready'>('checking');
   const [reason, setReason] = useState<MessageKey | null>(null);
   const check = useCallback(async () => {
@@ -279,7 +289,7 @@ function App() {
 
   if (phase === 'checking') return <div className="app"><div className="center muted">…</div></div>;
   if (phase === 'pair') return <Pair reason={reason} onDone={() => { setReason(null); setPhase('ready'); }} />;
-  return <Stage layoutId={layoutId} onLost={(r) => { setReason(r); setPhase('pair'); }} />;
+  return <Stage layoutId={layoutId} onLayout={changeLayout} onLost={(r) => { setReason(r); setPhase('pair'); }} />;
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

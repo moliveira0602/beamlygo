@@ -9,7 +9,7 @@ import {
   type Command, type LiveState, type Role, type ServerMessage, type Slide, type StageSlide, type StageView,
 } from '@beamly/protocol';
 
-interface Client { socket: WebSocket; role: Role; deviceId: string; viaLan: boolean; tokens: number; refilled: number }
+interface Client { socket: WebSocket; role: Role; deviceId: string; viaLan: boolean; tokens: number; refilled: number; layout?: string }
 
 /** Limite de comandos por ligação: rajada de 30, 15/s sustentado (protege contra toques em loop/abuso). */
 const BURST = 30;
@@ -176,20 +176,39 @@ export class LiveService {
     } catch { /* o palco nunca interrompe a projeção */ }
   }
 
-  addClient(socket: WebSocket, role: Role, deviceId: string, viaLan = false) {
-    const client: Client = { socket, role, deviceId, viaLan, tokens: BURST, refilled: Date.now() };
+  addClient(socket: WebSocket, role: Role, deviceId: string, viaLan = false, layout?: string) {
+    // a escolha feita na Central vale mais do que o endereço com que o ecrã foi aberto
+    const chosen = role === 'stage' ? this.stageLayouts()[deviceId] : undefined;
+    const client: Client = { socket, role, deviceId, viaLan, tokens: BURST, refilled: Date.now(), layout: chosen ?? layout };
     this.clients.add(client);
     this.send(client, { v: PROTOCOL_VERSION, type: 'hello', role, serverVersion: this.serverVersion });
     this.send(client, this.buildState(role));
     if (role === 'stage') this.send(client, { v: PROTOCOL_VERSION, type: 'stage', view: this.buildStage() });
     { const tm = this.timersFor(role); if (tm) this.send(client, tm); }
-    socket.on('close', () => this.clients.delete(client));
-    socket.on('error', () => this.clients.delete(client));
+    if (chosen && chosen !== layout) this.send(client, { v: PROTOCOL_VERSION, type: 'layout', layout: chosen });
+    // no encerramento o conjunto já está vazio: não se volta a tocar na base de dados
+    const gone = () => { if (this.clients.delete(client) && role === 'stage') this.broadcastChanged('devices'); };
+    socket.on('close', gone);
+    socket.on('error', gone);
+    if (role === 'stage') this.broadcastChanged('devices');
     socket.on('message', (raw, isBinary) => {
       if (isBinary) return;
       this.onMessage(client, raw.toString());
     });
     return client;
+  }
+
+  private stageLayouts() { return this.db.getSetting<Record<string, string>>('stage.layouts', {}); }
+
+  /** O que um ecrã de palco está a mostrar (null: nunca se ligou nem lhe foi escolhido nada). */
+  stageLayoutOf(deviceId: string): string | null {
+    return this.stageLayouts()[deviceId] ?? [...this.clients].find((c) => c.deviceId === deviceId)?.layout ?? null;
+  }
+
+  setStageLayout(deviceId: string, layout: string) {
+    this.db.setSetting('stage.layouts', { ...this.stageLayouts(), [deviceId]: layout });
+    for (const c of this.clients) if (c.role === 'stage' && c.deviceId === deviceId) { c.layout = layout; this.send(c, { v: PROTOCOL_VERSION, type: 'layout', layout }); }
+    this.broadcastChanged('devices');
   }
 
   /** Corta todas as ligações vindas da rede (ao desligar o Remote). */

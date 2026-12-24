@@ -29,3 +29,29 @@ describe('esboço da pregação', () => {
     expect((await call('/api/outline/step', display, 'POST', { delta: -1 })).status).toBe(403);
   });
 });
+
+describe('ecrãs de palco na rede', () => {
+  it('o operador escolhe o que um tablet mostra; o tablet recebe e a escolha fica', async () => {
+    const connect = (layout: string) => new Promise<{ ws: WebSocket; got: string[] }>((resolve) => {
+      const got: string[] = [];
+      const ws = new WebSocket(`${srv.url.replace('http', 'ws')}/ws?layout=${layout}`, { headers: { authorization: `Bearer ${stage}` } } as never);
+      ws.addEventListener('message', (e) => { const m = JSON.parse(String(e.data)) as { type: string; layout?: string }; if (m.type === 'layout') got.push(m.layout!); });
+      ws.addEventListener('open', () => resolve({ ws, got }));
+    });
+    const screens = async () => (await (await call('/api/stage/screens', op)).json()) as Array<{ id: string; name: string; online: boolean; layout: string | null }>;
+
+    const first = await connect('pastor');
+    const [screen] = await screens();
+    expect(screen).toMatchObject({ name: 'Pastor', online: true, layout: 'pastor' });
+    expect((await call(`/api/stage/screens/${screen!.id}/layout`, stage, 'POST', { layout: 'clock' })).status).toBe(403);
+    expect((await call(`/api/stage/screens/${screen!.id}/layout`, op, 'POST', { layout: 'nada' })).status).toBe(400);
+    expect((await call(`/api/stage/screens/${screen!.id}/layout`, op, 'POST', { layout: 'musician' })).status).toBe(204);
+    await expect.poll(() => first.got).toEqual(['musician']);
+    first.ws.close();
+    await expect.poll(async () => (await screens())[0]!.online).toBe(false);
+
+    const again = await connect('pastor'); // o endereço antigo não desfaz a escolha
+    await expect.poll(() => again.got).toEqual(['musician']);
+    again.ws.close();
+  });
+});

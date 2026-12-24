@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { BeamlyDb, type DeviceRow } from '@beamly/database';
 import { MAX_WS_MESSAGE_BYTES, MomentInput, MomentPatch, Profile, Role, SlideContent, type SearchResult } from '@beamly/protocol';
-import { evaluateReadiness, formatReference, momentToCompleteOnLeave, parseReference, SAFE_EDITABLE_SETTINGS, safeStatus, searchDocs, stripChords, type MediaState, type SearchDoc } from '@beamly/core';
+import { evaluateReadiness, formatReference, momentToCompleteOnLeave, parseReference, SAFE_EDITABLE_SETTINGS, safeStatus, searchDocs, stripChords, LOCAL_STAGE_NAME, STAGE_LAYOUT_IDS, type MediaState, type SearchDoc } from '@beamly/core';
 import { registerBibleRoutes, resolveBible, bibleLocale } from './bible-routes';
 import { registerSenseRoutes } from './sense-routes';
 import { registerProgramRoutes } from './program-routes';
@@ -163,7 +163,8 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
   }, (socket, req) => {
     if (live.clientCount >= 32) return socket.close(4429, 'too_many');
     const device = req.device!;
-    live.addClient(socket as never, device.role, device.id, isLan(req));
+    const { layout } = req.query as { layout?: unknown };
+    live.addClient(socket as never, device.role, device.id, isLan(req), STAGE_LAYOUT_IDS.find((id) => id === layout));
     let alive = true;
     socket.on('pong', () => { alive = true; });
     const timer = setInterval(() => {
@@ -496,6 +497,21 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
     return reply.code(204).send();
   });
 
+  // ───────── Ecrãs de palco na rede ─────────
+  /** Só os emparelhados: as janelas deste computador ('Palco (local)') já são geridas monitor a monitor. */
+  const stageDevices = () => db.listDevices().filter((d) => d.role === 'stage' && !d.revokedAt && d.name !== LOCAL_STAGE_NAME);
+  app.get('/api/stage/screens', operatorOnly, async () => {
+    const online = live.connectedDeviceIds();
+    return stageDevices().map((d) => ({ id: d.id, name: d.name, online: online.has(d.id), layout: live.stageLayoutOf(d.id) }));
+  });
+  app.post('/api/stage/screens/:id/layout', operatorOnly, async (req, reply) => {
+    const { id } = idParam.parse(req.params);
+    const { layout } = z.object({ layout: z.enum(STAGE_LAYOUT_IDS) }).parse(req.body);
+    if (!stageDevices().some((d) => d.id === id)) return reply.code(404).send({ error: 'not_found' });
+    live.setStageLayout(id, layout);
+    return reply.code(204).send();
+  });
+
   // ───────── Definições ─────────
   app.get('/api/settings/:key', operatorOnly, async (req, reply) => {
     const { key } = z.object({ key: z.string() }).parse(req.params);
@@ -575,7 +591,7 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
     const b = z.object({
       name: z.string().min(1).max(80).default('Remote'), hours: z.number().int().min(1).max(72).optional(),
       /** `stage` emparelha um monitor de palco (só leitura); por omissão, um telemóvel de controlo */
-      role: z.enum(['remote', 'stage']).default('remote'), layout: z.enum(['pastor', 'worship', 'musician', 'presenter']).optional(),
+      role: z.enum(['remote', 'stage']).default('remote'), layout: z.enum(STAGE_LAYOUT_IDS).optional(),
     }).parse(req.body ?? {});
     const hours = b.hours ?? db.getSetting('remote.sessionHours', DEFAULT_REMOTE_HOURS);
     const p = db.createPairing(b.role, b.name, 120, hours);

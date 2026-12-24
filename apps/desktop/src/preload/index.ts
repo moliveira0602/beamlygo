@@ -26,6 +26,7 @@ contextBridge.exposeInMainWorld('beamly', {
     assign: (id: number, role: string) => ipcRenderer.invoke('outputs:assign', id, role),
     openAll: () => ipcRenderer.invoke('outputs:openAll'),
     identify: () => ipcRenderer.invoke('outputs:identify'),
+    thumbnails: () => ipcRenderer.invoke('outputs:thumbnails'),
     setMargin: (pct: number) => ipcRenderer.invoke('outputs:margin', pct),
     onChange: (cb: () => void) => subscribe('outputs:changed', cb),
   },

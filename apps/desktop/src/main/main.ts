@@ -4,7 +4,7 @@ import { basename, join } from 'node:path';
 import { DEFAULT_BINDINGS, isValidComboKey, resolveBindings } from '@beamly/ui/shortcuts';
 import { openLpToBeamlyJson, OpenLpError } from './openlp';
 import { splashHtml, splashLang, splashStepScript, type SplashStep } from './splash';
-import { STAGE_LAYOUT_IDS } from '@beamly/core';
+import { LOCAL_STAGE_NAME, STAGE_LAYOUT_IDS } from '@beamly/core';
 import { hardenWebContents, loadBounds, lockDownSession, Outputs, SCREEN_ROLES, type ScreenRole, saveBounds, StageWindow } from './windows';
 import { safeExternalUrl } from './external';
 
@@ -108,7 +108,7 @@ async function provisionTokens(url: string) {
   await setCookie(STUDIO_PARTITION, url, token);
   const display = await ask<{ token: string }>({ type: 'issue', role: 'display', name: 'Display (local)' });
   await setCookie(DISPLAY_PARTITION, url, display.token);
-  const stageTok = await ask<{ token: string }>({ type: 'issue', role: 'stage', name: 'Palco (local)' });
+  const stageTok = await ask<{ token: string }>({ type: 'issue', role: 'stage', name: LOCAL_STAGE_NAME });
   await setCookie(STAGE_PARTITION, url, stageTok.token);
 }
 
@@ -171,6 +171,7 @@ function registerIpc() {
   ipcMain.handle('shortcuts:projection', (e, key) => (trusted(e) && typeof key === 'string' ? changeProjectionKey(key) : false));
   ipcMain.handle('outputs:assign', (e, id, role) => { if (trusted(e) && isId(id) && (SCREEN_ROLES as readonly string[]).includes(role)) outputs.assign(id, role as ScreenRole); });
   ipcMain.handle('outputs:openAll', (e) => { if (trusted(e)) outputs.openAll(); });
+  ipcMain.handle('outputs:thumbnails', (e) => (trusted(e) ? outputs.thumbnails() : {}));
   ipcMain.handle('outputs:identify', (e) => { if (trusted(e)) outputs.identify(); });
   ipcMain.handle('outputs:stop', (e) => { if (trusted(e)) outputs.stop(); });
   // Instalar Bíblia: o ficheiro é lido aqui e analisado pelo servidor local; o renderer só recebe o resumo (nunca o texto inteiro).

@@ -305,6 +305,8 @@ export function momentToCompleteOnLeave(prevMomentId: string | null, nextMomentI
 
 // ───────────── Beamly Stage (lógica pura do monitor de palco) ─────────────
 export type StageLayoutId = 'pastor' | 'worship' | 'musician' | 'presenter' | 'clock';
+/** nome com que a app regista as janelas de palco deste computador */
+export const LOCAL_STAGE_NAME = 'Palco (local)';
 export interface StageLayout {
   id: StageLayoutId;
   showNext: boolean; showMoment: boolean; showTimer: boolean; showClock: boolean; showNote: boolean; showNextMoment: boolean;

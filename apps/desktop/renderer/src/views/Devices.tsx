@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type RemoteInfo } from '../api';
 import { useT } from '../store';
-import { OutlineCard, ScreensCard } from './Screens';
+import { NetworkScreensCard, OutlineCard, ScreensCard } from './Screens';
 import { Page } from '../ui';
 import { RemoteCard } from './RemoteCard';
 import { StageCard } from './StageCard';
@@ -14,6 +14,7 @@ export function DevicesView() {
     <Page title={t('nav.devices')} testId="devices-view">
       <div className="page-grid mb-3">
         <ScreensCard />
+        <NetworkScreensCard />
         <OutlineCard />
       </div>
       <div className="page-masonry">

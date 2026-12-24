@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 — 2026-12-24
+
+- Central: cada monitor aberto mostra uma miniatura ao vivo do que está no ecrã.
+- Central: os tablets e computadores emparelhados aparecem na mesma tela, com o estado da ligação e a escolha do que mostram (a escolha fica guardada).
+
 ## 0.9.0 — 2026-12-24
 - **Central de telas** (antigo Dispositivos): cada monitor mostra o que se escolher — público, pastor, músicos, relógio e contagem, ou desligada. Identificar, ligar e desligar todas; a escolha fica guardada.
 - **Esboço da pregação** na tela do pastor, página a página e à parte do que o público vê (no computador, no próprio ecrã por toque ou teclas).

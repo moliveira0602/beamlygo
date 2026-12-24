@@ -154,6 +154,8 @@ export type ServerMessage =
   | { v: 1; type: 'ack'; id: string; ok: true; duplicate?: boolean }
   | { v: 1; type: 'nack'; id: string; code: string; message: string }
   | { v: 1; type: 'stage'; view: StageView }
+  /** a Central mandou este ecrã de palco mostrar outro layout */
+  | { v: 1; type: 'layout'; layout: string }
   | { v: 1; type: 'timers'; timers: TimerDto[] }
   | { v: 1; type: 'changed'; what: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs' | 'outline'; serviceId?: string };
 
