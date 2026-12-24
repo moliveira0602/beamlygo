@@ -42,7 +42,7 @@ export function ServicesView() {
   const firstRun = services.length === 0 && !volunteer && !serviceId;
   return (
     <div className="flex min-w-0 flex-1">
-      {!firstRun && <div className="svc-col flex shrink-0 flex-col border-r border-line bg-panel">
+      {!firstRun && !(volunteer && serviceId) && <div className="svc-col flex shrink-0 flex-col border-r border-line bg-panel">
         {!volunteer && <div className="flex flex-col gap-2 p-3">
           <button className="btn btn-primary w-full justify-center" onClick={() => open({ kind: 'new' })} data-testid="svc-new"><Ic icon={Plus} /> {t('svc.new')}</button>
           <button className="btn w-full justify-center" onClick={() => setImporting(true)} data-testid="svc-import"><Ic icon={FileUp} /> {t('prog.open')}</button>

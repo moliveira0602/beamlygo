@@ -6,10 +6,11 @@ import type { Slide, SlideContentInput } from '@beamly/protocol';
 import { SlideStage, primaryKeyLabel, type ShortcutAction } from '@beamly/ui';
 import { api, mediaUrl, type MediaRow } from '../api';
 import { useSafe, useStore, useT } from '../store';
-import { ChevronLeft, ChevronRight, Eye, EyeOff, Lock, PanelRight, Pencil, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, EyeOff, Image as ImageIcon, Lock, PanelRight, Pencil, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
 import { Empty, Ic, Modal } from '../ui';
 import { LibraryList } from './LibraryView';
 import { SongPicker } from './Songs';
+import { AddMediaTile, BackgroundDialog, Thumb, useUpload } from './Background';
 import { FlowPanel, fmtDuration, StateChip, useMomentViews } from './Flow';
 import { ReadyCheck } from './ReadyCheck';
 import { StageMessageBar } from './StageMessage';
@@ -47,18 +48,17 @@ function ThemePicker({ value, onChange, onApplyAll }: { value: string | null | u
   );
 }
 
-/** Seletor de fundo a partir do multimédia local (nunca URLs externos). */
+/** Seletor de fundo de um slide: "Adicionar imagem" envia do computador e aplica logo. */
 export function BackgroundPicker({ value, onChange }: { value: string | null; onChange(hash: string | null, kind: 'image' | 'video' | null): void }) {
   const media = useStore((s) => s.media);
   const t = useT();
-  const pick = (m: MediaRow | null) => onChange(m?.hash ?? null, m ? (m.mime.startsWith('video') ? 'video' : 'image') : null);
+  const pick = (m: { hash: string; mime: string } | null) => onChange(m?.hash ?? null, m ? (m.mime.startsWith('video') ? 'video' : 'image') : null);
   return (
     <div className="flex flex-wrap gap-1.5">
+      <AddMediaTile className="btn" onAdded={pick} />
       <button className="btn" style={{ borderColor: value === null ? 'var(--color-brand)' : undefined }} onClick={() => pick(null)}>{t('slide.noBackground')}</button>
-      {media.map((m) => (
-        <button key={m.hash} onClick={() => pick(m)} title={m.originalName} className="h-12 w-20 overflow-hidden rounded border p-0" style={{ borderColor: value === m.hash ? 'var(--color-brand)' : 'var(--color-line)' }}>
-          {m.mime.startsWith('video') ? <video src={mediaUrl(m.hash)} muted className="h-full w-full object-cover" /> : <img src={mediaUrl(m.hash)} alt={m.originalName} className="h-full w-full object-cover" />}
-        </button>
+      {media.map((m: MediaRow) => (
+        <button key={m.hash} onClick={() => pick(m)} title={m.originalName} className="h-12 w-20 overflow-hidden rounded border p-0" style={{ borderColor: value === m.hash ? 'var(--color-brand)' : 'var(--color-line)' }}><Thumb media={m} /></button>
       ))}
     </div>
   );
@@ -293,6 +293,15 @@ export function Production() {
   const hint = (a: ShortcutAction) => primaryKeyLabel(bindings, a);
   const [overflow, setOverflow] = useState(false);
   const [toRemove, setToRemove] = useState<Slide | null>(null);
+  const [bgOpen, setBgOpen] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
+  const upload = useUpload();
+  // Largar uma imagem em cima do culto: entra na Multimédia e abre a escolha de onde aplicar.
+  const dropMedia = (e: React.DragEvent) => {
+    if (e.dataTransfer.files.length === 0) return; // arrastar slides para reordenar não passa por aqui
+    e.preventDefault();
+    void upload(e.dataTransfer.files).then((m) => { if (m) { setAdded(m.hash); setBgOpen(true); } });
+  };
   const [panel, setPanel] = useState<'edit' | 'add' | 'library' | 'flow' | 'timers'>('edit');
   // O painel (editar, adicionar, biblioteca, fluxo) fica fechado por defeito para o ecrã mostrar o que está no ar.
   // Um culto vazio abre-o sempre em "Adicionar"; a escolha do operador fica guardada.
@@ -307,7 +316,7 @@ export function Production() {
   const outdated = !!(live?.preview && live.live && live.preview.slideId === live.live.slideId && live.preview.rev > live.live.rev);
 
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col">
+    <div className="flex h-full min-w-0 flex-1 flex-col" onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }} onDrop={dropMedia}>
       <div className="flex flex-wrap items-center gap-2 border-b border-line bg-panel px-3 py-2">
         <strong className="mr-2 truncate text-[15px]">{svc?.name}</strong>
         <button className="btn" onClick={() => send({ type: 'live.prev' })}><Ic icon={ChevronLeft} /> {t('live.prev')} <span className="kbd">{hint('prev')}</span></button>
@@ -315,6 +324,7 @@ export function Production() {
         <button className="btn btn-live" onClick={() => send({ type: 'live.take' })} disabled={!live?.preview}>{t('live.take')} <span className="kbd" style={{ color: '#fff' }}>{hint('take')}</span></button>
         <button className="btn" style={{ borderColor: live?.blank ? 'var(--color-warn)' : undefined }} onClick={() => send({ type: 'live.blank' })} data-testid="live-blank"><Ic icon={live?.blank ? Eye : EyeOff} /> {live?.blank ? t('live.unblank') : t('live.blank')} <span className="kbd">{hint('blank')}</span></button>
         <button className="btn" onClick={() => send({ type: 'live.stop' })} disabled={!live?.live}>{t('live.stop')}</button>
+        <button className="btn" data-testid="bg-open" disabled={empty} onClick={() => { setAdded(null); setBgOpen(true); }}><Ic icon={ImageIcon} /> {t('slide.background')}</button>
         <ReadyCheck />
         <TimerChips />
         <button className="btn ml-auto" data-testid="panel-toggle" aria-pressed={panelOpen} aria-controls="prod-panel" title={t(panelOpen ? 'panel.hide' : 'panel.show')}
@@ -361,6 +371,8 @@ export function Production() {
           {panel === 'timers' && <TimersPanel />}
         </div>}
       </div>
+
+      <BackgroundDialog open={bgOpen} onOpenChange={setBgOpen} added={added} />
 
       <Modal open={!!live?.recovery} onOpenChange={() => {}} title={t('recovery.title')}>
         <p className="mt-0 text-muted">{t('recovery.body')}</p>

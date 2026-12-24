@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 — 2026-12-24
+- **Fundos:** botão **Fundo** na barra do culto para escolher a imagem ou o vídeo e aplicar só no slide, no momento ou no culto todo. **Adicionar imagem** envia direto do computador (também no editor), e pode arrastar-se o ficheiro para cima do culto.
+- **Modo Voluntário:** o botão grande **Avançar** mostra sempre o que está em **A seguir**; tocar na lista escolhe o que vem a seguir sem mexer no ecrã. A lista mostra os momentos, a coluna de cultos sai (há um seletor quando há vários) e "Mostrar na tela" deixa de ser um botão à parte.
+- **Modo Operador:** os monitores cabem em ecrãs de 1280 px; a mensagem para o palco fica recolhida até ser precisa; com apenas o projetor por ligar aparece "Projetor desligado" em vez de "Problemas"; "Enviar" passa a "Mostrar no ecrã".
+
 ## 0.5.1 — 2026-12-24
 - **Projeção:** o texto ganha um respiro nas bordas, mesmo com a margem de segurança em zero (no tema Noturno colava à esquerda).
 - **Recuperação:** o aviso ao reabrir já não diz que a aplicação "fechou inesperadamente" quando foi fechada normalmente com conteúdo no ecrã.

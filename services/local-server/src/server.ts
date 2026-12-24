@@ -226,6 +226,21 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
     live.broadcastChanged('slides', id);
     return { ok: true };
   });
+  /** Põe (ou tira) o fundo em vários slides de uma vez: tudo ou nada. É uma edição, permitida em Safe Mode. */
+  app.put('/api/services/:id/background', operatorOnly, async (req, reply) => {
+    const { id } = idParam.parse(req.params);
+    const b = z.object({ mediaId: z.string().regex(/^[a-f0-9]{64}$/).nullable(), slideIds: z.array(z.string()).min(1).max(1000) }).parse(req.body);
+    const item = b.mediaId ? db.getMedia(b.mediaId) : null;
+    if (b.mediaId && !item) return reply.code(404).send({ error: 'unknown_media' });
+    const own = db.listSlides(id).filter((s) => b.slideIds.includes(s.id));
+    if (own.length !== new Set(b.slideIds).size) return reply.code(400).send({ error: 'unknown_slide' });
+    const kind = item ? (item.mime.startsWith('video') ? 'video' as const : 'image' as const) : null;
+    const updated = db.tx(() => own.map((s) => db.updateSlide(s.id, { ...s.content, backgroundMediaId: b.mediaId, backgroundKind: kind })));
+    for (const s of updated) live.refreshPreview(s.id, s.rev);
+    live.broadcastChanged('slides', id);
+    live.broadcastState();
+    return { updated: updated.length };
+  });
   app.patch('/api/slides/:id', operatorOnly, async (req, reply) => {
     const { id } = idParam.parse(req.params);
     if (!db.getSlide(id)) return reply.code(404).send({ error: 'not_found' });

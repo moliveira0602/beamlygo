@@ -389,6 +389,7 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
 
   // Mensagem silenciosa: aparece no palco, NUNCA no Display; limpar remove
   await nav(/Cultos|Services|Servicios/).click();
+  await studio.getByTestId('stage-message-open').click();
   await studio.getByTestId('stage-message-input').fill('Encurtar o último refrão');
   await studio.getByTestId('stage-message-bar').getByRole('button').first().click();
   await expect(stage.getByTestId('stage-message')).toContainText('Encurtar o último refrão', { timeout: 15_000 });
@@ -751,9 +752,13 @@ test('primeiros passos, estados vazios, gravação visível e Modo Voluntário',
     const rows = studio.getByTestId('vol-slide');
     await expect(rows).toHaveCount(2);
 
-    await rows.nth(0).click(); // prévia
+    // o botão grande mostra sempre o que está em "A seguir" (aqui, a primeira passagem)
     await expect(rows.nth(0)).toHaveAttribute('data-preview', 'true');
-    await studio.getByTestId('vol-show').click();
+    await studio.getByTestId('vol-next').click();
+    await expect(rows.nth(0)).toHaveAttribute('data-live', 'true');
+    // escolher na lista não mexe na tela: só muda o que vem a seguir
+    await expect(rows.nth(1)).toHaveAttribute('data-preview', 'true');
+    await rows.nth(1).click();
     await expect(rows.nth(0)).toHaveAttribute('data-live', 'true');
     await studio.getByTestId('vol-next').click();
     await expect(rows.nth(1)).toHaveAttribute('data-live', 'true');
@@ -1123,4 +1128,31 @@ test('importar a programação: do documento ao culto, só depois de rever', asy
   await studio.screenshot({ path: 'test-results/importar-culto.png' });
   await app.close();
   rmSync(dir, { recursive: true, force: true });
+});
+
+test('fundo do culto: adicionar imagem do computador e aplicar de uma vez', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-bg-'));
+  const { app, studio } = await launch(dir);
+  try {
+    await studio.evaluate(async () => {
+      const moments = [{ kind: 'worship', title: 'Louvor', items: [{ kind: 'song', text: 'Um' }, { kind: 'song', text: 'Dois' }] }, { kind: 'closing', title: 'Encerramento', items: [{ kind: 'notice', text: 'Até breve' }] }];
+      await fetch('/api/program/create', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Culto', moments }) });
+    });
+    await studio.getByText('Culto', { exact: true }).first().click();
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpQcwAAAABJRU5ErkJggg==', 'base64');
+    const backgrounds = () => studio.evaluate(async () => {
+      const [s] = await (await fetch('/api/services')).json();
+      return (await (await fetch(`/api/services/${s.id}/slides`)).json()).map((x: any) => (x.content.backgroundMediaId ? x.content.backgroundKind : null));
+    });
+    await studio.getByTestId('bg-open').click();
+    await studio.getByTestId('bg-scope-service').click();
+    await studio.getByTestId('bg-dialog').getByTestId('bg-file').setInputFiles({ name: 'ceu.png', mimeType: 'image/png', buffer: png });
+    await expect(studio.getByTestId('bg-dialog')).toHaveCount(0);
+    await expect.poll(backgrounds).toEqual(['image', 'image', 'image']);
+    // tirar o fundo só de um momento (o do slide em prévia) não toca nos outros
+    await studio.getByTestId('bg-open').click();
+    await studio.getByTestId('bg-none').click();
+    await expect.poll(backgrounds).toEqual([null, null, 'image']);
+    await studio.screenshot({ path: 'test-results/fundo.png' });
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });

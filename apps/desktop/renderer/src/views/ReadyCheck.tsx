@@ -59,12 +59,17 @@ export function ReadyCheck() {
   const fixLabel = (c: string): MessageKey | null =>
     c === 'media_missing' || c === 'media_corrupt' ? 'ready.fix.clearBg' : c === 'slide_empty' ? 'ready.fix.removeEmpty' : c === 'slide_long' ? 'ready.fix.show' : c === 'no_display' ? 'ready.fix.openOutput' : null;
 
+  // Só o projetor por ligar não é um "problema" do culto: diz-se o que falta, sem alarme.
+  const serious = report?.items.filter((i) => i.severity === 'critical') ?? [];
+  const onlyProjector = serious.length === 1 && serious[0]!.code === 'no_display';
   const st = report?.status;
+  const badgeColor = onlyProjector ? STATUS_COLOR.attention : st ? STATUS_COLOR[st] : '#555';
+  const badgeText = onlyProjector ? t('ready.projectorOff') : st ? `${t('ready.title')} · ${t(`ready.status.${st}` as MessageKey)}` : t('ready.title');
   return (
     <>
       <button className="btn" onClick={() => { setOpen(true); void run(); }} title={t('ready.title')} data-testid="ready-badge" data-status={st ?? 'unknown'}>
-        <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: st ? STATUS_COLOR[st] : '#555' }} />
-        {t('ready.title')}{st ? ` · ${t(`ready.status.${st}` as MessageKey)}` : ''}
+        <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: badgeColor }} />
+        {badgeText}
       </button>
 
       <Modal open={open} onOpenChange={setOpen} title={`${t('ready.title')}${st ? ' — ' + t(`ready.status.${st}` as MessageKey) : ''}`}>

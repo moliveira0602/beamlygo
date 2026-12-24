@@ -93,6 +93,7 @@ export const api = {
       : req<ProgramDraft>('POST', `/api/program/parse${q}`, undefined, { data: source, name: source.name });
   },
   createFromProgram: (b: { name: string; translation: string | null; locale: string; moments: ProgramMoment[] }) => req<{ service: Service; report: ProgramReport }>('POST', '/api/program/create', b),
+  setBackground: (serviceId: string, mediaId: string | null, slideIds: string[]) => req<{ updated: number }>('PUT', `/api/services/${serviceId}/background`, { mediaId, slideIds }),
   media: () => req<MediaRow[]>('GET', '/api/media'),
   upload: (file: File) => req<{ hash: string; mime: string; size: number }>('POST', '/api/media', undefined, { data: file, name: file.name }),
   devices: () => req<DeviceInfo[]>('GET', '/api/devices'),

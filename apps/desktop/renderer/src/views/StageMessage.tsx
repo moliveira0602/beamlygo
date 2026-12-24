@@ -13,6 +13,7 @@ export function StageMessageBar() {
   const [text, setText] = useState('');
   const [active, setActive] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   useEffect(() => { void api.stageMessage().then((r) => setActive(r.message?.text ?? null)).catch(() => {}); }, []);
 
@@ -20,6 +21,9 @@ export function StageMessageBar() {
     setBusy(true);
     try { const r = await api.sendStageMessage(value); setActive(r.message?.text ?? null); if (value) setText(''); } finally { setBusy(false); }
   };
+
+  // Quem não tem monitor de palco não precisa de ver o campo: fica um botão (e abre-se sozinho se houver mensagem no ar).
+  if (!expanded && !active) return <button type="button" className="btn btn-ghost self-start text-muted" data-testid="stage-message-open" onClick={() => setExpanded(true)}><Ic icon={SlidersHorizontal} /> {t('stage.msgTitle')}</button>;
 
   return (
     <div className="rounded-md border border-line bg-panel px-3 py-2" data-testid="stage-message-bar">

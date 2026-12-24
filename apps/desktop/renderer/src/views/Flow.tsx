@@ -77,7 +77,7 @@ export function FlowPanel() {
                 <button className="min-w-0 flex-1 border-0 bg-transparent p-0 text-left" onClick={() => setOpen(isOpen ? null : m.id)} aria-expanded={isOpen}>
                   <div className="truncate font-semibold">{m.title}</div>
                   <div className="truncate text-[11px] text-muted">
-                    {t(`flow.kind.${m.kind}` as MessageKey)}{m.responsible ? ` · ${m.responsible}` : ''} · {t('flow.slides', { n: count })}{m.plannedSeconds ? ` · ${fmtDuration(m.plannedSeconds)}` : ''}
+                    {t(`flow.kind.${m.kind}` as MessageKey)}{m.responsible ? ` · ${m.responsible}` : ''} · {count === 1 ? t('flow.slide1') : t('flow.slides', { n: count })}{m.plannedSeconds ? ` · ${fmtDuration(m.plannedSeconds)}` : ''}
                   </div>
                 </button>
                 <StateChip view={viewOf(m)} />

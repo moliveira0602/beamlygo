@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { actionForKey, isTypingTarget, type ShortcutAction } from '@beamly/ui';
 import { useStore } from './store';
+import { upNext } from './advance';
 import { BibleView } from './views/BibleView';
 import { DevicesView } from './views/Devices';
 import { LibraryView } from './views/LibraryView';
@@ -16,7 +17,7 @@ function runShortcut(action: string) {
   if (s.view !== 'services' || !s.serviceId) return;
   const idx = s.slides.findIndex((x) => x.id === s.live?.preview?.slideId);
   switch (action as ShortcutAction) {
-    case 'next': return s.send({ type: 'live.next' });
+    case 'next': return s.send({ type: s.mode === 'volunteer' && upNext(s.slides, s.live).chosen ? 'live.take' : 'live.next' });
     case 'prev': return s.send({ type: 'live.prev' });
     case 'take': return s.send({ type: 'live.take' });
     case 'blank': return s.send({ type: 'live.blank' });
