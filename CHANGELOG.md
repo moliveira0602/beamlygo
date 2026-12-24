@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0 — 2026-12-24
+- **Beamly Sense (referências bíblicas):** na Bíblia rápida (⌘B) o botão **Sense** analisa o que foi dito ou escrito («abram em João três dezasseis») e propõe as passagens com confiança alta, média ou baixa, confirmadas na tradução instalada e com pré-visualização. Entende números por extenso (pt-PT e pt-BR), livros numerados («primeira de Coríntios»), intervalos, listas e várias referências por frase; só aceita nomes completos de livros. Só sugere: quem projeta é o operador, com Enter. O que a tradução não tem fica «não existe» e não se pode usar. A transcrição nunca é guardada; o histórico da sessão só tem referências, em memória.
+- **Ainda não há voz:** o microfone e o reconhecimento local (offline) ficam para a segunda ronda.
+
 ## 0.3.12 — 2026-12-24
 - **Configurações:** o ecrã ocupa a largura toda, com o idioma e a margem ao lado da versão e da pasta de dados, e os atalhos de teclado em duas colunas ("Durante o culto" e "Gerais"). Em janelas estreitas as colunas empilham.
 

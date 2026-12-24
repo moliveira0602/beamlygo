@@ -639,6 +639,69 @@ test('Bíblia rápida (extra culto): projetar um versículo avulso, andar de ver
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('Beamly Sense: propõe passagens a partir do que foi dito, confirma na tradução e só projeta com Enter', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-sense-'));
+  const { app, studio } = await launch(dir);
+  try {
+    // Bíblia SINTÉTICA (texto inventado): João 3:16-17 e Romanos 8:28. Isaías 53 NÃO existe nela, de propósito.
+    await studio.evaluate(async () => {
+      const content = JSON.stringify({ format: 'beamly-bible-1', name: 'Sintética', abbreviation: 'SINT', language: 'pt', books: { 43: { 3: { 16: 'Texto sintético alfa dezasseis.', 17: 'Texto sintético beta dezassete.' } }, 45: { 8: { 28: 'Texto sintético delta vinte e oito.' } } } });
+      const h = { 'content-type': 'application/json' };
+      const i = (await (await fetch('/api/bible/inspect', { method: 'POST', headers: h, body: JSON.stringify({ content }) })).json()) as { token: string };
+      await fetch('/api/bible/import', { method: 'POST', headers: h, body: JSON.stringify({ token: i.token, name: 'Sintética', abbreviation: 'SINT', language: 'pt', license: 'public-domain', declared: true }) });
+    });
+    const outs = await studio.evaluate(() => window.beamly!.outputs.list());
+    await studio.evaluate((id) => window.beamly!.outputs.open(id), outs[0]!.id);
+    const display = await displayWindow(app);
+    const onScreen = () => display.locator('body').innerText();
+
+    await studio.keyboard.press('Control+b');
+    await expect(studio.getByTestId('qb-input')).toBeVisible();
+    if (!(await studio.getByTestId('sense-panel').isVisible())) await studio.getByTestId('sense-toggle').click();
+    await expect(studio.getByTestId('sense-panel')).toBeVisible();
+
+    // Duas frases: uma existe, a outra não. A que não existe nunca se pode usar (não se inventa).
+    // Escrever (com espaços e Enter) na caixa do Sense não dispara atalhos do culto.
+    const said = studio.getByTestId('sense-text');
+    await said.fill('abram em João capítulo três versículo dezasseis e depois Isaías capítulo 53 versículo 5');
+    await expect(studio.getByTestId('sense-hit')).toHaveCount(2);
+    const [ok, missing] = [studio.getByTestId('sense-hit').nth(0), studio.getByTestId('sense-hit').nth(1)];
+    await expect(ok).toHaveAttribute('data-found', 'true');
+    await expect(ok).toHaveAttribute('data-confidence', 'high');
+    await expect(ok).toContainText('João 3:16');
+    await expect(ok).toContainText('alfa dezasseis'); // pré-visualização do versículo
+    await expect(missing).toHaveAttribute('data-found', 'false');
+    await expect(missing).toHaveAttribute('data-confidence', 'low');
+    await expect(missing).toBeDisabled();
+    expect(await onScreen()).not.toContain('sintético'); // propor NÃO projeta
+
+    // Escolher a proposta só a põe na pré-visualização; o foco passa para o campo da referência
+    await ok.click();
+    await expect(studio.getByTestId('qb-input')).toHaveValue('João 3:16');
+    await expect(studio.getByTestId('qb-input')).toBeFocused();
+    await expect(studio.getByTestId('quick-bible')).toContainText('alfa dezasseis');
+    expect(await onScreen()).not.toContain('sintético');
+
+    // Enter é que projeta
+    await studio.getByTestId('qb-input').press('Enter');
+    await expect.poll(onScreen, { timeout: 8000 }).toContain('alfa dezasseis');
+
+    // fala corrente não propõe nada; números por extenso dão confiança média
+    await said.fill('hoje o culto começa às dezanove horas');
+    await expect(studio.getByTestId('sense-none')).toBeVisible();
+    await said.fill('Romanos oito vinte e oito');
+    await expect(studio.getByTestId('sense-hit')).toHaveCount(1);
+    await expect(studio.getByTestId('sense-hit')).toHaveAttribute('data-confidence', 'medium');
+
+    // histórico da sessão (só referências, nunca a transcrição) e limpar
+    await expect(studio.getByTestId('sense-history')).toContainText('João 3:16');
+    await expect(studio.getByTestId('sense-history')).toContainText('Romanos 8:28');
+    await studio.getByTestId('sense-clear').click();
+    await expect(studio.getByTestId('sense-history')).toHaveCount(0);
+    await expect(said).toHaveValue('');
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('primeiros passos, estados vazios, gravação visível e Modo Voluntário', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-vol-'));
   const { app, studio } = await launch(dir);

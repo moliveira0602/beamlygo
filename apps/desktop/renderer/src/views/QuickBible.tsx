@@ -1,14 +1,19 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { BookOpenText, ChevronDown, ChevronUp, Undo2 } from 'lucide-react';
+import { BookOpenText, ChevronDown, ChevronUp, Ear, Undo2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { BibleTranslation, PublicSlide } from '@beamly/protocol';
 import { SlideStage } from '@beamly/ui';
-import { api, mediaUrl, type BibleShown } from '../api';
+import { api, mediaUrl, type BibleShown, type SenseHit } from '../api';
+import type { MessageKey } from '@beamly/i18n';
 import { useStore, useT } from '../store';
 import { Ic } from '../ui';
 import { biblePreferred } from './BibleView';
 
 const SECOND_KEY = 'beamly.bible.quick2';
+const SENSE_KEY = 'beamly.sense.open';
+/** Passagens reconhecidas nesta sessão (só em memória: a transcrição nunca é guardada, nem as referências depois de fechar a app). */
+let SENSE_HISTORY: string[] = [];
+const CONF_COLOR = { high: 'var(--color-brand)', medium: 'var(--color-warn)', low: 'var(--color-muted)' } as const;
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* sem armazenamento: só não lembra */ } };
 
@@ -29,6 +34,12 @@ export function QuickBible() {
   const [preview, setPreview] = useState<BibleShown | null>(null);
   const [onAir, setOnAir] = useState<BibleShown | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
+  const [senseOpen, setSenseOpen] = useState(() => read(SENSE_KEY) === '1');
+  const [senseText, setSenseText] = useState('');
+  const [hits, setHits] = useState<SenseHit[] | null>(null);
+  const [senseErr, setSenseErr] = useState(false);
+  const [history, setHistory] = useState<string[]>(SENSE_HISTORY);
+  const senseSeq = useRef(0);
   const chunk = useRef(0);
   /** posição mais recente no ar e fila de pedidos: carregar em ↓ depressa nunca repete nem salta versículos */
   const cur = useRef<BibleShown | null>(null);
@@ -68,6 +79,28 @@ export function QuickBible() {
     }, 120);
     return () => clearTimeout(id);
   }, [q, ids, open, locale]);
+
+  // Beamly Sense: analisa o texto dito (com pequena espera, descartando respostas atrasadas). Só sugere, nunca projeta.
+  useEffect(() => {
+    if (!open || !senseOpen || !ids.length) return;
+    const mine = ++senseSeq.current;
+    if (!senseText.trim()) { setHits(null); setSenseErr(false); return; }
+    const id = setTimeout(() => {
+      void api.senseDetect({ text: senseText, translations: ids, locale })
+        .then((r) => {
+          if (mine !== senseSeq.current) return;
+          setHits(r.hits); setSenseErr(false);
+          const fresh = r.hits.filter((h) => h.found).map((h) => h.label);
+          if (fresh.length) { SENSE_HISTORY = [...fresh.reverse(), ...SENSE_HISTORY.filter((x) => !fresh.includes(x))].slice(0, 10); setHistory(SENSE_HISTORY); }
+        })
+        .catch(() => { if (mine === senseSeq.current) { setHits(null); setSenseErr(true); } });
+    }, 350);
+    return () => clearTimeout(id);
+  }, [senseText, senseOpen, ids, open, locale]);
+
+  const toggleSense = () => { const v = !senseOpen; setSenseOpen(v); write(SENSE_KEY, v ? '1' : ''); };
+  /** Escolher uma proposta só a põe na pré-visualização; quem projeta é o operador, com Enter. */
+  const pick = (label: string) => { setQ(label); inputRef.current?.focus(); };
 
   /** Pedidos em série: cada um espera pelo anterior e parte do que ficou realmente no ar. */
   const enqueue = useCallback(<T,>(job: () => Promise<T>) => {
@@ -132,7 +165,35 @@ export function QuickBible() {
                   <option value="">{t('qb.second')}: {t('qb.none')}</option>
                   {bibles.filter((b) => b.id !== primary).map((b) => <option key={b.id} value={b.id}>{b.abbreviation}</option>)}
                 </select>
+                <button type="button" className="btn" aria-pressed={senseOpen} title={t('sense.title')} onClick={toggleSense} data-testid="sense-toggle"
+                  style={senseOpen ? { borderColor: 'var(--color-brand)', color: 'var(--color-brand)' } : undefined}><Ic icon={Ear} /> Sense</button>
               </div>
+              {senseOpen && (
+                <div className="mt-2 rounded-md border border-line p-2" data-testid="sense-panel">
+                  <label className="lbl mt-0" htmlFor="sense-text">{t('sense.said')}</label>
+                  <textarea id="sense-text" rows={2} value={senseText} placeholder={t('sense.placeholder')} onChange={(e) => setSenseText(e.target.value)} data-testid="sense-text" style={{ resize: 'vertical' }} />
+                  <div className="mt-1 flex flex-wrap items-center gap-2" data-testid="sense-hits">
+                    {senseErr && <span className="text-xs" style={{ color: 'var(--color-warn)' }} data-testid="sense-error">{t('sense.error')}</span>}
+                    {hits && hits.length === 0 && <span className="text-xs text-muted" data-testid="sense-none">{t('sense.none')}</span>}
+                    {(hits ?? []).map((h) => (
+                      <button key={`${h.label}-${h.heard}`} type="button" className="btn" disabled={!h.found} data-testid="sense-hit" data-found={h.found} data-confidence={h.confidence}
+                        title={h.found ? `${h.preview}\n\n“${h.heard}” · ${h.reasons.map((r) => t(`sense.r.${r}` as MessageKey)).join(' · ')}` : t('sense.notFound')}
+                        onClick={() => pick(h.label)} style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 0, textAlign: 'left', opacity: h.found ? 1 : 0.6 }}>
+                        <span><strong>{h.label}</strong> <span className="text-xs" style={{ color: CONF_COLOR[h.confidence] }} data-testid="sense-conf">{h.found ? t(`sense.conf.${h.confidence}` as MessageKey) : t('sense.notFound')}</span></span>
+                        {h.found && <span className="text-xs text-muted" style={{ maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.preview}</span>}
+                      </button>
+                    ))}
+                  </div>
+                  {history.length > 0 && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-muted" data-testid="sense-history">
+                      <span>{t('sense.history')}:</span>
+                      {history.map((l) => <button key={l} type="button" className="sc-link" onClick={() => pick(l)}>{l}</button>)}
+                      <button type="button" className="sc-link ml-auto" onClick={() => { SENSE_HISTORY = []; setHistory([]); setSenseText(''); setHits(null); }} data-testid="sense-clear">{t('sense.clear')}</button>
+                    </div>
+                  )}
+                  <div className="mt-1 text-xs text-muted">{t('sense.hint')} {t('sense.privacy')}</div>
+                </div>
+              )}
               <div className="mt-2 grid grid-cols-2 gap-3">
                 <div>
                   <div className="mb-1 text-xs font-bold tracking-wider text-muted">{t('qb.preview')}{preview && preview.chunks > 1 ? ` · ${t('qb.part', { i: preview.index + 1, n: preview.chunks })}` : ''}</div>
