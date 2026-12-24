@@ -3,7 +3,7 @@ import type { SearchResult } from '@beamly/protocol';
 import type { MessageKey } from '@beamly/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api } from '../api';
-import { useStore, useT, type View } from '../store';
+import { useBible, useStore, useT, type View } from '../store';
 import { Modal } from '../ui';
 import { biblePreferred } from './BibleView';
 
@@ -18,6 +18,7 @@ const VIEWS: Array<{ id: View; key: 'nav.services' | 'nav.library' | 'nav.bible'
 export function QuickFind() {
   const t = useT();
   const st = useStore();
+  const bible = useBible();
   const { quickFind: open, setQuickFind } = st;
   const [q, setQ] = useState('');
   const [found, setFound] = useState<SearchResult[]>([]);
@@ -34,7 +35,7 @@ export function QuickFind() {
       { id: 'act:blank', kind: 'action', title: t('live.blank'), run: () => st.send({ type: 'live.blank' }) },
       { id: 'act:stop', kind: 'action', title: t('live.stop'), run: () => st.send({ type: 'live.stop' }) },
       { id: 'act:safe', kind: 'action', title: t('safe.off'), run: async () => { await api.setSafe(!st.safeManual); await st.refresh('safe'); } },
-      ...VIEWS.map((v) => ({ id: `view:${v.id}`, kind: 'view' as const, title: t(v.key), run: () => st.setView(v.id) })),
+      ...VIEWS.filter((v) => bible || v.id !== 'bible').map((v) => ({ id: `view:${v.id}`, kind: 'view' as const, title: t(v.key), run: () => st.setView(v.id) })),
     ];
     return docs;
   }, [t, st.safeManual, st.send]);
@@ -99,7 +100,7 @@ export function QuickFind() {
   };
 
   const rows: Row[] = useMemo(() => {
-    const fromServer: Row[] = found.map((r) => ({
+    const fromServer: Row[] = found.filter((r) => bible || r.kind !== 'bible').map((r) => ({
       key: r.id, kind: r.kind, title: r.title || '—', sub: r.snippet ?? r.context, score: r.score,
       run: () => (r.kind === 'service' ? (st.setView('services'), st.openService(r.serviceId!)) : r.kind === 'slide' ? openSlide(r) : r.kind === 'media' ? st.setView('media') : r.kind === 'bible' ? insertBible(r) : r.songId ? insertSong(r) : insertLibrary(r)),
     }));

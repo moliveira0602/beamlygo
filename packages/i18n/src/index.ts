@@ -3,6 +3,8 @@ export type Locale = (typeof LOCALES)[number];
 
 const en = {
   'nav.services': 'Services', 'nav.library': 'Library', 'nav.media': 'Media', 'nav.devices': 'Devices', 'nav.settings': 'Settings',
+  'nav.profile': 'Church profile', 'profile.logo': 'Logo', 'profile.noLogo': 'No logo yet', 'profile.addLogo': 'Add logo', 'profile.changeLogo': 'Change logo', 'profile.removeLogo': 'Remove', 'profile.logoHint': 'PNG with a transparent background looks best. It appears on the projection when nothing is on screen.', 'profile.onSlides': 'Also show the logo in a corner of the slides', 'profile.name': 'Church or organisation name', 'profile.city': 'City', 'profile.responsible': 'Person in charge', 'profile.email': 'Email', 'profile.phone': 'Phone', 'profile.save': 'Save', 'profile.saved': 'Profile saved', 'profile.privacy': 'This information stays on this computer. Only the name and logo appear in the app and on the projector.',
+  'aud.title': 'What will you use Beamly for?', 'aud.church': 'Church', 'aud.church.text': 'Services, worship songs and Bible.', 'aud.event': 'Event or organisation', 'aud.event.text': 'Conferences, companies, schools and associations.', 'aud.showBible': 'Show Bible and Sense',
   'common.cancel': 'Cancel', 'common.create': 'Create', 'common.save': 'Save', 'common.delete': 'Delete', 'common.close': 'Close', 'common.rename': 'Rename',
   'svc.new': 'New service', 'svc.name': 'Service name', 'svc.duplicate': 'Duplicate', 'svc.empty': 'No services yet. Create the first one.',
   'svc.deleteConfirm': 'Delete this service? Its slides will be hidden (recoverable from a backup).', 'svc.slides': '{n} slides', 'svc.pick': 'Choose or create a service to begin.',
@@ -274,6 +276,8 @@ type Catalog = Record<MessageKey, string>;
 
 const ptPT: Catalog = {
   'nav.services': 'Cultos', 'nav.library': 'Biblioteca', 'nav.media': 'Multimédia', 'nav.devices': 'Dispositivos', 'nav.settings': 'Configurações',
+  'nav.profile': 'Perfil da igreja', 'profile.logo': 'Logótipo', 'profile.noLogo': 'Sem logótipo', 'profile.addLogo': 'Adicionar logótipo', 'profile.changeLogo': 'Trocar logótipo', 'profile.removeLogo': 'Remover', 'profile.logoHint': 'Um PNG com fundo transparente fica melhor. Aparece na projeção quando não há nada no ecrã.', 'profile.onSlides': 'Mostrar também o logótipo num canto dos slides', 'profile.name': 'Nome da igreja ou organização', 'profile.city': 'Cidade', 'profile.responsible': 'Responsável', 'profile.email': 'E-mail', 'profile.phone': 'Telefone', 'profile.save': 'Guardar', 'profile.saved': 'Perfil guardado', 'profile.privacy': 'Estes dados ficam neste computador. Só o nome e o logótipo aparecem na app e no projetor.',
+  'aud.title': 'Para que vai usar o Beamly?', 'aud.church': 'Igreja', 'aud.church.text': 'Cultos, louvores e Bíblia.', 'aud.event': 'Evento ou organização', 'aud.event.text': 'Conferências, empresas, escolas e associações.', 'aud.showBible': 'Mostrar a Bíblia e o Sense',
   'common.cancel': 'Cancelar', 'common.create': 'Criar', 'common.save': 'Guardar', 'common.delete': 'Eliminar', 'common.close': 'Fechar', 'common.rename': 'Mudar o nome',
   'svc.new': 'Novo culto', 'svc.name': 'Nome do culto', 'svc.duplicate': 'Duplicar', 'svc.empty': 'Ainda não há cultos. Crie o primeiro.',
   'svc.deleteConfirm': 'Eliminar este culto? Os slides ficam ocultos (recuperáveis a partir de uma cópia de segurança).', 'svc.slides': '{n} slides', 'svc.pick': 'Escolha ou crie um culto para começar.',
@@ -550,6 +554,7 @@ const ptBR: Catalog = {
   'lib.emptyText': 'Salve músicas e versículos ao criá-los em um culto e reutilize quando quiser.', 'media.emptyText': 'Envie fundos para os slides. Ficam salvos neste computador e funcionam sem internet.',
   'remote.title': 'Controle remoto (QR)', 'role.remote': 'Controle remoto', 'rc.control': 'Controle', 'dev.outputName': 'Tela {id}',
   'sense.placeholder': 'Escreva o que foi dito: «João três dezesseis» ou «Deus amou o mundo»',
+  'profile.logo': 'Logo', 'profile.noLogo': 'Sem logo', 'profile.addLogo': 'Adicionar logo', 'profile.changeLogo': 'Trocar logo', 'profile.logoHint': 'Um PNG com fundo transparente fica melhor. Aparece na projeção quando não há nada na tela.', 'profile.onSlides': 'Mostrar também o logo num canto dos slides', 'profile.save': 'Salvar', 'profile.saved': 'Perfil salvo', 'profile.privacy': 'Estes dados ficam neste computador. Só o nome e o logo aparecem no app e no projetor.',
   'qb.hint': 'Enter mostra na tela · ↓ próximo versículo · ↑ anterior · Esc fecha (o extra continua no ar)', 'qb.show': 'Mostrar na tela', 'theme.hint': 'Aspecto do slide na tela. A fonte e as cores vêm com o tema.',
   'proj.hint': 'Abre a projeção no monitor externo (ou no principal, se só houver um). Pressione {key} em qualquer janela para fechá-la.',
   'flow.empty': 'Planeje o culto por momentos (boas-vindas, louvor, pregação…). Os slides se agrupam em cada momento; a ordem dos momentos define a ordem do culto.', 'flow.kind.welcome': 'Boas-vindas', 'flow.kind.sermon': 'Pregação', 'flow.kind.closing': 'Encerramento',
@@ -660,6 +665,8 @@ const ptBR: Catalog = {
 
 const es: Catalog = {
   'nav.services': 'Cultos', 'nav.library': 'Biblioteca', 'nav.media': 'Multimedia', 'nav.devices': 'Dispositivos', 'nav.settings': 'Ajustes',
+  'nav.profile': 'Perfil de la iglesia', 'profile.logo': 'Logotipo', 'profile.noLogo': 'Sin logotipo', 'profile.addLogo': 'Añadir logotipo', 'profile.changeLogo': 'Cambiar logotipo', 'profile.removeLogo': 'Quitar', 'profile.logoHint': 'Un PNG con fondo transparente queda mejor. Aparece en la proyección cuando no hay nada en pantalla.', 'profile.onSlides': 'Mostrar también el logotipo en una esquina de las diapositivas', 'profile.name': 'Nombre de la iglesia u organización', 'profile.city': 'Ciudad', 'profile.responsible': 'Responsable', 'profile.email': 'Correo', 'profile.phone': 'Teléfono', 'profile.save': 'Guardar', 'profile.saved': 'Perfil guardado', 'profile.privacy': 'Estos datos se quedan en este equipo. Solo el nombre y el logotipo aparecen en la app y en el proyector.',
+  'aud.title': '¿Para qué va a usar Beamly?', 'aud.church': 'Iglesia', 'aud.church.text': 'Cultos, alabanzas y Biblia.', 'aud.event': 'Evento u organización', 'aud.event.text': 'Conferencias, empresas, escuelas y asociaciones.', 'aud.showBible': 'Mostrar la Biblia y Sense',
   'common.cancel': 'Cancelar', 'common.create': 'Crear', 'common.save': 'Guardar', 'common.delete': 'Eliminar', 'common.close': 'Cerrar', 'common.rename': 'Renombrar',
   'svc.new': 'Nuevo culto', 'svc.name': 'Nombre del culto', 'svc.duplicate': 'Duplicar', 'svc.empty': 'Aún no hay cultos. Cree el primero.',
   'svc.deleteConfirm': '¿Eliminar este culto? Las diapositivas quedan ocultas (recuperables desde una copia de seguridad).', 'svc.slides': '{n} diapositivas', 'svc.pick': 'Elija o cree un culto para empezar.',
@@ -930,8 +937,63 @@ const es: Catalog = {
 
 export const CATALOGS: Record<Locale, Catalog> = { en, 'pt-PT': ptPT, 'pt-BR': ptBR, es };
 
-export function translate(locale: Locale, key: MessageKey, vars?: Record<string, string | number>): string {
+/** Para quem é a app: muda o vocabulário (culto/igreja/louvor → evento/organização/música). */
+export type Audience = 'church' | 'event';
+
+type Swap = [RegExp, string];
+const word = (from: string) => new RegExp(`(?<![\\p{L}])${from}(?![\\p{L}])`, 'giu');
+const swaps = (list: Array<[string, string]>): Swap[] => list.map(([a, b]) => [word(a), b]);
+// A ordem importa: primeiro as expressões (para o género concordar), depois as palavras soltas.
+const PT: Swap[] = swaps([
+  ['nome da igreja ou organização', 'nome da organização'],
+  ['líder de louvor', 'líder de música'],
+  ['escolha um louvor para editar, ou crie um novo', 'escolha uma música para editar, ou crie uma nova'],
+  ['nenhum louvor', 'nenhuma música'], ['não há louvores repetidos', 'não há músicas repetidas'], ['louvores repetidos', 'músicas repetidas'],
+  ['novo louvor', 'nova música'], ['um louvor', 'uma música'], ['este louvor\\? (ele )?sai', 'esta música? Sai'], ['o louvor', 'a música'],
+  ['do louvor colado', 'da música colada'], ['louvor colado', 'música colada'], ['louvor guardado', 'música guardada'], ['louvor salvo', 'música salva'],
+  ['louvor inválido', 'música inválida'], ['só louvores', 'só músicas'], ['louvores', 'músicas'], ['louvor', 'música'],
+  ['cultos', 'eventos'], ['culto', 'evento'], ['igreja', 'organização'], ['pregação', 'palestra'], ['pastor', 'orador'],
+]);
+const ES: Swap[] = swaps([
+  ['nombre de la iglesia u organización', 'nombre de la organización'], ['director de alabanza', 'director musical'],
+  ['alabanzas', 'canciones'], ['alabanza', 'canción'], ['cultos', 'eventos'], ['culto', 'evento'], ['iglesia', 'organización'],
+  ['predicación', 'charla'], ['pastor', 'orador'],
+]);
+const EN: Swap[] = swaps([
+  ['church or organisation name', 'organisation name'], ['worship leader', 'music leader'], ['worship set', 'music set'], ['worship', 'music'],
+  ['a service', 'an event'], ['services', 'events'], ['service', 'event'], ['a church', 'an organisation'], ['church', 'organisation'],
+  ['sermon', 'talk'], ['pastor', 'speaker'],
+]);
+
+// Frases que falam de versículos ou da Bíblia (correm depois das trocas de palavras).
+const PT_VERSES: Swap[] = swaps([
+  ['a letra, um versículo ou um aviso', 'uma letra, um texto ou um aviso'], ['biblioteca, bíblia, dispositivos', 'biblioteca, dispositivos'],
+  ['músicas e versículos', 'músicas e textos'], ['músicas, versículos', 'músicas, textos'], ['versículos (guardados|salvos) na biblioteca', 'textos da biblioteca'],
+  ['versículos e outros itens', 'outros itens'],
+]);
+const ES_VERSES: Swap[] = swaps([
+  ['la letra, un versículo o un aviso', 'una letra, un texto o un aviso'], ['biblioteca, biblia, dispositivos', 'biblioteca, dispositivos'],
+  ['canciones y versículos', 'canciones y textos'], ['canciones, versículos', 'canciones, textos'], ['versículos guardados en la biblioteca', 'textos de la biblioteca'],
+  ['versículos y otros elementos', 'otros elementos'],
+]);
+const EN_VERSES: Swap[] = swaps([
+  ['the lyrics, a verse or an announcement', 'lyrics, a text or an announcement'], ['library, bible, devices', 'library, devices'],
+  ['songs and verses', 'songs and texts'], ['songs, verses', 'songs, texts'], ['verses saved in your library', 'texts in your library'],
+  ['verses and other items', 'other items'],
+]);
+/** A explicação sobre a Bíblia na pesquisa rápida não interessa num evento. */
+const NO_BIBLE_NOTE = / (A built-in Bible|Ainda não há Bíblia integrada|Aún no hay Biblia integrada)[^.]*\./;
+
+/** Aplica as trocas mantendo a maiúscula inicial do que lá estava. */
+function forEvent(text: string, locale: Locale): string {
+  const list = locale === 'en' ? [...EN, ...EN_VERSES] : locale === 'es' ? [...ES, ...ES_VERSES] : [...PT, ...PT_VERSES];
+  return list.reduce((s, [re, to]) => s.replace(re, (m: string) => (m[0] !== m[0]!.toLowerCase() ? to[0]!.toUpperCase() + to.slice(1) : to)), text.replace(NO_BIBLE_NOTE, ''));
+}
+
+export function translate(locale: Locale, key: MessageKey, vars?: Record<string, string | number>, audience: Audience = 'church'): string {
   let s: string = CATALOGS[locale]?.[key] ?? en[key] ?? key;
+  // as chaves `aud.*` falam das duas opções: ficam como estão
+  if (audience === 'event' && !key.startsWith('aud.')) s = forEvent(s, locale);
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
 }

@@ -130,9 +130,27 @@ export const ClientMessage = z.object({
 });
 export type ClientMessage = z.infer<typeof ClientMessage>;
 
+/** O que da igreja é público (vai para o projetor): nunca contactos nem nomes de pessoas. */
+export interface Brand { name: string; logo: string | null; logoOnSlides: boolean; kind: 'church' | 'event'; bible: boolean }
+
+/** Perfil da igreja ou organização, guardado só neste computador. */
+export const Profile = z.object({
+  kind: z.enum(['church', 'event']).default('church'),
+  /** só conta no modo evento: a igreja vê sempre a Bíblia */
+  showBible: z.boolean().default(false),
+  name: z.string().trim().max(120).default(''),
+  city: z.string().trim().max(120).default(''),
+  responsible: z.string().trim().max(120).default(''),
+  email: z.string().trim().max(160).default(''),
+  phone: z.string().trim().max(40).default(''),
+  logo: z.string().regex(/^[a-f0-9]{64}$/).nullable().default(null),
+  logoOnSlides: z.boolean().default(false),
+});
+export type Profile = z.infer<typeof Profile>;
+
 export type ServerMessage =
   | { v: 1; type: 'hello'; role: Role; serverVersion: string }
-  | { v: 1; type: 'state'; state: LiveState; liveSlide: PublicSlide | null; previewSlide: Slide | null; recoverySlide: Slide | null }
+  | { v: 1; type: 'state'; state: LiveState; liveSlide: PublicSlide | null; previewSlide: Slide | null; recoverySlide: Slide | null; brand: Brand | null }
   | { v: 1; type: 'ack'; id: string; ok: true; duplicate?: boolean }
   | { v: 1; type: 'nack'; id: string; code: string; message: string }
   | { v: 1; type: 'stage'; view: StageView }

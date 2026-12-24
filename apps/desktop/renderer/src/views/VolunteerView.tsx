@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, MonitorPlay } from 'lucide-react';
 import { SlideStage, primaryKeyLabel, type ShortcutAction } from '@beamly/ui';
 import { mediaUrl } from '../api';
-import { useStore, useT } from '../store';
+import { stageLogo, useStore, useT } from '../store';
 import { Empty, Ic } from '../ui';
 import { upNext } from '../advance';
 
@@ -24,6 +24,7 @@ function useProjectionOpen(): boolean | null {
  * voltar, avançar e ecrã preto. O botão grande mostra sempre o que está em "A seguir". Sem edição, sem apagar, sem opções técnicas.
  */
 export function VolunteerView() {
+  const brand = useStore((st) => st.brand);
   const { live, liveSlide, slides, moments, services, serviceId, openService, margin, send, bindings } = useStore();
   const hint = (a: ShortcutAction) => primaryKeyLabel(bindings, a);
   const t = useT();
@@ -79,12 +80,12 @@ export function VolunteerView() {
         <div className="vol-screens">
         <div>
           <div className="vol-label" style={{ color: 'var(--color-live)' }}><span className="vol-dot" style={{ background: 'var(--color-live)' }} />{t('vol.live')}{live?.blank ? ` · ${t('live.blanked')}` : ''}</div>
-          <SlideStage slide={liveSlide} blank={live?.blank} marginPct={margin} mediaUrl={mediaUrl} style={{ width: '100%', border: '3px solid var(--color-live)', borderRadius: 8 }} />
+          <SlideStage slide={liveSlide} idle logo={stageLogo(brand)} blank={live?.blank} marginPct={margin} mediaUrl={mediaUrl} style={{ width: '100%', border: '3px solid var(--color-live)', borderRadius: 8 }} />
           {!live?.live && !live?.overlay && <div className="mt-1 text-muted">{t('vol.cleared')}</div>}
         </div>
         <div className="vol-prev">
           <div className="vol-label" style={{ color: 'var(--color-preview)' }}><span className="vol-dot" style={{ background: 'var(--color-preview)' }} />{t('vol.preview')}</div>
-          <SlideStage slide={preview} marginPct={margin} mediaUrl={mediaUrl} style={{ width: '100%', border: '2px solid var(--color-preview)', borderRadius: 6 }} />
+          <SlideStage slide={preview} logo={stageLogo(brand)} marginPct={margin} mediaUrl={mediaUrl} style={{ width: '100%', border: '2px solid var(--color-preview)', borderRadius: 6 }} />
         </div>
         </div>
 

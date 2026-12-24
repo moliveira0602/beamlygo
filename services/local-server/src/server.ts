@@ -10,7 +10,7 @@ import type { Socket } from 'node:net';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { BeamlyDb, type DeviceRow } from '@beamly/database';
-import { MAX_WS_MESSAGE_BYTES, MomentInput, MomentPatch, Role, SlideContent, type SearchResult } from '@beamly/protocol';
+import { MAX_WS_MESSAGE_BYTES, MomentInput, MomentPatch, Profile, Role, SlideContent, type SearchResult } from '@beamly/protocol';
 import { evaluateReadiness, formatReference, momentToCompleteOnLeave, parseReference, SAFE_EDITABLE_SETTINGS, safeStatus, searchDocs, type MediaState, type SearchDoc } from '@beamly/core';
 import { registerBibleRoutes, resolveBible, bibleLocale } from './bible-routes';
 import { registerSenseRoutes } from './sense-routes';
@@ -56,7 +56,7 @@ export interface LocalServer {
 const COOKIE = 'beamly_token';
 const idParam = z.object({ id: z.string().min(1).max(64) });
 const nameBody = z.object({ name: z.string().min(1).max(200) });
-const SETTING_KEYS = new Set(['locale', 'display.outputs', 'display.safeMargin', 'app.windowBounds', 'remote.enabled', 'remote.sessionHours', 'shortcuts']);
+const SETTING_KEYS = new Set(['locale', 'display.outputs', 'display.safeMargin', 'app.windowBounds', 'remote.enabled', 'remote.sessionHours', 'shortcuts', 'profile']);
 const DEFAULT_REMOTE_HOURS = 12;
 
 declare module 'fastify' {
@@ -493,6 +493,13 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
     const value = z.object({ value: z.unknown() }).parse(req.body).value;
     // Atalhos: só um objeto pequeno (o cliente valida o conteúdo ao ler; aqui só se impede lixo enorme).
     if (key === 'shortcuts' && value !== null && (typeof value !== 'object' || Array.isArray(value) || JSON.stringify(value).length > 2000)) return reply.code(400).send({ error: 'bad_request' });
+    if (key === 'profile') {
+      const prof = Profile.safeParse(value);
+      if (!prof.success || (prof.data.logo && !db.getMedia(prof.data.logo)?.mime.startsWith('image/'))) return reply.code(400).send({ error: 'bad_request' });
+      db.setSetting(key, prof.data);
+      live.broadcastState(); // a tela de projeção mostra logo o novo logótipo
+      return { ok: true };
+    }
     db.setSetting(key, value);
     return { ok: true };
   });

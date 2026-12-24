@@ -17,6 +17,10 @@ interface StageProps {
   className?: string;
   style?: CSSProperties;
   onOverflow?: (overflow: boolean) => void;
+  /** logótipo da igreja: num canto dos slides (se `onSlides`) */
+  logo?: { hash: string; onSlides: boolean } | null;
+  /** este palco é o ecrã público: sem nada no ar mostra o logótipo ao centro (a "tela preta" continua preta) */
+  idle?: boolean;
 }
 
 interface LayerData { key: string; content: SlideContent | null }
@@ -94,11 +98,21 @@ function Layer({ data, visible, marginPct, mediaUrl, onOverflow }: {
 }
 const bgStyle: CSSProperties = { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' };
 
+function Logo({ src, corner, marginPct }: { src: string; corner: boolean; marginPct: number }) {
+  const area = safeArea(STAGE_W, STAGE_H, marginPct);
+  return (
+    <div style={{ position: 'absolute', left: area.x, top: area.y, width: area.w, height: area.h, display: 'flex', alignItems: corner ? 'flex-end' : 'center', justifyContent: corner ? 'flex-end' : 'center', pointerEvents: 'none' }}>
+      <img src={src} alt="" data-testid={corner ? 'stage-logo-corner' : 'stage-logo-idle'}
+        style={corner ? { maxWidth: 240, maxHeight: 90, margin: 32, opacity: 0.85 } : { maxWidth: '60%', maxHeight: '50%' }} />
+    </div>
+  );
+}
+
 /**
  * Palco 1920×1080 escalado para o contentor, com crossfade entre duas camadas.
  * Texto como texto (nunca HTML) e media apenas por hash local ⇒ sem XSS/CSS injection.
  */
-export function SlideStage({ slide, blank = false, marginPct = 0, mediaUrl, className, style, onOverflow }: StageProps) {
+export function SlideStage({ slide, blank = false, marginPct = 0, mediaUrl, className, style, onOverflow, logo = null, idle = false }: StageProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(1);
   const [layers, setLayers] = useState<[LayerData, LayerData]>([{ key: 'a', content: null }, { key: 'b', content: null }]);
@@ -153,6 +167,7 @@ export function SlideStage({ slide, blank = false, marginPct = 0, mediaUrl, clas
         {layers.map((l, i) => (
           <Layer key={i} data={l} visible={front === i} marginPct={marginPct} mediaUrl={mediaUrl} onOverflow={onOverflow} />
         ))}
+        {logo && !blank && (content ? logo.onSlides : idle) && <Logo src={mediaUrl(logo.hash)} corner={!!content} marginPct={marginPct} />}
       </div>
     </div>
   );

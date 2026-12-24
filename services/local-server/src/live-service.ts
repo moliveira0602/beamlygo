@@ -3,7 +3,7 @@ import type { WebSocket } from 'ws';
 import { applyCommand, stateForRecovery } from '@beamly/core';
 import type { BeamlyDb } from '@beamly/database';
 import { TimerStore } from './timers';
-import type { SlideContent } from '@beamly/protocol';
+import type { Brand, Profile, SlideContent } from '@beamly/protocol';
 import {
   ClientMessage, initialLiveState, PROTOCOL_VERSION, ROLE_COMMANDS,
   type Command, type LiveState, type Role, type ServerMessage, type Slide, type StageSlide, type StageView,
@@ -58,7 +58,9 @@ export class LiveService {
   buildState(role: Role): ServerMessage {
     const st = this.state;
     const live = st.live ? this.db.getSlideRevision(st.live.slideId, st.live.rev) : null;
-    const base = { v: PROTOCOL_VERSION, type: 'state' as const, state: st };
+    const prof = this.db.getSetting<Profile | null>('profile', null);
+    const brand: Brand | null = prof ? { name: prof.name, logo: prof.logo, logoOnSlides: prof.logoOnSlides, kind: prof.kind ?? 'church', bible: prof.kind !== 'event' || !!prof.showBible } : null;
+    const base = { v: PROTOCOL_VERSION, type: 'state' as const, state: st, brand };
     // Extra culto: o que o público vê é o extra, se houver; `state.live` continua a ser o slide do programa.
     const liveSlide = st.overlay ? { id: st.overlay.id, rev: 1, content: st.overlay.content } : live ? { id: live.id, rev: live.rev, content: live.content } : null;
     if (role === 'operator') {

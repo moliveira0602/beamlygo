@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { actionForKey, isTypingTarget, type ShortcutAction } from '@beamly/ui';
-import { useStore } from './store';
+import { useBible, useStore } from './store';
 import { upNext } from './advance';
 import { BibleView } from './views/BibleView';
 import { DevicesView } from './views/Devices';
@@ -10,6 +10,7 @@ import { ServicesView } from './views/Services';
 import { QuickFind } from './views/QuickFind';
 import { ExtraBar, QuickBible } from './views/QuickBible';
 import { Sidebar } from './views/Sidebar';
+import { ProfileView } from './views/Profile';
 import { SettingsView } from './views/Settings';
 
 function runShortcut(action: string) {
@@ -58,6 +59,7 @@ export function App() {
       if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== useStore.getState().bindings.combos.quickBible) return;
       e.preventDefault();
       const st = useStore.getState();
+      if (st.brand && !st.brand.bible) return;
       if (st.quickBible) st.setQuickBible(false);
       else if (!document.querySelector('[role="dialog"]')) st.setQuickBible(true);
     };
@@ -69,6 +71,7 @@ export function App() {
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('keydown', onFind); window.removeEventListener('keydown', onBible); off?.(); };
   }, []);
 
+  const bible = useBible();
   return (
     <div className="flex h-full">
       <Sidebar />
@@ -77,14 +80,15 @@ export function App() {
         <div className="flex min-h-0 min-w-0 flex-1">
         {view === 'services' && <ServicesView />}
         {view === 'library' && <LibraryView />}
-        {view === 'bible' && <BibleView />}
+        {view === 'bible' && bible && <BibleView />}
         {view === 'media' && <MediaView />}
         {view === 'devices' && <DevicesView />}
+        {view === 'profile' && <ProfileView />}
         {view === 'settings' && <SettingsView />}
         </div>
       </main>
       <QuickFind />
-      <QuickBible />
+      {bible && <QuickBible />}
       {toast && <div className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-md border border-line bg-panel-2 px-4 py-2 shadow-lg">{toast}</div>}
     </div>
   );

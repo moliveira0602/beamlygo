@@ -45,6 +45,7 @@ type Scope = 'slide' | 'moment' | 'service';
 
 /** Escolher o fundo em dois gestos: onde aplicar e qual a imagem. */
 export function BackgroundDialog({ open, onOpenChange, added }: { open: boolean; onOpenChange(o: boolean): void; added: string | null }) {
+  const brandLogo = useStore((s) => s.brand?.logo);
   const t = useT();
   const { media, slides, live, serviceId, moments, refresh, notify } = useStore();
   const upload = useUpload();
@@ -87,7 +88,7 @@ export function BackgroundDialog({ open, onOpenChange, added }: { open: boolean;
         <div className="bg-grid">
           <AddMediaTile className="bg-tile" onAdded={(m) => void apply(m.hash)} />
           <button type="button" className="bg-tile" onClick={() => void apply(null)} data-testid="bg-none"><Ic icon={Ban} /> <span>{t('slide.noBackground')}</span></button>
-          {media.map((m) => (
+          {media.filter((m) => m.hash !== brandLogo).map((m) => (
             <button key={m.hash} type="button" className="bg-tile" title={m.originalName} aria-current={added === m.hash ? 'true' : undefined} data-testid="bg-media" onClick={() => void apply(m.hash)}><Thumb media={m} /></button>
           ))}
         </div>

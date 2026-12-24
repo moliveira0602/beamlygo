@@ -1,7 +1,7 @@
 import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { formatClock, liveTimerReading } from '@beamly/core';
-import type { LiveState, PublicSlide, ServerMessage, TimerDto } from '@beamly/protocol';
+import type { Brand, LiveState, PublicSlide, ServerMessage, TimerDto } from '@beamly/protocol';
 import { connect, SlideStage, useNow } from '@beamly/ui';
 import '@beamly/ui/fonts.css';
 
@@ -65,13 +65,14 @@ function TimerScreen({ timer, at }: { timer: TimerDto; at: number }) {
 function App() {
   const [state, setState] = useState<LiveState | null>(null);
   const [slide, setSlide] = useState<PublicSlide | null>(null);
+  const [brand, setBrand] = useState<Brand | null>(null);
   const [timer, setTimer] = useState<{ t: TimerDto | null; at: number }>({ t: null, at: 0 });
 
   useEffect(() => {
     // O Display nunca mostra erros técnicos: se perder a ligação, mantém o último conteúdo.
     const c = connect({
       onMessage(msg: ServerMessage) {
-        if (msg.type === 'state') { setState(msg.state); setSlide(msg.liveSlide); }
+        if (msg.type === 'state') { setState(msg.state); setSlide(msg.liveSlide); setBrand(msg.brand); }
         else if (msg.type === 'timers') setTimer({ t: msg.timers[0] ?? null, at: Date.now() });
       },
     });
@@ -81,7 +82,7 @@ function App() {
   if (test) return <><TestPattern /><ExitPill /></>;
   return (
     <>
-      <SlideStage slide={slide} blank={!state || state.blank} marginPct={margin} mediaUrl={mediaUrl} style={{ width: '100vw', height: '100vh', aspectRatio: 'auto' }} />
+      <SlideStage slide={slide} blank={!state || state.blank} marginPct={margin} mediaUrl={mediaUrl} idle logo={brand?.logo ? { hash: brand.logo, onSlides: brand.logoOnSlides } : null} style={{ width: '100vw', height: '100vh', aspectRatio: 'auto' }} />
       {timer.t && state && !state.blank && <TimerScreen timer={timer.t} at={timer.at} />}
       <ExitPill />
     </>

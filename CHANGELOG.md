@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 — 2026-12-24
+- **Igreja ou evento:** nos primeiros passos (e no perfil) escolhe-se o uso. No modo evento a app fala de eventos, organização e músicas, e esconde a Bíblia e o Sense (podem ligar-se no perfil).
+- **Perfil da igreja:** logótipo, nome, cidade, responsável e contactos, guardados neste computador. O nome e o logótipo aparecem no menu; o logótipo fica na projeção quando não há nada no ar e, se quiser, num canto dos slides. A tela preta continua preta.
+
 ## 0.7.1 — 2026-12-24
 - **Bíblia rápida com o fundo do culto:** o versículo avulso aparece sobre o mesmo fundo e tema do slide que está no ar, em vez de fundo preto.
 - **Procurar o versículo pelas palavras:** na Bíblia rápida e no Sense, escreva um trecho ("Deus amou o mundo") e aparecem as passagens, procuradas em todas as traduções instaladas.

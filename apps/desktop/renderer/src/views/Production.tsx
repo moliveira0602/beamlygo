@@ -5,7 +5,7 @@ import type { MessageKey } from '@beamly/i18n';
 import type { Slide, SlideContentInput } from '@beamly/protocol';
 import { SlideStage, primaryKeyLabel, type ShortcutAction } from '@beamly/ui';
 import { api, mediaUrl, type MediaRow } from '../api';
-import { useSafe, useStore, useT } from '../store';
+import { useSafe, stageLogo, useStore, useT } from '../store';
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Image as ImageIcon, Lock, PanelRight, Pencil, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
 import { Empty, Ic, Modal } from '../ui';
 import { LibraryList } from './LibraryView';
@@ -52,6 +52,7 @@ function ThemePicker({ value, onChange, onApplyAll }: { value: string | null | u
 /** Seletor de fundo de um slide: "Adicionar imagem" envia do computador e aplica logo. */
 export function BackgroundPicker({ value, onChange }: { value: string | null; onChange(hash: string | null, kind: 'image' | 'video' | null): void }) {
   const [nature, setNature] = useState(false);
+  const logoHash = useStore((s) => s.brand?.logo);
   const media = useStore((s) => s.media);
   const t = useT();
   const pick = (m: { hash: string; mime: string } | null) => onChange(m?.hash ?? null, m ? (m.mime.startsWith('video') ? 'video' : 'image') : null);
@@ -63,7 +64,7 @@ export function BackgroundPicker({ value, onChange }: { value: string | null; on
         <div className="bg-scroll"><PexelsPanel onPick={(hash, mime) => { setNature(false); pick({ hash, mime }); }} /></div>
       </Modal>
       <button className="btn" style={{ borderColor: value === null ? 'var(--color-brand)' : undefined }} onClick={() => pick(null)}>{t('slide.noBackground')}</button>
-      {media.map((m: MediaRow) => (
+      {media.filter((m) => m.hash !== logoHash).map((m: MediaRow) => (
         <button key={m.hash} onClick={() => pick(m)} title={m.originalName} className="h-12 w-20 overflow-hidden rounded border p-0" style={{ borderColor: value === m.hash ? 'var(--color-brand)' : 'var(--color-line)' }}><Thumb media={m} /></button>
       ))}
     </div>
@@ -297,6 +298,7 @@ function Monitor({ label, color, className, children }: { label: string; color: 
 }
 
 export function Production() {
+  const brand = useStore((st) => st.brand);
   const { live, liveSlide, previewSlide, recoverySlide, slides, serviceId, margin, send, openService, guarded } = useStore();
   const t = useT();
   const safe = useSafe();
@@ -353,10 +355,10 @@ export function Production() {
         <div className="prod-main flex min-w-0 flex-1 flex-col gap-3 overflow-auto p-4">
           <div className="prod-monitors">
             <Monitor label={t('live.preview').toUpperCase()} color="var(--color-preview)">
-              <SlideStage slide={preview} marginPct={margin} mediaUrl={mediaUrl} onOverflow={setOverflow} style={{ width: '100%', border: '2px solid var(--color-preview)', borderRadius: 6 }} />
+              <SlideStage slide={preview} logo={stageLogo(brand)} marginPct={margin} mediaUrl={mediaUrl} onOverflow={setOverflow} style={{ width: '100%', border: '2px solid var(--color-preview)', borderRadius: 6 }} />
             </Monitor>
             <Monitor className="mon-live" label={`${t('live.live').toUpperCase()}${live?.blank ? ' · ' + t('live.blanked') : ''}`} color="var(--color-live)">
-              <SlideStage slide={liveSlide} blank={live?.blank} marginPct={margin} mediaUrl={mediaUrl} style={{ width: '100%', border: '2px solid var(--color-live)', borderRadius: 6 }} />
+              <SlideStage slide={liveSlide} idle logo={stageLogo(brand)} blank={live?.blank} marginPct={margin} mediaUrl={mediaUrl} style={{ width: '100%', border: '2px solid var(--color-live)', borderRadius: 6 }} />
             </Monitor>
           </div>
           <StageMessageBar />

@@ -1,5 +1,6 @@
 import { FileUp, Monitor, Plus, SlidersHorizontal, UserRound } from 'lucide-react';
 import { useStore, useT, type Mode } from '../store';
+import { AudienceCards } from './Audience';
 import { Ic } from '../ui';
 
 /** Escolha do modo de operação (também usada na barra lateral). */
@@ -30,6 +31,10 @@ export function GettingStarted({ onCreate, onImport }: { onCreate(): void; onImp
         <h2>{t('onb.title')}</h2>
         <p className="onb-lead">{t('onb.lead')}</p>
       </header>
+      <section>
+        <h3>{t('aud.title')}</h3>
+        <AudienceCards />
+      </section>
       <ol className="onb-steps">
         <li>
           <div><strong>{t('onb.s1')}</strong><p>{t('onb.s1.text')}</p></div>

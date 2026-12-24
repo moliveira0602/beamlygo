@@ -1265,3 +1265,52 @@ test('a Bíblia rápida usa o fundo do slide que está no ar', async () => {
     await expect.poll(look).toBe(r.media);
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('perfil da igreja: o logótipo aparece em espera, no canto se pedido, e a tela preta continua preta', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-profile-'));
+  const { app, studio } = await launch(dir);
+  try {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpQcwAAAABJRU5ErkJggg==', 'base64');
+    await studio.getByTestId('nav-profile').click();
+    await studio.getByTestId('profile-file').setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer: png });
+    await expect(studio.getByTestId('profile-logo')).toBeVisible();
+    await studio.getByTestId('profile-name').fill('Igreja Teste');
+    await studio.getByTestId('profile-save').click();
+    await expect(studio.getByTestId('side-church')).toContainText('Igreja Teste');
+
+    const outs = await studio.evaluate(() => window.beamly!.outputs.list());
+    await studio.evaluate((id) => window.beamly!.outputs.open(id), outs[0]!.id);
+    const display = await displayWindow(app);
+    await expect(display.getByTestId('stage-logo-idle')).toBeAttached();
+
+    await studio.getByTestId('profile-on-slides').check();
+    await studio.evaluate(async () => {
+      await fetch('/api/program/create', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Culto', moments: [{ kind: 'welcome', title: 'Boas-vindas', items: [{ kind: 'notice', text: 'Olá' }] }] }) });
+    });
+    await studio.getByTestId('nav-services').click();
+    await studio.getByText('Culto', { exact: true }).first().click();
+    await studio.getByRole('button', { name: /^(Mostrar no ecrã|Mostrar na tela)/ }).click();
+    await expect(display.getByTestId('stage-logo-corner')).toBeAttached();
+    await expect(display.getByTestId('stage-logo-idle')).toHaveCount(0);
+    await studio.keyboard.press('b'); // tela preta
+    await expect(display.locator('[data-testid^="stage-logo"]')).toHaveCount(0);
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('modo evento: escolhido no início, troca o vocabulário e esconde a Bíblia', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-event-'));
+  const { app, studio } = await launch(dir);
+  try {
+    await expect(studio.getByTestId('nav-bible')).toBeVisible();
+    await studio.getByTestId('aud-event').click();
+    await expect(studio.getByTestId('nav-services')).toHaveText(/Eventos/);
+    await expect(studio.getByTestId('nav-bible')).toHaveCount(0);
+    await expect(studio.getByTestId('quick-bible-open')).toHaveCount(0);
+    await studio.keyboard.press('Control+b');
+    await expect(studio.getByTestId('quick-bible')).toHaveCount(0);
+    await studio.getByTestId('nav-profile').click();
+    await expect(studio.getByTestId('aud-event')).toHaveAttribute('aria-checked', 'true');
+    await studio.getByTestId('profile-show-bible').check();
+    await expect(studio.getByTestId('nav-bible')).toBeVisible();
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});

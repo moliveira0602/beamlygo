@@ -1,12 +1,12 @@
 import { create } from 'zustand';
-import { CATALOGS, detectLocale, translate, type Locale, type MessageKey } from '@beamly/i18n';
-import type { Command, LiveState, Moment, PublicSlide, ServerMessage, Service, Slide, Song, TimerDto } from '@beamly/protocol';
+import { CATALOGS, detectLocale, translate, type Audience, type Locale, type MessageKey } from '@beamly/i18n';
+import type { Command, LiveState, Moment, PublicSlide, ServerMessage, Brand, Service, Slide, Song, TimerDto } from '@beamly/protocol';
 import { connect, type ConnStatus, type Connection } from '@beamly/ui';
 import { safeStatus } from '@beamly/core';
 import { DEFAULT_BINDINGS, resolveBindings, type Bindings } from '@beamly/ui/shortcuts';
 import { api, ApiError, type DeviceInfo, type LibraryItem, type MediaRow } from './api';
 
-export type View = 'services' | 'library' | 'bible' | 'media' | 'devices' | 'settings';
+export type View = 'services' | 'library' | 'bible' | 'media' | 'devices' | 'profile' | 'settings';
 /** Modo de operação: controla a complexidade da interface (não é uma permissão). */
 export type Mode = 'volunteer' | 'operator';
 const loadMode = (): Mode => (localStorage.getItem('beamly.mode') === 'volunteer' ? 'volunteer' : 'operator');
@@ -33,6 +33,7 @@ interface Store {
   bindings: Bindings;
   locale: Locale;
   margin: number;
+  brand: Brand | null;
   toast: string | null;
   /** preferência manual do Safe Mode (o estado efetivo é manual OU conteúdo no ar: ver useSafe) */
   safeManual: boolean;
@@ -58,12 +59,18 @@ interface Store {
 }
 
 let conn: Connection | null = null;
-const t0 = (l: Locale) => (k: MessageKey, v?: Record<string, string | number>) => translate(l, k, v);
+const t0 = (l: Locale, a?: Audience) => (k: MessageKey, v?: Record<string, string | number>) => translate(l, k, v, a);
+
+/** Props do logótipo para um palco. */
+export const stageLogo = (b: Brand | null) => (b?.logo ? { hash: b.logo, onSlides: b.logoOnSlides } : null);
+
+/** A Bíblia (separador, Bíblia rápida e Sense) só se esconde no modo evento. */
+export const useBible = () => useStore((s) => s.brand?.bible ?? true);
 
 export const useStore = create<Store>((set, get) => ({
   view: 'services', status: 'connecting', live: null, liveSlide: null, previewSlide: null, recoverySlide: null,
   services: [], serviceId: null, slides: [], moments: [], library: [], songs: [], media: [], devices: [], timers: [], timersAt: 0, bindings: DEFAULT_BINDINGS,
-  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(),
+  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, brand: null, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(),
 
   setMode: (mode) => { localStorage.setItem('beamly.mode', mode); set(mode === 'volunteer' ? { mode, view: 'services', quickFind: false } : { mode }); },
   setView: (view) => set({ view }),
@@ -89,7 +96,7 @@ export const useStore = create<Store>((set, get) => ({
       onMessage: (msg: ServerMessage) => {
         if (msg.type === 'state') {
           const prevService = get().live?.serviceId;
-          set({ live: msg.state, liveSlide: msg.liveSlide, previewSlide: msg.previewSlide, recoverySlide: msg.recoverySlide });
+          set({ live: msg.state, liveSlide: msg.liveSlide, previewSlide: msg.previewSlide, recoverySlide: msg.recoverySlide, brand: msg.brand });
           if (msg.state.serviceId && msg.state.serviceId !== prevService && !get().serviceId) void get().openService(msg.state.serviceId);
         } else if (msg.type === 'timers') {
           set({ timers: msg.timers, timersAt: Date.now() });
@@ -160,7 +167,8 @@ export const useStore = create<Store>((set, get) => ({
 
 export function useT() {
   const locale = useStore((s) => s.locale);
-  return t0(locale);
+  const audience = useStore((s) => s.brand?.kind);
+  return t0(locale, audience);
 }
 
 /** Estado efetivo do Safe Mode: o mesmo cálculo puro que o servidor aplica. */

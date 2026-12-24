@@ -1,10 +1,11 @@
-import { BookOpen, BookOpenText, Images, LibraryBig, MonitorSmartphone, Presentation, Search, Settings, SlidersHorizontal, UserRound, Wifi, WifiOff, type LucideIcon } from 'lucide-react';
+import { BookOpen, BookOpenText, Building2, Church, Images, LibraryBig, MonitorSmartphone, Presentation, Search, Settings, SlidersHorizontal, UserRound, Wifi, WifiOff, type LucideIcon } from 'lucide-react';
+import { mediaUrl } from '../api';
 import logo from '../assets/beamly-logo.svg';
-import { useStore, useT, type Mode, type View } from '../store';
+import { useBible, useStore, useT, type Mode, type View } from '../store';
 import { ProjectionToggle } from './ProjectionToggle';
 import { SafeToggle } from './SafeToggle';
 
-type NavKey = 'nav.services' | 'nav.library' | 'nav.bible' | 'nav.media' | 'nav.devices' | 'nav.settings';
+type NavKey = 'nav.services' | 'nav.library' | 'nav.bible' | 'nav.media' | 'nav.devices' | 'nav.profile' | 'nav.settings';
 interface Item { id: View; icon: LucideIcon; key: NavKey }
 
 /** Produção (o que se prepara e projeta) separada do Sistema (ligações e definições). */
@@ -16,6 +17,7 @@ const PRODUCTION: Item[] = [
 ];
 const SYSTEM: Item[] = [
   { id: 'devices', icon: MonitorSmartphone, key: 'nav.devices' },
+  { id: 'profile', icon: Church, key: 'nav.profile' },
   { id: 'settings', icon: Settings, key: 'nav.settings' },
 ];
 
@@ -56,6 +58,10 @@ function ModeSwitch() {
 export function Sidebar() {
   const t = useT();
   const volunteer = useStore((s) => s.mode) === 'volunteer';
+  const brand = useStore((s) => s.brand);
+  const bible = useBible();
+  const event = brand?.kind === 'event';
+  const setView = useStore((s) => s.setView);
   const status = useStore((s) => s.status);
   const setQuickFind = useStore((s) => s.setQuickFind);
   const setQuickBible = useStore((s) => s.setQuickBible);
@@ -66,6 +72,12 @@ export function Sidebar() {
     <nav className="side" aria-label="Beamly">
       {isMac() && <div className="titlebar-drag" aria-hidden />}
       <div className="side-logo"><img src={logo} alt="Beamly" /></div>
+      {brand && (brand.logo || brand.name) && (
+        <button type="button" className="side-church" data-testid="side-church" title={brand.name} disabled={volunteer} onClick={() => setView('profile')}>
+          {brand.logo && <img src={mediaUrl(brand.logo)} alt="" />}
+          <span>{brand.name}</span>
+        </button>
+      )}
 
       {!volunteer && (
         <button type="button" className="side-search" onClick={() => setQuickFind(true)} data-testid="side-search" title={t('nav.search')}>
@@ -76,23 +88,25 @@ export function Sidebar() {
       )}
 
       <div className="side-group" role="group">
-        {(volunteer ? PRODUCTION.slice(0, 1) : PRODUCTION).map((i) => <NavButton key={i.id} item={i} />)}
+        {(volunteer ? PRODUCTION.slice(0, 1) : PRODUCTION.filter((i) => bible || i.id !== 'bible')).map((i) => <NavButton key={i.id} item={i} />)}
       </div>
       {!volunteer && (
         <>
           <div className="side-sep" role="separator" />
           <div className="side-group" role="group">
-            {SYSTEM.map((i) => <NavButton key={i.id} item={i} />)}
+            {SYSTEM.map((i) => <NavButton key={i.id} item={event && i.id === 'profile' ? { ...i, icon: Building2 } : i} />)}
           </div>
         </>
       )}
 
       <div className="side-actions">
+        {bible && (
         <button type="button" className="btn side-btn" data-testid="quick-bible-open" title={t('qb.nav')} onClick={() => setQuickBible(true)}>
           <BookOpenText size={16} strokeWidth={1.75} aria-hidden />
           <span>{t('qb.nav')}</span>
           <kbd className="kbd">{mod}{combos.quickBible.toUpperCase()}</kbd>
         </button>
+        )}
         <ProjectionToggle />
         {!volunteer && <SafeToggle />}
       </div>
