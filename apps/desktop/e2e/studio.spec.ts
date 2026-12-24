@@ -1156,3 +1156,49 @@ test('fundo do culto: adicionar imagem do computador e aplicar de uma vez', asyn
     await studio.screenshot({ path: 'test-results/fundo.png' });
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('um fundo aplicado pela janela não é apagado pela edição seguinte', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-bged-'));
+  const { app, studio } = await launch(dir);
+  try {
+    await studio.evaluate(async () => {
+      await fetch('/api/program/create', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Culto', moments: [{ kind: 'welcome', title: 'Boas-vindas', items: [{ kind: 'notice', text: 'Olá' }] }] }) });
+    });
+    await studio.getByText('Culto', { exact: true }).first().click();
+    await openPanel(studio);
+    const editor = studio.getByTestId('prod-panel');
+    await expect(editor.locator('textarea').first()).toHaveValue('Olá');
+    await editor.getByTestId('bg-browse').click(); // atalho do editor para os fundos de natureza
+    await expect(studio.getByRole('dialog').getByTestId('pexels-setup')).toBeVisible(); // sem chave nos testes
+    await studio.keyboard.press('Escape');
+    await expect(studio.getByRole('dialog')).toHaveCount(0);
+    await studio.getByTestId('bg-open').click();
+    await expect(studio.getByTestId('bg-dialog').getByTestId('pexels-panel')).toBeVisible();
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpQcwAAAABJRU5ErkJggg==', 'base64');
+    await studio.getByTestId('bg-dialog').getByTestId('bg-file').setInputFiles({ name: 'ceu.png', mimeType: 'image/png', buffer: png });
+    await expect(studio.getByTestId('bg-dialog')).toHaveCount(0);
+    await editor.locator('textarea').first().fill('Olá a todos');
+    await expect(studio.getByTestId('save-state')).toHaveAttribute('data-state', 'saved', { timeout: 6000 });
+    const content = await studio.evaluate(async () => {
+      const [s] = await (await fetch('/api/services')).json();
+      return (await (await fetch(`/api/services/${s.id}/slides`)).json())[0].content;
+    });
+    expect([content.text, content.backgroundKind]).toEqual(['Olá a todos', 'image']);
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a prévia mostra o texto mesmo quando o conteúdo chega logo após o monitor aparecer', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-preview-'));
+  const { app, studio } = await launch(dir);
+  try {
+    await studio.evaluate(async () => {
+      await fetch('/api/program/create', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: 'Culto', moments: [{ kind: 'welcome', title: 'Boas-vindas', items: [{ kind: 'notice', text: 'PRIMEIRO' }] }] }) });
+    });
+    await studio.reload();
+    await studio.getByText('Culto', { exact: true }).first().click();
+    await studio.waitForTimeout(1500);
+    // o texto tem de estar na camada VISÍVEL (opacidade 1) do primeiro monitor, não só no DOM
+    const visible = await studio.evaluate(() => [...document.querySelector('[style*="width: 1920px"]')!.children].find((l) => (l as HTMLElement).style.opacity === '1')?.textContent);
+    expect(visible).toBe('PRIMEIRO');
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});

@@ -3,6 +3,7 @@ import { Ban, ImagePlus } from 'lucide-react';
 import { api, mediaUrl, type MediaRow } from '../api';
 import { useStore, useT } from '../store';
 import { Ic, Modal } from '../ui';
+import { PexelsPanel } from './Pexels';
 
 export const MEDIA_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm';
 
@@ -51,7 +52,7 @@ export function BackgroundDialog({ open, onOpenChange, added }: { open: boolean;
   const moment = moments.find((m) => m.id === slide?.momentId);
   const [scope, setScope] = useState<Scope>('service');
   const [over, setOver] = useState(false);
-  useEffect(() => { if (open) setScope(moment ? 'moment' : 'service'); }, [open]);
+  useEffect(() => { if (open) setScope((moment ? 'moment' : 'service')); }, [open]);
 
   const apply = async (mediaId: string | null) => {
     if (!serviceId || !slide) return;
@@ -70,7 +71,7 @@ export function BackgroundDialog({ open, onOpenChange, added }: { open: boolean;
   ];
 
   return (
-    <Modal open={open} onOpenChange={onOpenChange} title={t('bg.title')} wide>
+    <Modal open={open} onOpenChange={onOpenChange} title={t('bg.title')} width={880}>
       <div data-testid="bg-dialog" className="bg-drop" data-over={over}
         onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); e.stopPropagation(); setOver(false); void upload(e.dataTransfer.files).then((m) => { if (m) void apply(m.hash); }); }}>
@@ -81,6 +82,7 @@ export function BackgroundDialog({ open, onOpenChange, added }: { open: boolean;
               style={{ borderColor: scope === s.id ? 'var(--color-brand)' : undefined }} onClick={() => setScope(s.id)}>{s.label}</button>
           ))}
         </div>
+        <div className="bg-scroll">
         <label className="lbl">{t('bg.pick')}</label>
         <div className="bg-grid">
           <AddMediaTile className="bg-tile" onAdded={(m) => void apply(m.hash)} />
@@ -88,6 +90,9 @@ export function BackgroundDialog({ open, onOpenChange, added }: { open: boolean;
           {media.map((m) => (
             <button key={m.hash} type="button" className="bg-tile" title={m.originalName} aria-current={added === m.hash ? 'true' : undefined} data-testid="bg-media" onClick={() => void apply(m.hash)}><Thumb media={m} /></button>
           ))}
+        </div>
+        <label className="lbl">{t('px.tab')} · Pexels</label>
+        <PexelsPanel onPick={(hash) => void apply(hash)} />
         </div>
         <p className="mb-0 text-xs text-muted">{t('bg.hint')}</p>
       </div>

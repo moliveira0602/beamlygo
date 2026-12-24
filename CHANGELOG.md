@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1 — 2026-12-24
+- **Fundos da Pexels na janela Fundo:** as fotos de natureza aparecem logo ali, por categoria; um clique descarrega a foto e aplica-a (no slide, no momento ou no culto todo). O editor e a janela de novo slide ganham o botão **Fundos de natureza**.
+- **Correção:** a prévia (e o projetor) podiam ficar pretos quando o conteúdo chegava logo após o monitor aparecer.
+- **Texto longo:** mais espaço em cima e embaixo do texto projetado (10% da altura em vez de 5%).
+- **Correção:** um fundo aplicado pela janela **Fundo** com o editor aberto já não é apagado pela edição seguinte.
+
 ## 0.6.0 — 2026-12-24
 - **Fundos:** botão **Fundo** na barra do culto para escolher a imagem ou o vídeo e aplicar só no slide, no momento ou no culto todo. **Adicionar imagem** envia direto do computador (também no editor), e pode arrastar-se o ficheiro para cima do culto.
 - **Modo Voluntário:** o botão grande **Avançar** mostra sempre o que está em **A seguir**; tocar na lista escolhe o que vem a seguir sem mexer no ecrã. A lista mostra os momentos, a coluna de cultos sai (há um seletor quando há vários) e "Mostrar na tela" deixa de ser um botão à parte.

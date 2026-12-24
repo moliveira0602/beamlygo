@@ -14,7 +14,8 @@ export function ExtLink({ url, children, className }: { url: string; children: R
 
 const ERROR_KEYS = ['invalid_key', 'rate_limited', 'offline', 'upstream', 'expired', 'too_big'] as const;
 
-export function PexelsPanel() {
+/** Sem `onPick` guarda a foto na Multimédia; com `onPick` (janela "Fundo") um clique na foto usa-a logo. */
+export function PexelsPanel({ onPick }: { onPick?: (hash: string) => void } = {}) {
   const t = useT();
   const { refresh, notify } = useStore();
   const [configured, setConfigured] = useState<boolean | null>(null);
@@ -68,13 +69,13 @@ export function PexelsPanel() {
   };
 
   const use = async (p: PexelsPhoto) => {
-    if (busy || saved.has(p.id)) return;
-    setBusy(p.id);
+    if (busy || (!onPick && saved.has(p.id))) return;
+    setBusy(p.id); setError(null);
     try {
-      await api.pexelsUse(p.id);
+      const m = await api.pexelsUse(p.id);
       setSaved((s) => new Set(s).add(p.id));
       await refresh('media');
-      notify(t('px.savedToast'));
+      if (onPick) onPick(m.hash); else notify(t('px.savedToast'));
     } catch (e) { setError(codeOf(e)); }
     finally { setBusy(null); }
   };
@@ -109,14 +110,20 @@ export function PexelsPanel() {
       {error && error !== 'invalid_key' && <div className="mb-3 rounded-md border p-2" style={{ borderColor: 'var(--color-live)' }} role="alert" data-testid="pexels-error">{errorText(error)}</div>}
 
       {photos.length === 0 && !loading && !error && <p className="text-muted" data-testid="pexels-empty">{t('px.empty')}</p>}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3" data-testid="pexels-grid">
+      <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(auto-fill, minmax(${onPick ? 170 : 220}px, 1fr))` }} data-testid="pexels-grid">
         {photos.map((p) => (
           <figure key={p.id} className="m-0 overflow-hidden rounded-md border border-line bg-panel" data-testid="pexels-tile">
             <div className="group relative aspect-video bg-black">
               <img src={`/api/pexels/thumb/${p.id}`} alt={p.alt} loading="lazy" className="h-full w-full object-cover" />
-              <button className={`btn absolute bottom-2 right-2 ${saved.has(p.id) ? '' : 'btn-primary'}`} disabled={busy === p.id || saved.has(p.id)} data-testid="pexels-use" onClick={() => void use(p)}>
-                {saved.has(p.id) ? <><Ic icon={Check} /> {t('px.saved')}</> : busy === p.id ? <Ic icon={Loader2} /> : <><Ic icon={ImagePlus} /> {t('px.use')}</>}
-              </button>
+              {onPick ? (
+                <button type="button" className="px-pick" disabled={busy !== null} data-testid="pexels-use" aria-label={`${t('px.use')}: ${p.alt}`} onClick={() => void use(p)}>
+                  {busy === p.id && <Ic icon={Loader2} size={22} />}
+                </button>
+              ) : (
+                <button className={`btn absolute bottom-2 right-2 ${saved.has(p.id) ? '' : 'btn-primary'}`} disabled={busy === p.id || saved.has(p.id)} data-testid="pexels-use" onClick={() => void use(p)}>
+                  {saved.has(p.id) ? <><Ic icon={Check} /> {t('px.saved')}</> : busy === p.id ? <Ic icon={Loader2} /> : <><Ic icon={ImagePlus} /> {t('px.use')}</>}
+                </button>
+              )}
             </div>
             <figcaption className="truncate p-2 text-xs text-muted"><ExtLink url={p.photographerUrl}>{t('px.photoBy', { name: p.photographer })}</ExtLink></figcaption>
           </figure>
@@ -130,7 +137,7 @@ export function PexelsPanel() {
       <p className="mb-0 mt-4 text-xs text-muted">{t('px.note')}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted">
         <ExtLink url="https://www.pexels.com/">{t('px.powered')}</ExtLink>
-        {fromEnv ? <span>{t('px.keyFromEnv')}</span> : <>
+        {onPick ? null : fromEnv ? <span>{t('px.keyFromEnv')}</span> : <>
           <button className="link-btn" data-testid="pexels-key-change" onClick={() => setEditingKey((v) => !v)}>{t('px.keyChange')}</button>
           <button className="link-btn" data-testid="pexels-key-remove" onClick={() => void saveKey(null)}>{t('px.keyRemove')}</button>
         </>}

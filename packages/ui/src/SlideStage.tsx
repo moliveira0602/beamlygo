@@ -43,7 +43,7 @@ function preload(url: string | null, kind: 'image' | 'video' | null): Promise<vo
 }
 
 /** Respiro do texto (px no palco 1920×1080), além da margem do projetor: com margem 0 o texto não cola na borda. */
-const TEXT_PADDING = '54px 96px';
+const TEXT_PADDING = '110px 96px';
 
 function Layer({ data, visible, marginPct, mediaUrl, onOverflow }: {
   data: LayerData; visible: boolean; marginPct: number; mediaUrl: (h: string) => string; onOverflow?: (o: boolean) => void;
@@ -104,6 +104,9 @@ export function SlideStage({ slide, blank = false, marginPct = 0, mediaUrl, clas
   const [layers, setLayers] = useState<[LayerData, LayerData]>([{ key: 'a', content: null }, { key: 'b', content: null }]);
   const [front, setFront] = useState(0);
   const seq = useRef(0);
+  // Camada de destino da última troca. Ref e valor explícito: com duas trocas no mesmo frame, alternar o estado
+  // voltava à camada vazia e o ecrã ficava preto.
+  const frontRef = useRef(0);
 
   useLayoutEffect(() => {
     const el = wrap.current; if (!el) return;
@@ -120,15 +123,16 @@ export function SlideStage({ slide, blank = false, marginPct = 0, mediaUrl, clas
     const url = content?.backgroundMediaId ? mediaUrl(content.backgroundMediaId) : null;
     void preload(url, content?.backgroundKind ?? null).then(() => {
       if (mine !== seq.current) return; // chegou um estado mais novo
+      const oldFront = frontRef.current;
+      const back = oldFront === 0 ? 1 : 0;
+      frontRef.current = back;
       setLayers((prev) => {
-        const back = front === 0 ? 1 : 0;
         const next: [LayerData, LayerData] = [prev[0], prev[1]];
         next[back] = { key: `${ident}:${mine}`, content };
         return next;
       });
-      const oldFront = front;
       requestAnimationFrame(() => {
-        setFront((f) => (f === 0 ? 1 : 0));
+        setFront(frontRef.current);
         // Depois do fade, esvazia a camada escondida: não deixa texto antigo no DOM nem um vídeo
         // de fundo a tocar às escuras durante horas (CPU/memória num culto longo).
         window.setTimeout(() => {

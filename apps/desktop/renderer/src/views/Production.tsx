@@ -11,6 +11,7 @@ import { Empty, Ic, Modal } from '../ui';
 import { LibraryList } from './LibraryView';
 import { SongPicker } from './Songs';
 import { AddMediaTile, BackgroundDialog, Thumb, useUpload } from './Background';
+import { PexelsPanel } from './Pexels';
 import { FlowPanel, fmtDuration, StateChip, useMomentViews } from './Flow';
 import { ReadyCheck } from './ReadyCheck';
 import { StageMessageBar } from './StageMessage';
@@ -50,12 +51,17 @@ function ThemePicker({ value, onChange, onApplyAll }: { value: string | null | u
 
 /** Seletor de fundo de um slide: "Adicionar imagem" envia do computador e aplica logo. */
 export function BackgroundPicker({ value, onChange }: { value: string | null; onChange(hash: string | null, kind: 'image' | 'video' | null): void }) {
+  const [nature, setNature] = useState(false);
   const media = useStore((s) => s.media);
   const t = useT();
   const pick = (m: { hash: string; mime: string } | null) => onChange(m?.hash ?? null, m ? (m.mime.startsWith('video') ? 'video' : 'image') : null);
   return (
     <div className="flex flex-wrap gap-1.5">
       <AddMediaTile className="btn" onAdded={pick} />
+      <button type="button" className="btn" data-testid="bg-browse" onClick={() => setNature(true)}><Ic icon={ImageIcon} /> {t('px.tab')}</button>
+      <Modal open={nature} onOpenChange={setNature} title={`${t('px.tab')} · Pexels`} width={880}>
+        <div className="bg-scroll"><PexelsPanel onPick={(hash) => { setNature(false); pick({ hash, mime: 'image/jpeg' }); }} /></div>
+      </Modal>
       <button className="btn" style={{ borderColor: value === null ? 'var(--color-brand)' : undefined }} onClick={() => pick(null)}>{t('slide.noBackground')}</button>
       {media.map((m: MediaRow) => (
         <button key={m.hash} onClick={() => pick(m)} title={m.originalName} className="h-12 w-20 overflow-hidden rounded border p-0" style={{ borderColor: value === m.hash ? 'var(--color-brand)' : 'var(--color-line)' }}><Thumb media={m} /></button>
@@ -142,6 +148,7 @@ function Editor() {
   const [stageNote, setStageNote] = useState('');
   const pending = useRef<{ id: string; content?: SlideContentInput; note?: string; stageNote?: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const inflight = useRef(0);
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
 
   const flush = async () => {
@@ -151,9 +158,11 @@ function Editor() {
     let failed = false;
     const bad = () => { failed = true; };
     setSaveState('saving');
+    inflight.current++;
     if (p.content) await api.updateSlide(p.id, p.content).catch(bad);
     if (p.note !== undefined) await api.setNote(p.id, p.note).catch(bad);
     if (p.stageNote !== undefined) await api.setStageNote(p.id, p.stageNote).catch(bad);
+    inflight.current--;
     setSaveState(failed ? 'failed' : 'saved');
     if (serviceId && p.content && !failed) void useStore.getState().refresh('slides');
   };
@@ -175,6 +184,8 @@ function Editor() {
     return () => { void flush(); };
   }, [slide?.id]);
   void openService;
+  // O fundo pode mudar por fora (janela "Fundo"): recarrega, senão a próxima tecla gravava o conteúdo antigo por cima.
+  useEffect(() => { if (slide && !pending.current && inflight.current === 0) setC({ ...slide.content }); }, [slide?.rev]);
 
   if (!slide || !c) return <Empty>{t('slide.empty')}</Empty>;
   const set = (patch: Partial<SlideContentInput>) => { const next = { ...c, ...patch }; setC(next); queue({ content: next }); };
