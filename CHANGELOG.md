@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.2 — 2026-12-24
+- **Testes:** o arranque dos testes e2e já não rebenta quando uma janela (o splash) fecha enquanto se procura o Studio, e o teste da Projeção deixa de contar janelas já fechadas. No CI, um teste que falhe é repetido até 2 vezes, com rasto, e aparece como "flaky" em vez de esconder o problema. Sem alterações ao código do app.
+
 ## 0.4.1 — 2026-12-24
 - **Interface:** todas as abas (Biblioteca, Bíblia, Multimédia, Dispositivos e Configurações) seguem o mesmo padrão: cabeçalho igual, com o título, os separadores e as ações à direita, e o conteúdo em largura total, com os cartões em grelha em vez de colunas estreitas à esquerda. Dispositivos passa a duas colunas equilibradas e os estados vazios ficam centrados.
 

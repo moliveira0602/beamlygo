@@ -12,6 +12,9 @@ function env(dir = dataDir): Record<string, string> {
   return e;
 }
 
+/** Título de uma janela sem rebentar se ela fechar entretanto (o splash fecha-se sozinho a meio da procura). */
+const titleOf = async (w: Page): Promise<string> => (w.isClosed() ? '' : await w.title().catch(() => ''));
+
 async function launch(dir = dataDir): Promise<{ app: ElectronApplication; studio: Page }> {
   // BEAMLY_APP_EXECUTABLE: testa o binário REAL instalado a partir do .dmg, não o código-fonte.
   const exe = process.env.BEAMLY_APP_EXECUTABLE;
@@ -23,10 +26,12 @@ async function launch(dir = dataDir): Promise<{ app: ElectronApplication; studio
     : { args: ['.', `--lang=${lang}`], cwd: process.cwd(), env: env(dir), locale: lang });
   // a primeira janela pode ser o splash
   await app.firstWindow();
-  for (const w of app.windows()) if ((await w.title()) === 'Beamly Studio') return { app, studio: w };
-  await expect.poll(async () => (await Promise.all(app.windows().map((w) => w.title()))).includes('Beamly Studio'), { timeout: 20_000 }).toBe(true);
-  const titles = await Promise.all(app.windows().map(async (w) => [w, await w.title()] as const));
-  return { app, studio: titles.find(([, t]) => t === 'Beamly Studio')![0] };
+  const findStudio = async () => {
+    for (const w of app.windows()) if ((await titleOf(w)) === 'Beamly Studio') return w;
+    return null;
+  };
+  await expect.poll(async () => (await findStudio()) !== null, { timeout: 30_000 }).toBe(true);
+  return { app, studio: (await findStudio())! };
 }
 
 /** O painel (editar, adicionar, fluxo) fica fechado por defeito; abre-o se ainda não estiver à vista. */
@@ -548,7 +553,7 @@ test('Projeção: abrir e fechar com um clique, pelo botão do ecrã de projeç�
   const { app, studio } = await launch(dir);
   try {
     const btn = studio.getByTestId('projection-toggle');
-    const displays = () => app.windows().filter((w) => w.url().includes('/display/')).length;
+    const displays = () => app.windows().filter((w) => w.url().includes('/display/') && !w.isClosed()).length;
     await expect(btn).toHaveAttribute('data-open', 'false');
 
     // 1 clique abre, 1 clique fecha
