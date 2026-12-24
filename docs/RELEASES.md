@@ -3,7 +3,7 @@
 ## Estado real
 | Artefacto | Estado |
 |---|---|
-| `Beamly-0.7.0-arm64.dmg` (macOS Apple Silicon) | ⬜ ainda não gerado (o último é o 0.6.1, testado mas **não assinado nem notarizado**). |
+| `Beamly-0.7.0-arm64.dmg` (macOS Apple Silicon) | ✅ gerado, montado, e2e a passar no binário instalado. **NÃO assinado nem notarizado.** |
 | macOS x64 / universal | ⬜ não gerado |
 | Windows NSIS x64 (`Beamly-X.Y.Z-x64.exe`) | 🟡 **gerado** (cross-build a partir do macOS com `pnpm dist:win`; o conteúdo do `app.asar` foi verificado), mas **nunca executado num Windows**. **NÃO assinado**: o SmartScreen avisa ("Mais informações" → "Executar mesmo assim") e o Firewall pergunta ao ligar o Remote na rede. |
 | Atualizações automáticas (`electron-updater`) | ⬜ não implementado |
