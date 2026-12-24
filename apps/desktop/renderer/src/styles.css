@@ -98,8 +98,8 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; }
 /* ── Produção: o que está no ar manda; o painel de edição fica à parte ───────────────────────── */
 .svc-col { width: clamp(212px, 17vw, 240px); }
 .svc-col .btn { white-space: nowrap; font-size: 13px; }
-/* Ecrãs médios com o painel aberto: a lista de cultos recolhe, para os monitores não ficarem minúsculos. */
-@media (min-width: 1200px) and (max-width: 1439px) { main:has(#prod-panel) .svc-col { display: none; } }
+/* Com o painel aberto em janelas abaixo de 1440, a lista de cultos recolhe para os monitores terem espaço. */
+@media (max-width: 1439px) { main:has(#prod-panel) .svc-col { display: none; } }
 .prod-list { width: clamp(240px, 21vw, 300px); }
 .prod-main { container: prod / inline-size; }
 .prod-monitors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -110,8 +110,9 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; }
 }
 .prod-panel { width: 392px; background: var(--color-bg); }
 @media (max-width: 1199px) {
-  /* Janelas estreitas: o painel sobrepõe-se em vez de espremer os monitores. */
-  .prod-panel { position: absolute; top: 0; right: 0; bottom: 0; z-index: 20; max-width: 100%; box-shadow: -14px 0 32px rgba(0, 0, 0, .5); }
+  /* Janelas estreitas: tudo encolhe, mas o painel nunca se sobrepõe: tapava o "ao vivo" e a mensagem para o palco. */
+  main:has(#prod-panel) .prod-list { width: 212px; }
+  .prod-panel { width: 340px; }
 }
 @media (max-width: 1099px) {
   /* Barra lateral compacta: só ícones (os nomes ficam no title). */

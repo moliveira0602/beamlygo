@@ -328,6 +328,8 @@ test('Remote por QR: emparelhar, controlar o Display pela rede, isolamento, revo
 test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem silenciosa e isolamento do Display', async () => {
   const dir3 = mkdtempSync(join(tmpdir(), 'beamly-e2e-stage-'));
   const { app, studio } = await launch(dir3);
+  // janela no tamanho mínimo permitido: o painel lateral não pode tapar controlos
+  await app.evaluate(({ BrowserWindow }) => { BrowserWindow.getAllWindows().find((w) => w.getTitle().includes('Studio'))?.setSize(1100, 680); });
   const nav = (re: RegExp) => studio.getByRole('button', { name: re }).first();
   const json = { 'content-type': 'application/json' };
 

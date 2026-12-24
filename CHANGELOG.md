@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 — 2026-12-24
+
+- **Janelas pequenas (portáteis, Windows com escala de 125%):** o painel lateral já não se sobrepõe ao "Ao vivo" nem ao botão da mensagem para o palco; a lista de cultos e a de slides encolhem para lhe dar lugar.
+
 ## 0.10.0 — 2026-12-24
 
 - Central: cada monitor aberto mostra uma miniatura ao vivo do que está no ecrã.
