@@ -1,6 +1,6 @@
 import { api } from '../api';
 import { useSafe, useStore, useT } from '../store';
-import { Empty, EmptyState, Ic } from '../ui';
+import { Empty, EmptyState, Ic, Page, TabBar } from '../ui';
 import { BookOpen, LibraryBig, Music, Presentation, X } from 'lucide-react';
 import { useState } from 'react';
 import { SongsView } from './Songs';
@@ -12,9 +12,9 @@ export function LibraryList({ insertInto }: { insertInto?: string | null }) {
   const t = useT();
   if (library.length === 0) return <Empty>{t('lib.empty')}</Empty>;
   return (
-    <ul className="m-0 list-none overflow-auto p-2">
+    <ul className={insertInto ? 'm-0 list-none overflow-auto p-2' : 'page-grid m-0 list-none p-0'}>
       {library.map((it) => (
-        <li key={it.id} className="mb-1.5 flex items-center gap-2 rounded-md border border-line bg-panel p-2">
+        <li key={it.id} className={`flex items-center gap-2 rounded-md border border-line bg-panel p-2${insertInto ? ' mb-1.5' : ''}`}>
           <div className="min-w-0 flex-1">
             <div className="truncate font-semibold"><Ic icon={it.kind === 'song' ? Music : BookOpen} /> {it.title}</div>
             <div className="text-xs text-muted">{t('lib.items', { n: it.contents.length })}</div>
@@ -35,24 +35,11 @@ export function LibraryView() {
   const setView = useStore((s) => s.setView);
   const [tab, setTab] = useState<'songs' | 'other'>('songs');
   return (
-    <div className="flex min-h-0 flex-1 flex-col" data-testid="library-view">
-      <div className="flex items-end gap-4 px-6 pt-5">
-        <h2 style={{ margin: 0 }}>{t('nav.library')}</h2>
-        <div className="flex gap-1" role="tablist">
-          {(['songs', 'other'] as const).map((k) => (
-            <button key={k} role="tab" aria-selected={tab === k} className="btn" data-testid={`lib-tab-${k}`} style={{ borderColor: tab === k ? 'var(--color-brand)' : undefined }} onClick={() => setTab(k)}>{k === 'songs' ? t('song.tab.songs') : t('song.tab.other')}</button>
-          ))}
-        </div>
-      </div>
-      <div className="mt-3 flex min-h-0 flex-1 flex-col border-t border-line">
-        {tab === 'songs' ? <SongsView /> : (
-          <div className="flex-1 overflow-auto p-6">
-            {empty
-              ? <EmptyState icon={LibraryBig} title={t('lib.emptyTitle')} text={t('lib.emptyText')}><button className="btn btn-primary" onClick={() => setView('services')}><Ic icon={Presentation} /> {t('lib.goServices')}</button></EmptyState>
-              : <div className="max-w-xl"><LibraryList /></div>}
-          </div>
-        )}
-      </div>
-    </div>
+    <Page title={t('nav.library')} testId="library-view" flush={tab === 'songs'}
+      tabs={<TabBar<'songs' | 'other'> prefix="lib-tab" value={tab} onChange={setTab} tabs={[{ id: 'songs', label: t('song.tab.songs') }, { id: 'other', label: t('song.tab.other') }]} />}>
+      {tab === 'songs' ? <SongsView /> : empty
+        ? <EmptyState icon={LibraryBig} title={t('lib.emptyTitle')} text={t('lib.emptyText')}><button className="btn btn-primary" onClick={() => setView('services')}><Ic icon={Presentation} /> {t('lib.goServices')}</button></EmptyState>
+        : <LibraryList />}
+    </Page>
   );
 }

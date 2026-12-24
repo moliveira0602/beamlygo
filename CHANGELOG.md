@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.1 — 2026-12-24
+- **Interface:** todas as abas (Biblioteca, Bíblia, Multimédia, Dispositivos e Configurações) seguem o mesmo padrão: cabeçalho igual, com o título, os separadores e as ações à direita, e o conteúdo em largura total, com os cartões em grelha em vez de colunas estreitas à esquerda. Dispositivos passa a duas colunas equilibradas e os estados vazios ficam centrados.
+
 ## 0.4.0 — 2026-12-24
 - **Beamly Sense (referências bíblicas):** na Bíblia rápida (⌘B) o botão **Sense** analisa o que foi dito ou escrito («abram em João três dezasseis») e propõe as passagens com confiança alta, média ou baixa, confirmadas na tradução instalada e com pré-visualização. Entende números por extenso (pt-PT e pt-BR), livros numerados («primeira de Coríntios»), intervalos, listas e várias referências por frase; só aceita nomes completos de livros. Só sugere: quem projeta é o operador, com Enter. O que a tradução não tem fica «não existe» e não se pode usar. A transcrição nunca é guardada; o histórico da sessão só tem referências, em memória.
 - **Ainda não há voz:** o microfone e o reconhecimento local (offline) ficam para a segunda ronda.

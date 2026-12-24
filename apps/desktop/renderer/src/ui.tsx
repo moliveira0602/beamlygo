@@ -36,3 +36,34 @@ export function EmptyState({ icon, title, text, children }: { icon: LucideIcon; 
     </div>
   );
 }
+
+/**
+ * Padrão de TODAS as abas (Biblioteca, Bíblia, Multimédia, Dispositivos, Configurações): cabeçalho com o título,
+ * separadores e ações à direita, barra de ferramentas opcional e corpo em LARGURA TOTAL (sem colunas estreitas).
+ * `flush` entrega o corpo sem margens nem rolagem, para áreas que gerem o seu próprio espaço (listas com painel).
+ */
+export function Page({ title, tabs, actions, toolbar, flush = false, testId, children }: { title: string; tabs?: ReactNode; actions?: ReactNode; toolbar?: ReactNode; flush?: boolean; testId?: string; children: ReactNode }) {
+  return (
+    <div className="page" data-testid={testId}>
+      <header className="page-head">
+        <h2>{title}</h2>
+        {tabs}
+        {actions && <div className="page-actions">{actions}</div>}
+      </header>
+      {toolbar && <div className="page-toolbar">{toolbar}</div>}
+      <div className={flush ? 'page-flush' : 'page-body'}>{children}</div>
+    </div>
+  );
+}
+
+/** Separadores iguais em todas as abas. `prefix` dá os data-testid (`${prefix}-${id}`). */
+export function TabBar<T extends string>({ tabs, value, onChange, prefix }: { tabs: ReadonlyArray<{ id: T; label: string }>; value: T; onChange(id: T): void; prefix: string }) {
+  return (
+    <div className="page-tabs" role="tablist">
+      {tabs.map((x) => (
+        <button key={x.id} type="button" role="tab" aria-selected={value === x.id} className="btn" data-testid={`${prefix}-${x.id}`}
+          style={{ borderColor: value === x.id ? 'var(--color-brand)' : undefined }} onClick={() => onChange(x.id)}>{x.label}</button>
+      ))}
+    </div>
+  );
+}

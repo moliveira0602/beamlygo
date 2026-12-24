@@ -4,7 +4,7 @@ import type { BibleTranslation } from '@beamly/protocol';
 import { api, ApiError, type BibleHit, type BibleLookup } from '../api';
 import type { BiblePick } from '../bridge';
 import { useStore, useT } from '../store';
-import { Empty, Modal } from '../ui';
+import { Empty, Modal, Page } from '../ui';
 
 const PRIMARY_KEY = 'beamly.bible.primary';
 export const biblePreferred = (): string | null => { try { return localStorage.getItem(PRIMARY_KEY); } catch { return null; } };
@@ -176,15 +176,14 @@ export function BibleView() {
 
   if (translations.length === 0) {
     return (
-      <div className="flex-1 overflow-auto p-6">
-        <h2 className="mt-0">{t('bible.title')}</h2>
-        <div className="max-w-xl rounded-md border border-line bg-panel p-5" data-testid="bible-empty">
+      <Page title={t('bible.title')} testId="bible-view">
+        <div className="page-card" data-testid="bible-empty">
           <strong>{t('bible.empty')}</strong>
           <p className="text-[13px] text-muted">{t('bible.emptyWhy')}</p>
           <button className="btn btn-primary" data-testid="bible-import" onClick={() => setImportOpen(true)}>{t('bible.import')}</button>
         </div>
         <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} onInstalled={() => void load()} />
-      </div>
+      </Page>
     );
   }
 
@@ -193,11 +192,11 @@ export function BibleView() {
   const byKey = cols.map((c) => new Map(c.verses.map((v) => [`${v.chapter}:${v.verse}`, v.text])));
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-end gap-3 border-b border-line bg-panel px-4 py-3">
+    <Page title={t('bible.title')} testId="bible-view"
+      actions={<button className="btn" data-testid="bible-import" onClick={() => setImportOpen(true)}>{t('bible.import')}</button>}
+      toolbar={<div className="flex flex-wrap items-end gap-3">
         <div className="min-w-[260px] flex-1">
-          <label className="lbl" style={{ marginTop: 0 }}>{t('bible.title')}</label>
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('bible.searchPlaceholder')} data-testid="bible-q" />
+          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('bible.searchPlaceholder')} aria-label={t('bible.searchPlaceholder')} data-testid="bible-q" />
         </div>
         <div><label className="lbl" style={{ marginTop: 0 }}>{t('bible.translation')}</label>
           <select value={primary ?? ''} onChange={(e) => setPrimary(e.target.value)} data-testid="bible-primary">{translations.map((x) => <option key={x.id} value={x.id}>{x.abbreviation} · {x.name}</option>)}</select></div>
@@ -208,10 +207,8 @@ export function BibleView() {
               {translations.filter((x) => x.id !== primary).map((x) => <option key={x.id} value={x.id}>{x.abbreviation} · {x.name}</option>)}
             </select></div>
         )}
-        <button className="btn" data-testid="bible-import" onClick={() => setImportOpen(true)}>{t('bible.import')}</button>
-      </div>
-
-      <div className="min-h-0 flex-1 overflow-auto p-4">
+      </div>}>
+      <>
         {hint && <div className="mb-3 text-[13px] text-muted" data-testid="bible-hint">{hint}</div>}
         {lookup && rows.length > 0 && (
           <section data-testid="bible-passage">
@@ -249,10 +246,10 @@ export function BibleView() {
         )}
         {!q.trim() && <Empty>{t('bible.searchPlaceholder')}</Empty>}
 
-        <h4 className="mb-2 mt-8">{t('bible.manage')}</h4>
-        <div className="grid max-w-3xl gap-2">
+        <h4 className="mb-3 mt-8">{t('bible.manage')}</h4>
+        <div className="page-grid">
           {translations.map((x) => (
-            <div key={x.id} className="flex items-center gap-3 rounded-md border border-line bg-panel p-3" data-testid="bible-installed">
+            <div key={x.id} className="page-card flex items-center gap-3" data-testid="bible-installed">
               <div className="flex-1"><div className="font-semibold">{x.abbreviation} · {x.name}</div>
                 <div className="text-xs text-muted">{x.language} · {x.verseCount} · {t(`bible.license.${x.license}`)}{x.licenseNote ? ` — ${x.licenseNote}` : ''}</div>
                 {x.license === 'user-licensed' && <div className="text-xs text-muted">{t('bible.licenseLocal')}</div>}</div>
@@ -260,7 +257,7 @@ export function BibleView() {
             </div>
           ))}
         </div>
-      </div>
+      </>
 
       <ImportDialog open={importOpen} onClose={() => setImportOpen(false)} onInstalled={() => void load()} />
       <Modal open={!!removing} onOpenChange={(o) => !o && setRemoving(null)} title={t('bible.remove')}>
@@ -270,6 +267,6 @@ export function BibleView() {
           <button className="btn btn-live" data-testid="bible-remove-confirm" onClick={() => void remove()}>{t('bible.remove')}</button>
         </div>
       </Modal>
-    </div>
+    </Page>
   );
 }

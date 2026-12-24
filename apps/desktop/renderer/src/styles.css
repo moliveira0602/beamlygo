@@ -217,3 +217,23 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; }
 .sc-btn { padding: 3px 9px; font-size: 12px; }
 .sc-link { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--color-muted); font-size: 12px; cursor: pointer; text-decoration: underline; }
 .sc-press { padding: 3px 10px; border-radius: 999px; border: 1px dashed var(--color-brand); color: var(--color-brand); font-size: 12px; }
+
+/* ───── padrão das abas (componente Page): largura total, cabeçalho e grelha de cartões iguais em todas ───── */
+.page { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; }
+.page-head { display: flex; align-items: center; gap: 16px; min-height: 62px; padding: 12px 24px; border-bottom: 1px solid var(--color-line); }
+.page-head h2 { margin: 0; font-size: 20px; }
+.page-tabs { display: flex; gap: 4px; }
+.page-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.page-toolbar { padding: 12px 24px; border-bottom: 1px solid var(--color-line); background: var(--color-panel); }
+.page-body { flex: 1; min-height: 0; overflow: auto; padding: 24px; }
+.page-flush { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; }
+/* os cartões repartem a largura toda: uma coluna em janelas estreitas, mais colunas quando há espaço */
+.page-grid { display: grid; align-items: start; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.page-card { border: 1px solid var(--color-line); border-radius: 8px; background: var(--color-panel); padding: 16px; min-width: 0; }
+.page-card > h3:first-child { margin-top: 0; }
+.page-span { grid-column: 1 / -1; }
+.page .empty-state { max-width: 520px; margin: 24px auto; align-items: center; text-align: center; }
+/* cartões de alturas diferentes (Dispositivos): colunas que se equilibram, sem buracos à direita */
+.page-masonry { column-count: 1; column-gap: 16px; }
+@media (min-width: 900px) { .page-masonry { column-count: 2; } }
+.page-masonry > * { break-inside: avoid; margin-bottom: 16px; }

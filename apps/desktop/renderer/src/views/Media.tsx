@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ExtLink, PexelsPanel } from './Pexels';
 import { api, mediaUrl } from '../api';
 import { useStore, useT } from '../store';
-import { EmptyState, Ic } from '../ui';
+import { EmptyState, Ic, Page, TabBar } from '../ui';
 import { Images, Upload } from 'lucide-react';
 
 const fmt = (n: number) => (n > 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.ceil(n / 1024)} KB`);
@@ -22,18 +22,13 @@ export function MediaView() {
   };
 
   return (
-    <div className="flex-1 overflow-auto p-6">
-      <div className="mb-1 flex items-center gap-3">
-        <h2 className="m-0">{t('nav.media')}</h2>
+    <Page title={t('nav.media')} testId="media-view"
+      tabs={<TabBar<'mine' | 'pexels'> prefix="media-tab" value={tab} onChange={setTab} tabs={[{ id: 'mine', label: t('px.mine') }, { id: 'pexels', label: t('px.tab') }]} />}
+      actions={<>
         <button className="btn btn-primary" onClick={() => input.current?.click()}><Ic icon={Upload} /> {t('media.upload')}</button>
         <input ref={input} type="file" multiple hidden accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm" onChange={(e) => void onFiles(e.target.files)} />
-      </div>
-      <div className="my-3 flex gap-1" role="tablist">
-        {(['mine', 'pexels'] as const).map((k) => (
-          <button key={k} role="tab" aria-selected={tab === k} className="btn" data-testid={`media-tab-${k}`} style={{ borderColor: tab === k ? 'var(--color-brand)' : undefined }} onClick={() => setTab(k)}>{k === 'mine' ? t('px.mine') : t('px.tab')}</button>
-        ))}
-      </div>
-      {tab === 'pexels' ? <PexelsPanel /> : <p className="mt-1 text-muted">{t('media.hint')}</p>}
+      </>}>
+      {tab === 'pexels' ? <PexelsPanel /> : <p className="mb-4 mt-0 text-muted">{t('media.hint')}</p>}
       {tab === 'pexels' ? null : media.length === 0 ? <EmptyState icon={Images} title={t('media.emptyTitle')} text={t('media.emptyText')}><button className="btn btn-primary" onClick={() => input.current?.click()}><Ic icon={Upload} /> {t('media.upload')}</button></EmptyState> : (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3">
           {media.map((m) => (
@@ -46,6 +41,6 @@ export function MediaView() {
           ))}
         </div>
       )}
-    </div>
+    </Page>
   );
 }

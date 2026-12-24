@@ -21,9 +21,9 @@ export function RemoteCard({ info, setInfo }: { info: RemoteInfo | null; setInfo
   const phones = devices.filter((d) => d.role === 'remote' && !d.revokedAt);
 
   return (
-    <section className="mb-8 max-w-3xl">
+    <section className="page-card">
       <h3>{t('remote.title')}</h3>
-      <div className="rounded-md border border-line bg-panel p-4">
+      <div>
         <label className="flex items-start gap-3">
           <Switch.Root checked={!!info?.enabled} disabled={busy || !info || (safe.active && !!info?.enabled)} onCheckedChange={(v) => void toggle(v)} aria-label={t('remote.enable')}
             className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full border border-line" style={{ background: info?.enabled ? 'var(--color-brand)' : 'var(--color-panel-2)' }}>

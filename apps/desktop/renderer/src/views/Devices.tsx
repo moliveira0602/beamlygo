@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, type RemoteInfo } from '../api';
 import type { OutputInfo } from '../bridge';
 import { useT } from '../store';
+import { Page } from '../ui';
 import { RemoteCard } from './RemoteCard';
 import { StageCard } from './StageCard';
 
@@ -13,9 +14,9 @@ function Outputs() {
   useEffect(() => { void load(); return bridge?.outputs.onChange(() => void load()); }, []);
   if (!bridge) return null;
   return (
-    <section className="mb-8">
+    <section className="page-card">
       <h3>{t('dev.outputs')}</h3>
-      <div className="grid max-w-3xl gap-2">
+      <div className="grid gap-2">
         {outs.map((o) => (
           <div key={o.id} className="flex items-center gap-3 rounded-md border border-line bg-panel p-3">
             <div className="flex-1">
@@ -38,11 +39,12 @@ export function DevicesView() {
   const [info, setInfo] = useState<RemoteInfo | null>(null);
   useEffect(() => { void api.remoteInfo().then(setInfo).catch(() => setInfo(null)); }, []);
   return (
-    <div className="flex-1 overflow-auto p-6">
-      <h2 className="mt-0">{t('nav.devices')}</h2>
-      <Outputs />
-      <RemoteCard info={info} setInfo={setInfo} />
-      <StageCard info={info} />
-    </div>
+    <Page title={t('nav.devices')} testId="devices-view">
+      <div className="page-masonry">
+        <Outputs />
+        <RemoteCard info={info} setInfo={setInfo} />
+        <StageCard info={info} />
+      </div>
+    </Page>
   );
 }

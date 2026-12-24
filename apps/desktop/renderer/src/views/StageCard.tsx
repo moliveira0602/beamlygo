@@ -22,9 +22,9 @@ export function StageCard({ info }: { info: RemoteInfo | null }) {
   const tablets = devices.filter((d) => d.role === 'stage' && !d.revokedAt && d.name !== 'Palco (local)');
 
   return (
-    <section className="mb-8 max-w-3xl" data-testid="stage-card">
+    <section className="page-card" data-testid="stage-card">
       <h3>{t('stage.title')}</h3>
-      <div className="rounded-md border border-line bg-panel p-4">
+      <div>
         <p className="mb-3 mt-0 text-[13px] text-muted">{t('stage.hint')}</p>
         <label className="lbl">{t('stage.layout')}</label>
         <select value={layout} data-testid="stage-layout" onChange={(e) => { const v = e.target.value as StageLayoutId; setLayout(v); void bridge?.stage.setLayout(v); }} style={{ maxWidth: 260 }}>

@@ -82,7 +82,7 @@ export function PexelsPanel() {
   if (configured === null) return <div className="p-4 text-muted" data-testid="pexels-panel"><Ic icon={Loader2} /> {t('px.loading')}</div>;
 
   const keyForm = (
-    <div className="max-w-xl rounded-lg border border-line bg-panel p-4" data-testid="pexels-setup">
+    <div className="page-card" data-testid="pexels-setup">
       <h3 style={{ margin: 0 }}><Ic icon={KeyRound} /> {t('px.setupTitle')}</h3>
       <p className="mb-3 mt-2 text-muted">{t('px.setupText')}</p>
       <ExtLink url="https://www.pexels.com/api/" className="mb-3">{t('px.getKey')}</ExtLink>
@@ -127,7 +127,7 @@ export function PexelsPanel() {
         {!loading && hasMore && <button className="btn" data-testid="pexels-more" onClick={() => void load(category, page + 1, true)}>{t('px.more')}</button>}
         {hidden > 0 && <span className="text-xs text-muted">{t('px.hidden', { n: hidden })}</span>}
       </div>
-      <p className="mb-0 mt-4 max-w-3xl text-xs text-muted">{t('px.note')}</p>
+      <p className="mb-0 mt-4 text-xs text-muted">{t('px.note')}</p>
       <div className="mt-3 flex flex-wrap items-center gap-3 text-xs text-muted">
         <ExtLink url="https://www.pexels.com/">{t('px.powered')}</ExtLink>
         {fromEnv ? <span>{t('px.keyFromEnv')}</span> : <>
