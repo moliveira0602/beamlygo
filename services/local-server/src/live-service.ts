@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { WebSocket } from 'ws';
-import { applyCommand, stateForRecovery } from '@beamly/core';
+import { applyCommand, findChords, outlinePages, stateForRecovery } from '@beamly/core';
 import type { BeamlyDb } from '@beamly/database';
 import { TimerStore } from './timers';
 import type { Brand, Profile, SlideContent } from '@beamly/protocol';
@@ -18,6 +18,8 @@ const REFILL_PER_SEC = 15;
 /** Remove o que é só do operador/palco: nota privada e nota de palco. */
 const stripNote = (s: Slide): Slide => ({ ...s, note: '', stageNote: '' });
 const toStageSlide = (s: Slide): StageSlide => ({ title: s.content.title, text: s.content.text, reference: s.content.reference, groupLabel: s.content.groupLabel });
+
+export interface Outline { text: string; page: number }
 const MAX_STAGE_MESSAGE = 240;
 
 /**
@@ -89,6 +91,37 @@ export class LiveService {
     return { backgroundMediaId, backgroundKind, themeId };
   }
 
+  /** Junta os acordes ao slide de um louvor, procurando as mesmas linhas na biblioteca. */
+  private withChords(s: StageSlide): StageSlide {
+    if (!s.groupLabel || !s.text) return s;
+    for (const song of this.db.listSongs()) {
+      if (song.title !== s.groupLabel) continue;
+      const chords = findChords(s.text, song.sections);
+      if (chords) return { ...s, chords, key: song.key };
+    }
+    return s;
+  }
+
+  outline(): { pages: string[]; page: number; text: string } {
+    const o = this.db.getSetting<Outline | null>('outline', null);
+    const pages = outlinePages(o?.text ?? '');
+    return { pages, page: Math.max(0, Math.min(pages.length - 1, o?.page ?? 0)), text: o?.text ?? '' };
+  }
+  private outlineView(): StageView['outline'] {
+    const { pages, page } = this.outline();
+    return pages.length ? { page, total: pages.length, text: pages[page]!, next: pages[page + 1] ?? '' } : null;
+  }
+  /** Muda o texto ou a página do esboço e avisa o palco e o Studio. O ecrã do público não muda. */
+  setOutline(next: Partial<Outline>) {
+    const cur = this.outline();
+    const text = next.text ?? cur.text;
+    const total = outlinePages(text).length;
+    const page = Math.max(0, Math.min(total - 1, next.page ?? (next.text === undefined ? cur.page : 0)));
+    this.db.setSetting('outline', { text, page });
+    this.broadcastStage();
+    this.broadcastChanged('outline');
+  }
+
   buildStage(): StageView {
     const st = this.state;
     const liveSlide = st.live ? this.db.getSlideRevision(st.live.slideId, st.live.rev) : null;
@@ -100,8 +133,9 @@ export class LiveService {
     const cur = liveSlide?.momentId ? moments.find((m) => m.id === liveSlide.momentId) ?? null : null;
     const after = cur ? moments[moments.findIndex((m) => m.id === cur.id) + 1] : undefined;
     return {
-      current: st.overlay ? { title: st.overlay.content.title, text: st.overlay.content.text, reference: st.overlay.content.reference, groupLabel: null } : liveSlide ? toStageSlide(liveSlide) : null,
-      next: nextSlide ? toStageSlide(nextSlide) : null,
+      outline: this.outlineView(),
+      current: st.overlay ? { title: st.overlay.content.title, text: st.overlay.content.text, reference: st.overlay.content.reference, groupLabel: null } : liveSlide ? this.withChords(toStageSlide(liveSlide)) : null,
+      next: nextSlide ? this.withChords(toStageSlide(nextSlide)) : null,
       blank: st.blank,
       moment: cur ? { title: cur.title, kind: cur.kind, responsible: cur.responsible, plannedSeconds: cur.plannedSeconds, startedAt: this.momentStarted.get(cur.id) ?? null } : null,
       nextMoment: after ? { title: after.title, kind: after.kind } : null,

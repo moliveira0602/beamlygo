@@ -304,7 +304,7 @@ export function momentToCompleteOnLeave(prevMomentId: string | null, nextMomentI
 }
 
 // ───────────── Beamly Stage (lógica pura do monitor de palco) ─────────────
-export type StageLayoutId = 'pastor' | 'worship' | 'musician' | 'presenter';
+export type StageLayoutId = 'pastor' | 'worship' | 'musician' | 'presenter' | 'clock';
 export interface StageLayout {
   id: StageLayoutId;
   showNext: boolean; showMoment: boolean; showTimer: boolean; showClock: boolean; showNote: boolean; showNextMoment: boolean;
@@ -318,6 +318,8 @@ export const STAGE_LAYOUTS: Record<StageLayoutId, StageLayout> = {
   worship: { id: 'worship', showNext: true, showMoment: true, showTimer: false, showClock: false, showNote: true, showNextMoment: false, currentShare: 0.55 },
   // Músicos: só letra atual + próxima + nota (acordes/tom). Sem distrações.
   musician: { id: 'musician', showNext: true, showMoment: false, showTimer: false, showClock: false, showNote: true, showNextMoment: false, currentShare: 0.6 },
+  // Só o relógio e as contagens (um ecrã virado para quem está no púlpito).
+  clock: { id: 'clock', showNext: false, showMoment: true, showTimer: true, showClock: true, showNote: false, showNextMoment: false, currentShare: 1 },
   // Apresentador: visão geral (tudo).
   presenter: { id: 'presenter', showNext: true, showMoment: true, showTimer: true, showClock: true, showNote: true, showNextMoment: true, currentShare: 0.5 },
 };
@@ -359,6 +361,7 @@ export function formatClock(totalSeconds: number): string {
 
 export * from './bible';
 export * from './sense';
+export * from './chords';
 export * from './songs';
 export * from './pexels';
 export * from './timers';

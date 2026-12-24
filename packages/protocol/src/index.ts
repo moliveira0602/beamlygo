@@ -155,7 +155,7 @@ export type ServerMessage =
   | { v: 1; type: 'nack'; id: string; code: string; message: string }
   | { v: 1; type: 'stage'; view: StageView }
   | { v: 1; type: 'timers'; timers: TimerDto[] }
-  | { v: 1; type: 'changed'; what: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs'; serviceId?: string };
+  | { v: 1; type: 'changed'; what: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs' | 'outline'; serviceId?: string };
 
 // ───────────── Cronómetros livres ─────────────
 export const TimerDto = z.object({
@@ -179,9 +179,13 @@ export interface BibleVerseDto { book: number; chapter: number; verse: number; t
 // ───────────── Beamly Stage (monitor de palco) ─────────────
 export const StageSlide = z.object({
   title: z.string(), text: z.string(), reference: z.string().nullable(), groupLabel: z.string().nullable(),
+  /** letra com acordes (ChordPro) e tom, quando o louvor os tem; só vai para os ecrãs de palco */
+  chords: z.string().nullable().optional(), key: z.string().optional(),
 });
 export type StageSlide = z.infer<typeof StageSlide>;
 export const StageView = z.object({
+  /** esboço da pregação: a página em que o pastor vai (avança à parte do que o público vê) */
+  outline: z.object({ page: z.number().int(), total: z.number().int(), text: z.string(), next: z.string() }).nullable().optional(),
   /** o que está no ar (as letras continuam visíveis para os músicos mesmo com o ecrã preto) */
   current: StageSlide.nullable(),
   next: StageSlide.nullable(),

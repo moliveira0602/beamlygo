@@ -47,7 +47,7 @@ export function ReadyCheck() {
       return;
     } else if (item.code === 'no_display') {
       const outs = await window.beamly?.outputs.list();
-      const target = outs?.find((o) => !o.primary && !o.open);
+      const target = outs?.find((o) => !o.primary && !o.open && o.role === 'public');
       if (target) await window.beamly!.outputs.open(target.id);
       await new Promise((r) => setTimeout(r, 1500));
     }

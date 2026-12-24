@@ -44,8 +44,8 @@ describe('formatClock', () => {
 });
 
 describe('layouts do palco', () => {
-  it('há quatro layouts e todos mostram sempre a letra atual (currentShare > 0)', () => {
-    expect(STAGE_LAYOUT_IDS.sort()).toEqual(['musician', 'pastor', 'presenter', 'worship']);
+  it('há cinco layouts e todos mostram sempre a letra atual (currentShare > 0)', () => {
+    expect(STAGE_LAYOUT_IDS.sort()).toEqual(['clock', 'musician', 'pastor', 'presenter', 'worship']);
     for (const id of STAGE_LAYOUT_IDS) expect(STAGE_LAYOUTS[id].currentShare).toBeGreaterThan(0.4);
   });
   it('os músicos não veem cronómetro nem relógio (sem distração); o pastor vê o tempo', () => {

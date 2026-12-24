@@ -1,3 +1,4 @@
+import { isChord, stripChords, toChordPro } from './chords';
 import type { SlideContentInput, SongData, SongSection, SongSectionKind } from '@beamly/protocol';
 
 /** Texto sem acentos, minúsculo e sem pontuação, para comparar títulos e letras. */
@@ -25,7 +26,7 @@ const KIND_LABEL: Record<SongSectionKind, string> = { verse: 'Verso', chorus: 'R
 /** Tenta ler "[Refrão]", "Verso 2:" ou "Ponte" como marcador de secção. */
 function readMarker(line: string): { kind: SongSectionKind; label: string } | null {
   const raw = line.trim();
-  if (!raw || raw.length > 40) return null;
+  if (!raw || raw.length > 40 || isChord(raw.replace(/^\[|\]$/g, ''))) return null;
   const bracketed = /^[[(].*[\])]$/.test(raw);
   const body = raw.replace(/^[[(]\s*/, '').replace(/\s*[\])]$/, '').replace(/\s*:$/, '').trim();
   const m = /^(.*?)(?:\s+(\d{1,2}))?$/.exec(norm(body));
@@ -51,7 +52,7 @@ const uniqueIds = (n: number) => `s${n}`;
  * (em vez de várias cópias para corrigir à mão).
  */
 export function parseSongText(raw: string): { sections: SongSection[]; order: string[] } {
-  const lines = raw.replace(/\r\n?/g, '\n').split('\n');
+  const lines = toChordPro(raw).split('\n'); // a cifra em duas linhas passa a ChordPro antes de se aparar os espaços
   type Block = { marker: { kind: SongSectionKind; label: string } | null; lines: string[] };
   const blocks: Block[] = [];
   let cur: Block | null = null;
@@ -131,7 +132,7 @@ export function parseOpenLyrics(xml: string): SongDraft {
     const body = unCdata(m[2] ?? '');
     const linesBlocks = [...body.matchAll(/<lines(?:\s[^>]*)?>([\s\S]*?)<\/lines>/gi)].map((l) => l[1] ?? '');
     const raw = linesBlocks.length ? linesBlocks.join('\n') : body;
-    const text = decode(raw.replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    const text = decode(raw.replace(/<chord\s[^>]*?(?:name|root)="([^"]+)"[^>]*>/gi, '[$1]').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     if (!text) continue;
     const letter = (name[0] ?? 'o').toLowerCase();
     const kind = OL_KIND[letter] ?? 'other';
@@ -177,7 +178,7 @@ export function songToSlides(song: Pick<SongData, 'title' | 'sections' | 'arrang
   for (const id of songOrder(song, o.arrangementId)) {
     const sec = byId.get(id);
     if (!sec) continue;
-    const blocks = sec.text.split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
+    const blocks = stripChords(sec.text).split(/\n\s*\n/).map((b) => b.trim()).filter(Boolean);
     const pieces = blocks.flatMap((b) => {
       const ls = b.split('\n');
       const parts: string[] = [];
@@ -194,7 +195,7 @@ export function songToSlides(song: Pick<SongData, 'title' | 'sections' | 'arrang
 
 // ───────────── Duplicados ─────────────
 export const songTitleKey = (title: string) => norm(title);
-export const songLyricsKey = (sections: ReadonlyArray<Pick<SongSection, 'text'>>) => norm(sections.map((s) => s.text).join(' '));
+export const songLyricsKey = (sections: ReadonlyArray<Pick<SongSection, 'text'>>) => norm(sections.map((s) => stripChords(s.text)).join(' '));
 const wordSet = (s: string) => new Set(s.split(' ').filter((w) => w.length > 2));
 const jaccard = (a: Set<string>, b: Set<string>) => {
   if (a.size === 0 || b.size === 0) return 0;

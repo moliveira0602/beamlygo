@@ -1,7 +1,7 @@
 import { StrictMode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import '@beamly/ui/fonts.css';
-import { formatClock, liveTimerReading, parseStageLayout, STAGE_LAYOUTS, stageClock, type StageLayoutId } from '@beamly/core';
+import { chordLines, formatClock, liveTimerReading, parseStageLayout, STAGE_LAYOUTS, stageClock, type StageLayoutId } from '@beamly/core';
 import { detectLocale, translate, type MessageKey } from '@beamly/i18n';
 import type { ServerMessage, StageView, TimerDto } from '@beamly/protocol';
 import { fitFontSize } from '@beamly/rendering';
@@ -44,6 +44,38 @@ function FitText({ text, max, min = 18, className }: { text: string; max: number
   }, [text, max, min]);
   return <div ref={box} className={`fit ${className ?? ''}`}><div ref={txt} className="fit-text">{text}</div></div>;
 }
+
+/** Letra com os acordes por cima; o tamanho ajusta-se para caber tudo. */
+function ChordChart({ chords, max, min = 14, className }: { chords: string; max: number; min?: number; className?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const chart = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const b = box.current, el = chart.current;
+    if (!b || !el) return;
+    const run = () => {
+      const fits = (px: number) => { el.style.fontSize = `${px}px`; return el.scrollHeight <= b.clientHeight && el.scrollWidth <= b.clientWidth; };
+      el.style.fontSize = `${fitFontSize(fits, min, max).size}px`;
+    };
+    run();
+    const ro = new ResizeObserver(run);
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, [chords, max, min]);
+  return (
+    <div ref={box} className={`fit ${className ?? ''}`}>
+      <div ref={chart} className="chart" data-testid="stage-chords">
+        {chordLines(chords).map((line, i) => (
+          <div key={i} className="chart-line">
+            {line.map((s, j) => <span key={j} className="seg"><b>{s.chord ?? '\u00a0'}</b><span>{s.text || '\u00a0'}</span></span>)}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Vira a página do esboço (só o palco do pastor o usa). */
+const turn = (delta: 1 | -1) => void fetch('/api/outline/step', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ delta }) }).catch(() => undefined);
 
 function Pair({ onDone, reason }: { onDone(): void; reason: MessageKey | null }) {
   const [code, setCode] = useState('');
@@ -115,6 +147,18 @@ function Stage({ layoutId, onLost }: { layoutId: StageLayoutId; onLost(reason: M
     : null;
   const wall = new Date(now).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
   const endOfService = !!view?.current && !view.next;
+  const outline = layoutId === 'pastor' ? view?.outline ?? null : null;
+  const chart = layoutId === 'musician' || layoutId === 'worship';
+
+  useEffect(() => {
+    if (!outline) return;
+    const key = (e: KeyboardEvent) => {
+      if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); turn(1); }
+      else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) { e.preventDefault(); turn(-1); }
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [!!outline]);
 
   return (
     <div className={`app layout-${layoutId}`} data-testid="stage" data-layout={layoutId}>
@@ -156,30 +200,62 @@ function Stage({ layoutId, onLost }: { layoutId: StageLayoutId; onLost(reason: M
         </div>
       )}
 
-      <main className="main" style={{ flex: L.currentShare }}>
-        {view?.current ? (
-          <>
-            {(view.current.groupLabel || view.current.reference) && <div className="label">{[view.current.groupLabel, view.current.reference].filter(Boolean).join(' · ')}</div>}
-            <FitText text={view.current.text || view.current.title} max={190} className="current" />
-          </>
-        ) : <div className="waiting" data-testid="stage-waiting">{t('stage.app.waiting')}</div>}
-      </main>
-
-      {(L.showNext || L.showNote || L.showNextMoment) && (
-        <footer className="foot" style={{ flex: 1 - L.currentShare }}>
-          {L.showNext && (
-            <section className="next" data-testid="stage-next">
+      {layoutId === 'clock' ? (
+        <main className="main clock" data-testid="stage-bigclock">
+          <div className="big">{wall}</div>
+          {view?.moment && clock && clock.remaining !== null && <div className={`big count ${clock.overrun ? 'over' : clock.remaining <= 60 ? 'low' : ''}`}>{clock.overrun ? `+${formatClock(-clock.remaining)}` : formatClock(clock.remaining)}</div>}
+          {timers.list.filter((x) => x.running || x.elapsedMs > 0).slice(0, 2).map((x) => {
+            const r = liveTimerReading(x, timers.at, now);
+            return <div key={x.id} className={`big count ${x.mode === 'down' && r.overrun ? 'over' : ''}`}><small>{x.label}</small> {formatClock(Math.max(0, r.seconds))}</div>;
+          })}
+        </main>
+      ) : outline ? (
+        <>
+          <main className="main outline" style={{ flex: 0.74 }} data-testid="stage-outline">
+            <div className="label">{t('stage.app.page', { n: outline.page + 1, total: outline.total })}</div>
+            <FitText text={outline.text} max={76} min={20} className="current" />
+            <button type="button" className="tap left" aria-label={t('outline.prev')} onClick={() => turn(-1)} />
+            <button type="button" className="tap right" aria-label={t('outline.next')} onClick={() => turn(1)} data-testid="stage-outline-next" />
+          </main>
+          <footer className="foot" style={{ flex: 0.26 }}>
+            <section className="next">
               <div className="label">{t('stage.app.next')}</div>
-              {view?.next ? <FitText text={view.next.text || view.next.title} max={72} min={14} /> : view?.current ? <div className="muted">{endOfService ? t('stage.app.endOfService') : ''}</div> : null}
+              {outline.next ? <FitText text={outline.next} max={40} min={12} /> : null}
             </section>
+            <section className="next">
+              <div className="label">{t('stage.app.onScreen')}</div>
+              {view?.current ? <FitText text={view.current.text || view.current.title} max={40} min={12} /> : <div className="muted">—</div>}
+            </section>
+          </footer>
+        </>
+      ) : (
+        <>
+          <main className="main" style={{ flex: L.currentShare }}>
+            {view?.current ? (
+              <>
+                {(view.current.groupLabel || view.current.reference) && <div className="label">{[view.current.groupLabel, view.current.reference, chart && view.current.key ? t('stage.app.key', { key: view.current.key }) : null].filter(Boolean).join(' · ')}</div>}
+                {chart && view.current.chords ? <ChordChart chords={view.current.chords} max={120} /> : <FitText text={view.current.text || view.current.title} max={190} className="current" />}
+              </>
+            ) : <div className="waiting" data-testid="stage-waiting">{t('stage.app.waiting')}</div>}
+          </main>
+
+          {(L.showNext || L.showNote || L.showNextMoment) && (
+            <footer className="foot" style={{ flex: 1 - L.currentShare }}>
+              {L.showNext && (
+                <section className="next" data-testid="stage-next">
+                  <div className="label">{t('stage.app.next')}</div>
+                  {view?.next ? (chart && view.next.chords ? <ChordChart chords={view.next.chords} max={60} min={10} /> : <FitText text={view.next.text || view.next.title} max={72} min={14} />) : view?.current ? <div className="muted">{endOfService ? t('stage.app.endOfService') : ''}</div> : null}
+                </section>
+              )}
+              {(L.showNote && view?.note) || (L.showNextMoment && view?.nextMoment) ? (
+                <section className="side">
+                  {L.showNote && view?.note && <div className="note" data-testid="stage-note">{view.note}</div>}
+                  {L.showNextMoment && view?.nextMoment && <div className="nextmoment"><span className="label">{t('stage.app.nextMoment')}</span> <strong>{view.nextMoment.title}</strong></div>}
+                </section>
+              ) : null}
+            </footer>
           )}
-          {(L.showNote && view?.note) || (L.showNextMoment && view?.nextMoment) ? (
-            <section className="side">
-              {L.showNote && view?.note && <div className="note" data-testid="stage-note">{view.note}</div>}
-              {L.showNextMoment && view?.nextMoment && <div className="nextmoment"><span className="label">{t('stage.app.nextMoment')}</span> <strong>{view.nextMoment.title}</strong></div>}
-            </section>
-          ) : null}
-        </footer>
+        </>
       )}
     </div>
   );

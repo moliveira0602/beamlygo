@@ -53,7 +53,7 @@ const OL = `<?xml version="1.0" encoding="UTF-8"?>
 </song>`;
 
 describe('parseOpenLyrics', () => {
-  it('lê título, autores, direitos, tom, temas, ordem e letra (sem acordes)', () => {
+  it('lê título, autores, direitos, tom, temas, ordem e letra (os acordes ficam, para os músicos)', () => {
     const s = parseOpenLyrics(OL);
     expect(s.title).toBe('Grande é o Senhor');
     expect(s.authors).toBe('Maria & João, Pedro');
@@ -62,7 +62,7 @@ describe('parseOpenLyrics', () => {
     expect(s.key).toBe('G');
     expect(s.themes).toEqual(['Adoração']);
     expect(s.sections.map((x) => [x.kind, x.label])).toEqual([['verse', 'Verso 1'], ['chorus', 'Refrão'], ['verse', 'Verso 2']]);
-    expect(s.sections[1]!.text).toBe('Santo é o seu nome\npara sempre');
+    expect(s.sections[1]!.text).toBe('Santo é o seu nome\n[G]para sempre');
     expect(s.sections[2]!.text).toBe('Fiel & verdadeiro\nRei dos reis');
     expect(s.arrangements[0]?.order).toEqual(['s1', 's2', 's3', 's2']);
   });

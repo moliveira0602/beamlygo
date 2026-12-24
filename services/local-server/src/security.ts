@@ -65,6 +65,7 @@ export const isLoopbackAddress = (a: string | undefined) => !a || a === '127.0.0
 export function isLanAllowedRoute(method: string, path: string): boolean {
   if (path === '/healthz' || path === '/ws' || path === '/api/me' || path === '/api/pair/redeem' || path === '/api/logout') return true;
   if (/^\/(remote|display|stage)\//.test(path) || path === '/remote' || path.startsWith('/media/')) return true;
+  if (method === 'POST' && path === '/api/outline/step') return true;
   if (method === 'GET' && /^\/api\/services(\/[^/]+\/slides)?$/.test(path)) return true;
   return false;
 }

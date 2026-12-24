@@ -115,6 +115,9 @@ export const api = {
   remoteEnable: (enabled: boolean) => req<RemoteInfo>('POST', '/api/remote/enable', { enabled }),
   remotePair: (name: string, role: 'remote' | 'stage' = 'remote', layout?: string) => req<RemotePair>('POST', '/api/remote/pair', { name, role, ...(layout ? { layout } : {}) }),
   remoteDiag: () => req<RemoteDiag>('GET', '/api/remote/diagnostics'),
+  outline: () => req<{ text: string; page: number; total: number }>('GET', '/api/outline'),
+  setOutline: (text: string) => req<{ text: string; page: number; total: number }>('PUT', '/api/outline', { text }),
+  outlineStep: (delta: 1 | -1) => req<void>('POST', '/api/outline/step', { delta }),
   getSetting: <T,>(key: string) => req<{ value: T | null }>('GET', `/api/settings/${key}`),
   setSetting: (key: string, value: unknown) => req<void>('PUT', `/api/settings/${key}`, { value }),
 };

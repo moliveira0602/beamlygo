@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, ListPlus, Music, Plus, Save, Search, Star, Trash2, Upload, X } from 'lucide-react';
-import { findDuplicateGroups } from '@beamly/core';
+import { findDuplicateGroups, stripChords } from '@beamly/core';
 import type { Song, SongInput, SongSection, SongSectionKind } from '@beamly/protocol';
 import { api, ApiError, type SongHistoryRow, type SongImportReport } from '../api';
 import { useSafe, useStore, useT } from '../store';
@@ -20,7 +20,7 @@ function searchSongs(songs: Song[], q: string): Hit[] {
   const out: Hit[] = [];
   for (const song of songs) {
     const title = fold(song.title); const authors = fold(song.authors); const themes = fold(song.themes.join(' '));
-    const lyrics = fold(song.sections.map((s) => s.text).join('\n'));
+    const lyrics = fold(song.sections.map((s) => stripChords(s.text)).join('\n'));
     const all = `${title}\n${authors}\n${themes}\n${lyrics}`;
     if (!tokens.every((tk) => all.includes(tk))) continue;
     let score = 1;
@@ -29,7 +29,7 @@ function searchSongs(songs: Song[], q: string): Hit[] {
     else if (tokens.every((tk) => `${title} ${authors}`.includes(tk))) score = 2;
     let snippet: string | null = null;
     if (score < 3) {
-      const line = song.sections.flatMap((s) => s.text.split('\n')).find((l) => fold(l).includes(tokens[0]!));
+      const line = song.sections.flatMap((s) => stripChords(s.text).split('\n')).find((l) => fold(l).includes(tokens[0]!));
       snippet = line ? line.trim().slice(0, 90) : null;
     }
     out.push({ song, score, snippet });
@@ -145,6 +145,7 @@ function SongEditor({ song, onClose, onSaved }: { song: Song | null; onClose(): 
       <input value={themesText} onChange={(e) => setThemesText(e.target.value)} />
 
       <h4 className="mt-5">{t('song.sectionsTitle')}</h4>
+      <div className="mb-2 text-xs text-muted">{t('song.chordsHint')}</div>
       {sections.map((s, i) => (
         <div key={s.id} className="mb-2 rounded-md border border-line bg-panel p-2" data-testid="song-section">
           <div className="mb-1 flex items-center gap-2">

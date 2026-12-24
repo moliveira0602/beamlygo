@@ -1,4 +1,5 @@
-export interface OutputInfo { id: number; label: string; primary: boolean; width: number; height: number; scale: number; open: boolean }
+export interface OutputInfo { id: number; label: string; primary: boolean; width: number; height: number; scale: number; open: boolean; role: ScreenRole }
+export type ScreenRole = 'public' | 'pastor' | 'band' | 'timer' | 'off';
 export type BiblePick =
   | { ok: true; fileName: string; token: string; format: string; verseCount: number; books: number[]; suggestedId: string; meta: { name: string; abbreviation: string; language: string; source: string; hint: string } }
   | { ok: false; canceled?: boolean; error?: string; code?: string; status?: number };
@@ -16,6 +17,10 @@ export interface BeamlyBridge {
     /** abre a projeção (monitor externo, ou o principal se só houver um) ou, se já estiver aberta, fecha todas */
     toggle(): Promise<void>;
     stop(): Promise<void>;
+    /** define o que um monitor mostra (fica guardado) */
+    assign(id: number, role: ScreenRole): Promise<void>;
+    openAll(): Promise<void>;
+    identify(): Promise<void>;
     setMargin(pct: number): Promise<void>;
     onChange(cb: () => void): () => void;
   };

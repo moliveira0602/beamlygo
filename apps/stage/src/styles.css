@@ -51,3 +51,21 @@ input { font: inherit; color: inherit; background: var(--panel); border: 1px sol
 @media (max-height: 520px) { .bar { min-height: 44px; padding: 6px 14px; } .timer { font-size: 26px; } .tm b { font-size: 26px; } .wall { font-size: 22px; } }
 
 h1, h2, h3 { font-family: 'Manrope', 'Inter', system-ui, sans-serif; font-weight: 600; }
+
+/* cifras para os músicos */
+.chart { width: 100%; font-weight: 700; line-height: 1.15; }
+.chart-line { display: flex; flex-wrap: wrap; align-items: flex-end; margin-bottom: .25em; }
+.seg { display: inline-flex; flex-direction: column; white-space: pre; }
+.seg b { color: var(--warn); font-size: .72em; font-weight: 800; padding-right: .35em; }
+/* esboço do pastor: toque à esquerda/direita vira a página */
+.outline { position: relative; }
+.outline .fit-text { font-weight: 600; }
+.tap { position: absolute; top: 0; bottom: 0; width: 30%; border: 0; border-radius: 0; background: transparent; }
+.tap.left { left: 0; } .tap.right { right: 0; width: 70%; }
+.layout-pastor .timer { font-size: 56px; }
+/* ecrã só com relógio e contagem */
+.clock { flex: 1; align-items: center; justify-content: center; text-align: center; }
+.big { font-size: 16vw; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.big.count { font-size: 11vw; color: var(--brand); }
+.big.count small { font-size: 3vw; color: var(--muted); }
+.big.low { color: var(--warn); } .big.over { color: var(--live); }

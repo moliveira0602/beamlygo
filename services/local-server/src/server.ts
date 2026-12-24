@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { BeamlyDb, type DeviceRow } from '@beamly/database';
 import { MAX_WS_MESSAGE_BYTES, MomentInput, MomentPatch, Profile, Role, SlideContent, type SearchResult } from '@beamly/protocol';
-import { evaluateReadiness, formatReference, momentToCompleteOnLeave, parseReference, SAFE_EDITABLE_SETTINGS, safeStatus, searchDocs, type MediaState, type SearchDoc } from '@beamly/core';
+import { evaluateReadiness, formatReference, momentToCompleteOnLeave, parseReference, SAFE_EDITABLE_SETTINGS, safeStatus, searchDocs, stripChords, type MediaState, type SearchDoc } from '@beamly/core';
 import { registerBibleRoutes, resolveBible, bibleLocale } from './bible-routes';
 import { registerSenseRoutes } from './sense-routes';
 import { registerProgramRoutes } from './program-routes';
@@ -361,7 +361,7 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
       docs.push({ id: `lib:${it.id}`, kind: it.kind, title: it.title, body: it.contents.map((c) => [c.reference, c.text].filter(Boolean).join('\n')).join('\n'), extra: { context: null, libraryId: it.id } });
     }
     for (const sg of db.listSongs()) {
-      docs.push({ id: `song:${sg.id}`, kind: 'song', title: sg.title, body: [sg.authors, ...sg.sections.map((x) => x.text)].filter(Boolean).join('\n'), extra: { context: sg.authors || null, songId: sg.id } });
+      docs.push({ id: `song:${sg.id}`, kind: 'song', title: sg.title, body: [sg.authors, ...sg.sections.map((x) => stripChords(x.text))].filter(Boolean).join('\n'), extra: { context: sg.authors || null, songId: sg.id } });
     }
     for (const m of db.listMedia()) docs.push({ id: `media:${m.hash}`, kind: 'media', title: m.originalName, extra: { context: null, hash: m.hash } });
     const found = searchDocs(docs, q, limit).map((h): SearchResult => ({
@@ -391,6 +391,23 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
   registerSongRoutes({ app, db, live, operatorOnly, destructive });
   registerPexelsRoutes({ app, db, live, media, operatorOnly, destructive, fetchImpl: opts.pexelsFetch, defaultKey: opts.pexelsDefaultKey });
   registerTimerRoutes({ app, live, operatorOnly });
+
+  // ───────── Esboço da pregação (tela do pastor) ─────────
+  const outlineDto = () => { const o = live.outline(); return { text: o.text, page: o.page, total: o.pages.length }; };
+  app.get('/api/outline', operatorOnly, async () => outlineDto());
+  app.put('/api/outline', operatorOnly, async (req, reply) => {
+    const b = z.object({ text: z.string().max(60_000) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'bad_request' });
+    live.setOutline({ text: b.data.text });
+    return outlineDto();
+  });
+  // O palco só pode virar páginas: não lê o esboço por aqui nem muda o texto, e nada disto chega ao público.
+  app.post('/api/outline/step', { onRequest: need('operator', 'stage') }, async (req, reply) => {
+    const b = z.object({ delta: z.union([z.literal(1), z.literal(-1)]) }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'bad_request' });
+    live.setOutline({ page: live.outline().page + b.data.delta });
+    return reply.code(204).send();
+  });
 
   // ───────── Ready Check ─────────
   app.get('/api/services/:id/ready', localOperator, async (req, reply) => {

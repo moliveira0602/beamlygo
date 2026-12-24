@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.0 — 2026-12-24
+- **Central de telas** (antigo Dispositivos): cada monitor mostra o que se escolher — público, pastor, músicos, relógio e contagem, ou desligada. Identificar, ligar e desligar todas; a escolha fica guardada.
+- **Esboço da pregação** na tela do pastor, página a página e à parte do que o público vê (no computador, no próprio ecrã por toque ou teclas).
+- **Cifras para os músicos:** acordes por cima da letra ou no formato [G] no louvor; aparecem só nas telas dos músicos e do líder de louvor, nunca na projeção.
+
 ## 0.8.0 — 2026-12-24
 - **Igreja ou evento:** nos primeiros passos (e no perfil) escolhe-se o uso. No modo evento a app fala de eventos, organização e músicas, e esconde a Bíblia e o Sense (podem ligar-se no perfil).
 - **Perfil da igreja:** logótipo, nome, cidade, responsável e contactos, guardados neste computador. O nome e o logótipo aparecem no menu; o logótipo fica na projeção quando não há nada no ar e, se quiser, num canto dos slides. A tela preta continua preta.

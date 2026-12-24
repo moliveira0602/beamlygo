@@ -33,6 +33,8 @@ interface Store {
   bindings: Bindings;
   locale: Locale;
   margin: number;
+  /** muda quando o esboço muda no servidor */
+  outlineTick: number;
   brand: Brand | null;
   toast: string | null;
   /** preferência manual do Safe Mode (o estado efetivo é manual OU conteúdo no ar: ver useSafe) */
@@ -48,7 +50,7 @@ interface Store {
   send(cmd: Command): void;
   init(): Promise<void>;
   openService(id: string): Promise<void>;
-  refresh(what?: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs'): Promise<void>;
+  refresh(what?: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs' | 'outline'): Promise<void>;
   /** corre uma ação destrutiva; se o servidor a recusar por Safe Mode, avisa em vez de falhar em silêncio */
   guarded(fn: () => Promise<unknown>): Promise<boolean>;
   setLocale(l: Locale): Promise<void>;
@@ -70,7 +72,7 @@ export const useBible = () => useStore((s) => s.brand?.bible ?? true);
 export const useStore = create<Store>((set, get) => ({
   view: 'services', status: 'connecting', live: null, liveSlide: null, previewSlide: null, recoverySlide: null,
   services: [], serviceId: null, slides: [], moments: [], library: [], songs: [], media: [], devices: [], timers: [], timersAt: 0, bindings: DEFAULT_BINDINGS,
-  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, brand: null, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(),
+  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, outlineTick: 0, brand: null, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(),
 
   setMode: (mode) => { localStorage.setItem('beamly.mode', mode); set(mode === 'volunteer' ? { mode, view: 'services', quickFind: false } : { mode }); },
   setView: (view) => set({ view }),
@@ -111,6 +113,7 @@ export const useStore = create<Store>((set, get) => ({
   },
 
   async refresh(what) {
+    if (what === 'outline') { set({ outlineTick: get().outlineTick + 1 }); return; }
     const all = !what;
     const jobs: Promise<unknown>[] = [];
     if (all || what === 'services') jobs.push(api.services().then((services) => set({ services })));

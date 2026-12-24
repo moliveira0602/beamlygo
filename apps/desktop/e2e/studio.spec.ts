@@ -224,7 +224,7 @@ test('Remote por QR: emparelhar, controlar o Display pela rede, isolamento, revo
   const display = await displayWindow(app);
 
   // Studio → Dispositivos → ligar o Remote
-  await nav(/Dispositivos|Devices/).click();
+  await nav(/Central|Dispositivos|Screens|Devices/).click();
   await studio.getByRole('switch').click();
   const noNet = await studio.getByText(/Sem rede|No network|Sin red/).first().isVisible().catch(() => false);
   test.skip(noNet, 'esta máquina não tem interface de rede para testar o listener LAN');
@@ -315,7 +315,7 @@ test('Remote por QR: emparelhar, controlar o Display pela rede, isolamento, revo
   // Limpar o ecrã liberta o Safe Mode e então o Remote pode ser desligado.
   await nav(/Cultos|Services|Servicios/).click();
   await studio.getByRole('button', { name: /Limpar ecrã|Limpar tela|Clear screen|Limpiar pantalla/ }).first().click();
-  await nav(/Dispositivos|Devices/).click();
+  await nav(/Central|Dispositivos|Screens|Devices/).click();
   await expect(studio.getByTestId('safe-toggle')).toHaveAttribute('data-active', 'false');
   await expect(studio.getByRole('switch')).toBeEnabled();
 
@@ -358,7 +358,7 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
   await studio.waitForTimeout(1200); // autosave (700 ms)
 
   // Studio → Dispositivos → Palco: layout "Músicos" e janela local
-  await nav(/Dispositivos|Devices/).click();
+  await nav(/Central|Dispositivos|Screens|Devices/).click();
   await expect(studio.getByTestId('stage-card')).toBeVisible();
   await studio.getByTestId('stage-layout').selectOption('musician');
   await studio.getByTestId('stage-open').click();
@@ -378,7 +378,7 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
   await expect(stage.getByTestId('stage-timer')).toHaveCount(0);
 
   // Layout "Pastor" (recarrega a janela): vê momento, cronómetro com tempo restante e relógio; não vê o "próximo" slide
-  await nav(/Dispositivos|Devices/).click();
+  await nav(/Central|Dispositivos|Screens|Devices/).click();
   await studio.getByTestId('stage-layout').selectOption('pastor');
   await expect(stage.getByTestId('stage')).toHaveAttribute('data-layout', 'pastor', { timeout: 15_000 });
   await expect(stage.getByTestId('stage-moment')).toContainText('Louvor');
@@ -418,7 +418,7 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
   expect(probe.cookie).not.toContain('beamly_token');
 
   // Tablet por QR (precisa do Remote ligado → listener de rede)
-  await nav(/Dispositivos|Devices/).click();
+  await nav(/Central|Dispositivos|Screens|Devices/).click();
   await studio.getByRole('switch').click();
   const noNet = await studio.getByText(/Sem rede|No network|Sin red/).first().isVisible().catch(() => false);
   if (!noNet) {
@@ -446,7 +446,7 @@ test('Palco: monitor local e tablet por QR, layouts, nota de palco, mensagem sil
     await expect(studio.getByRole('switch')).toBeDisabled();
     await nav(/Cultos|Services|Servicios/).click();
     await studio.getByRole('button', { name: /Limpar ecrã|Limpar tela|Clear screen|Limpiar pantalla/ }).first().click();
-    await nav(/Dispositivos|Devices/).click();
+    await nav(/Central|Dispositivos|Screens|Devices/).click();
     await expect(studio.getByRole('switch')).toBeEnabled();
     await studio.getByRole('switch').click(); // desliga o Remote
   }
@@ -1312,5 +1312,51 @@ test('modo evento: escolhido no início, troca o vocabulário e esconde a Bíbli
     await expect(studio.getByTestId('aud-event')).toHaveAttribute('aria-checked', 'true');
     await studio.getByTestId('profile-show-bible').check();
     await expect(studio.getByTestId('nav-bible')).toBeVisible();
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('central: monitor com função de pastor mostra o esboço, que avança à parte; músicos veem cifras e o público não', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-screens-'));
+  const { app, studio } = await launch(dir);
+  try {
+    await studio.evaluate(async () => {
+      const post = (url: string, body: unknown) => fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json());
+      const { song } = (await post('/api/songs/from-text', { title: 'Manhã', text: 'G           D\nManhã clara sobre o monte' })) as { song?: { id: string }; id?: string };
+      const id = song?.id ?? ((await (await fetch('/api/songs')).json()) as Array<{ id: string }>)[0]!.id;
+      const s = (await post('/api/services', { name: 'Culto' })) as { id: string };
+      await post(`/api/songs/${id}/insert`, { serviceId: s.id });
+    });
+    await studio.getByTestId('nav-devices').click();
+    await studio.getByTestId('outline-text').fill('PONTO UM\n\nPONTO DOIS');
+    await studio.getByTestId('outline-save').click();
+    await expect(studio.getByTestId('outline-page')).toContainText('1');
+
+    const screenWith = async (role: string) => {
+      await studio.getByTestId('screen-role').first().selectOption(role);
+      if (await studio.getByTestId('screen-open').count()) await studio.getByTestId('screen-open').first().click();
+      let found: Page | undefined;
+      const layout = role === 'band' ? 'musician' : role;
+      await expect.poll(() => (found = app.windows().find((w) => (role === 'public' ? w.url().includes('/display/') : w.url().includes(`layout=${layout}`)))) !== undefined, { timeout: 15_000 }).toBe(true);
+      return found!;
+    };
+    const pastor = await screenWith('pastor');
+    await expect(pastor.getByTestId('stage-outline')).toContainText('PONTO UM');
+    await studio.getByTestId('outline-next').click();
+    await expect(pastor.getByTestId('stage-outline')).toContainText('PONTO DOIS');
+    await pastor.keyboard.press('ArrowLeft'); // o pastor também vira a página no ecrã dele
+    await expect(pastor.getByTestId('stage-outline')).toContainText('PONTO UM');
+
+    await studio.getByTestId('nav-services').click();
+    await studio.getByText('Culto', { exact: true }).first().click();
+    await studio.getByRole('button', { name: /^(Mostrar no ecrã|Mostrar na tela)/ }).click();
+    await studio.getByTestId('nav-devices').click();
+    const band = await screenWith('band');
+    await expect(band.getByTestId('stage-chords').first()).toContainText('G');
+    await expect(band.getByTestId('stage-chords').first()).toContainText('Manhã clara');
+    const audience = await screenWith('public');
+    await expect(audience.locator('body')).toContainText('Manhã clara sobre o monte');
+    await expect(audience.locator('body')).not.toContainText('[G]');
+    await studio.getByTestId('screens-close-all').click();
+    await expect.poll(() => app.windows().filter((w) => /\/(stage|display)\//.test(w.url())).length).toBe(0);
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });

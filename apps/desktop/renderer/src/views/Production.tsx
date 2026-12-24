@@ -1,3 +1,4 @@
+import { stripChords } from '@beamly/core';
 import * as Tabs from '@radix-ui/react-tabs';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { FONT_STACKS, THEMES, resolveTheme, splitLyrics } from '@beamly/rendering';
@@ -249,7 +250,7 @@ function AddPanel() {
   const build = (): SlideContentInput[] => {
     // Os slides novos herdam o tema do último slide do culto, para o culto ficar coerente sem trabalho extra.
     const base = { backgroundMediaId: bg.hash, backgroundKind: bg.kind, themeId: slides.at(-1)?.content.themeId ?? null };
-    if (kind === 'song') return splitLyrics(text).map((b, i) => ({ ...base, kind: 'song', title: `${i + 1}`, text: b, reference: null, groupLabel: title.trim() || null }));
+    if (kind === 'song') return splitLyrics(stripChords(text)).map((b, i) => ({ ...base, kind: 'song', title: `${i + 1}`, text: b, reference: null, groupLabel: title.trim() || null }));
     if (kind === 'verse') return [{ ...base, kind, title: ref, text: text.trim(), reference: ref.trim(), groupLabel: null }];
     return [{ ...base, kind, title: title.trim() || t(`slide.kind.${kind}`), text: text.trim(), reference: null, groupLabel: null }];
   };

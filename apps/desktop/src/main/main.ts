@@ -5,7 +5,7 @@ import { DEFAULT_BINDINGS, isValidComboKey, resolveBindings } from '@beamly/ui/s
 import { openLpToBeamlyJson, OpenLpError } from './openlp';
 import { splashHtml, splashLang, splashStepScript, type SplashStep } from './splash';
 import { STAGE_LAYOUT_IDS } from '@beamly/core';
-import { hardenWebContents, loadBounds, lockDownSession, Outputs, saveBounds, StageWindow } from './windows';
+import { hardenWebContents, loadBounds, lockDownSession, Outputs, SCREEN_ROLES, type ScreenRole, saveBounds, StageWindow } from './windows';
 import { safeExternalUrl } from './external';
 
 app.setName('Beamly');
@@ -169,6 +169,9 @@ function registerIpc() {
   ipcMain.handle('outputs:close', (e, id) => { if (trusted(e) && isId(id)) outputs.close(id); });
   ipcMain.handle('outputs:toggle', (e) => { if (trusted(e)) outputs.toggle(); });
   ipcMain.handle('shortcuts:projection', (e, key) => (trusted(e) && typeof key === 'string' ? changeProjectionKey(key) : false));
+  ipcMain.handle('outputs:assign', (e, id, role) => { if (trusted(e) && isId(id) && (SCREEN_ROLES as readonly string[]).includes(role)) outputs.assign(id, role as ScreenRole); });
+  ipcMain.handle('outputs:openAll', (e) => { if (trusted(e)) outputs.openAll(); });
+  ipcMain.handle('outputs:identify', (e) => { if (trusted(e)) outputs.identify(); });
   ipcMain.handle('outputs:stop', (e) => { if (trusted(e)) outputs.stop(); });
   // Instalar Bíblia: o ficheiro é lido aqui e analisado pelo servidor local; o renderer só recebe o resumo (nunca o texto inteiro).
   ipcMain.handle('bible:pick', async (e) => {
@@ -294,7 +297,7 @@ void app.whenReady().then(async () => {
     splashStep('studio');
     for (const part of [STUDIO_PARTITION, DISPLAY_PARTITION, STAGE_PARTITION]) lockDownSession(session.fromPartition(part), origin);
     // As teclas carregadas na janela de projeção vão em bruto para o Studio, que decide a ação com os atalhos do utilizador.
-    outputs = new Outputs(origin, () => studio?.webContents.send('outputs:changed'), (key) => studio?.webContents.send('shortcut', key), DISPLAY_PARTITION);
+    outputs = new Outputs(origin, () => studio?.webContents.send('outputs:changed'), (key) => studio?.webContents.send('shortcut', key), { display: DISPLAY_PARTITION, stage: STAGE_PARTITION }, DATA_DIR);
     stageWin = new StageWindow(origin, () => studio?.webContents.send('stage:changed'), STAGE_PARTITION);
     try { const m = await (await fetch(`${serverUrl}/api/settings/display.safeMargin`, { headers: { authorization: `Bearer ${operatorToken}` } })).json() as { value: number | null }; outputs.margin = m.value ?? 0; } catch { /* sem margem guardada */ }
     try {
