@@ -26,6 +26,48 @@ export interface SenseHitDto {
 }
 
 const MAX_HITS = 12;
+const MAX_MATCHES = 6;
+
+/** Um versículo encontrado pelas palavras ditas (quando não há referência no texto). */
+export interface SenseMatchDto { label: string; preview: string }
+
+const short = (s: string) => (s.length > 160 ? `${s.slice(0, 157)}…` : s);
+const words = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+/**
+ * Procura as palavras da última linha em TODAS as traduções instaladas (cada uma diz a frase à sua maneira) e mostra o
+ * texto da escolhida. Primeiro quem tem a frase seguida, depois quem aparece em mais traduções.
+ */
+function matchWords(db: BeamlyDb, primary: string, text: string, loc: Parameters<typeof formatReference>[1]): SenseMatchDto[] {
+  const said = words(text.trim().split('\n').pop() ?? '').slice(-8);
+  if (said.length < 2 && (said[0]?.length ?? 0) < 4) return [];
+  const search = (terms: string[]) => {
+    const found = new Map<string, { book: number; chapter: number; verse: number; phrase: boolean; n: number; rank: number }>();
+    for (const b of db.listBibles()) {
+      db.bibleSearch(b.id, terms.join(' '), 40).forEach((v, rank) => {
+        const key = `${v.book}:${v.chapter}:${v.verse}`;
+        const phrase = ` ${words(plainVerseText(v.text)).join(' ')}`.includes(` ${said.join(' ')}`);
+        const hit = found.get(key);
+        if (hit) { hit.n += 1; hit.phrase ||= phrase; hit.rank = Math.min(hit.rank, rank); }
+        else found.set(key, { book: v.book, chapter: v.chapter, verse: v.verse, phrase, n: 1, rank });
+      });
+    }
+    return [...found.values()];
+  };
+  let all = search(said);
+  // nada com todas as palavras: tenta só com as mais longas ("o", "de" variam entre traduções)
+  const long = said.filter((w) => w.length >= 3);
+  if (!all.length && long.length >= 2 && long.length < said.length) all = search(long);
+  const out: SenseMatchDto[] = [];
+  for (const m of all.sort((a, b) => Number(b.phrase) - Number(a.phrase) || b.n - a.n || a.rank - b.rank)) {
+    const ranges = [{ from: { c: m.chapter, v: m.verse }, to: { c: m.chapter, v: m.verse } }];
+    const verse = db.bibleVerses(primary, m.book, ranges)[0];
+    if (!verse) continue;
+    out.push({ label: formatReference({ book: m.book, ranges }, loc), preview: short(plainVerseText(verse.text)) });
+    if (out.length === MAX_MATCHES) break;
+  }
+  return out;
+}
 
 /**
  * Beamly Sense: analisa TEXTO (uma transcrição) à procura de passagens. Não recebe áudio, não guarda nada
@@ -48,9 +90,10 @@ export function registerSenseRoutes(c: SenseRouteCtx) {
         label: formatReference(cand.ref, loc), book: cand.ref.book, heard: cand.heard,
         // Nunca inventar: o que a tradução não tem fica "baixa" e marcado como não encontrado.
         confidence: found ? cand.confidence : 'low', reasons: cand.reasons, found, verses: verses.length,
-        preview: text.length > 160 ? `${text.slice(0, 157)}…` : text,
+        preview: short(text),
       };
     });
-    return { hits };
+    // Sem referência reconhecida, o que foi dito pode ser o próprio versículo ("Deus amou o mundo").
+    return { hits, matches: hits.some((h) => h.found) ? [] : matchWords(db, primary, b.data.text, loc) };
   });
 }

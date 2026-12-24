@@ -265,3 +265,8 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; }
 .px-badge { position: absolute; left: 6px; top: 6px; pointer-events: none; }
 .bg-tile { display: flex; aspect-ratio: 16 / 9; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; padding: 0; border: 2px solid var(--color-line); border-radius: 8px; background: var(--color-panel-2); font-size: 12.5px; }
 .bg-tile:hover, .bg-tile[aria-current='true'] { border-color: var(--color-brand); }
+
+/* Bíblia rápida: versículos encontrados pelas palavras */
+.qb-matches { display: flex; flex-direction: column; gap: 4px; max-height: 168px; overflow: auto; margin-top: 8px; }
+.qb-match { flex-shrink: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; font-size: 13px; padding: 6px 10px; border: 1px solid var(--color-line); border-radius: 6px; background: transparent; color: inherit; }
+.qb-match[aria-selected='true'] { border-color: var(--color-brand); background: var(--color-panel); }

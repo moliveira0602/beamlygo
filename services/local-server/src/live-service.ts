@@ -3,6 +3,7 @@ import type { WebSocket } from 'ws';
 import { applyCommand, stateForRecovery } from '@beamly/core';
 import type { BeamlyDb } from '@beamly/database';
 import { TimerStore } from './timers';
+import type { SlideContent } from '@beamly/protocol';
 import {
   ClientMessage, initialLiveState, PROTOCOL_VERSION, ROLE_COMMANDS,
   type Command, type LiveState, type Role, type ServerMessage, type Slide, type StageSlide, type StageView,
@@ -77,6 +78,15 @@ export class LiveService {
   }
 
   /** Vista do palco: o que o público vê continua visível (mesmo com o ecrã preto) + o que só o palco pode ver. */
+  /** Fundo e tema do slide do programa que está no ar: um extra (Bíblia rápida) mantém o mesmo aspeto. */
+  programLook(): Pick<SlideContent, 'backgroundMediaId' | 'backgroundKind' | 'themeId'> | null {
+    const { live } = this.state;
+    const slide = live ? this.db.getSlideRevision(live.slideId, live.rev) : null;
+    if (!slide) return null;
+    const { backgroundMediaId, backgroundKind, themeId } = slide.content;
+    return { backgroundMediaId, backgroundKind, themeId };
+  }
+
   buildStage(): StageView {
     const st = this.state;
     const liveSlide = st.live ? this.db.getSlideRevision(st.live.slideId, st.live.rev) : null;

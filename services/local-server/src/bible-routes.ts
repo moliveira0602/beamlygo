@@ -202,9 +202,10 @@ export function registerBibleRoutes(c: BibleRouteCtx) {
     if (!built) return reply.code(404).send({ error: 'no_verses' });
     const index = Math.min(b.data.chunk, built.length - 1);
     const pick = built[index]!;
-    const out = { content: pick.content, chunks: built.length, index, book: r.ref.book, first: pick.first, last: pick.last, label: formatReference(r.ref, loc) };
+    const content = { ...pick.content, ...live.programLook() };
+    const out = { content, chunks: built.length, index, book: r.ref.book, first: pick.first, last: pick.last, label: formatReference(r.ref, loc) };
     if (b.data.dryRun) return out;
-    const res = live.execute('operator', { type: 'overlay.show', content: pick.content as never });
+    const res = live.execute('operator', { type: 'overlay.show', content: content as never });
     if (!res.ok) return reply.code(409).send({ error: res.code });
     return out;
   });

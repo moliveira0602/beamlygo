@@ -645,6 +645,45 @@ test('Bíblia rápida (extra culto): projetar um versículo avulso, andar de ver
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('Sense e Bíblia rápida: procuram pelas palavras do versículo e o Enter mostra-o no ecrã', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-words-'));
+  const { app, studio } = await launch(dir);
+  try {
+    // Bíblia SINTÉTICA (texto inventado): João 3:16-17 e Romanos 8:28. Isaías 53 NÃO existe nela, de propósito.
+    await studio.evaluate(async () => {
+      const content = JSON.stringify({ format: 'beamly-bible-1', name: 'Sintética', abbreviation: 'SINT', language: 'pt', books: { 43: { 3: { 16: 'Texto sintético alfa dezasseis.', 17: 'Texto sintético beta dezassete.' } }, 45: { 8: { 28: 'Texto sintético delta vinte e oito.' } } } });
+      const h = { 'content-type': 'application/json' };
+      const i = (await (await fetch('/api/bible/inspect', { method: 'POST', headers: h, body: JSON.stringify({ content }) })).json()) as { token: string };
+      await fetch('/api/bible/import', { method: 'POST', headers: h, body: JSON.stringify({ token: i.token, name: 'Sintética', abbreviation: 'SINT', language: 'pt', license: 'public-domain', declared: true }) });
+    });
+    const outs = await studio.evaluate(() => window.beamly!.outputs.list());
+    await studio.evaluate((id) => window.beamly!.outputs.open(id), outs[0]!.id);
+    const display = await displayWindow(app);
+    const onScreen = () => display.locator('body').innerText();
+
+    await studio.keyboard.press('Control+b');
+    await expect(studio.getByTestId('qb-input')).toBeVisible();
+    if (!(await studio.getByTestId('sense-panel').isVisible())) await studio.getByTestId('sense-toggle').click();
+    await expect(studio.getByTestId('sense-panel')).toBeVisible();
+
+    // Duas frases: uma existe, a outra não. A que não existe nunca se pode usar (não se inventa).
+    // Escrever (com espaços e Enter) na caixa do Sense não dispara atalhos do culto.
+    const said = studio.getByTestId('sense-text');
+    await said.fill('texto sintetico alfa');
+    await expect(studio.getByTestId('qb-match').first()).toContainText('João 3:16');
+    await said.press('Enter');
+    await expect(studio.getByTestId('qb-input')).toHaveValue('João 3:16');
+    await expect(studio.getByTestId('extra-bar')).toBeAttached();
+    await expect(said).toHaveValue('texto sintetico alfa'); // o Enter não desceu uma linha
+    // o campo principal também aceita palavras
+    await studio.getByTestId('qb-input').fill('sintetico alfa');
+    await expect(studio.getByTestId('qb-match').first()).toContainText('João 3:16');
+    await studio.getByTestId('qb-input').press('Enter');
+    await expect(studio.getByTestId('qb-input')).toHaveValue('João 3:16');
+    await expect(studio.getByTestId('qb-matches')).toHaveCount(0);
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('Beamly Sense: propõe passagens a partir do que foi dito, confirma na tradução e só projeta com Enter', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-sense-'));
   const { app, studio } = await launch(dir);
@@ -1200,5 +1239,29 @@ test('a prévia mostra o texto mesmo quando o conteúdo chega logo após o monit
     // o texto tem de estar na camada VISÍVEL (opacidade 1) do primeiro monitor, não só no DOM
     const visible = await studio.evaluate(() => [...document.querySelector('[style*="width: 1920px"]')!.children].find((l) => (l as HTMLElement).style.opacity === '1')?.textContent);
     expect(visible).toBe('PRIMEIRO');
+  } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a Bíblia rápida usa o fundo do slide que está no ar', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-look-'));
+  const { app, studio } = await launch(dir);
+  try {
+    const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpQcwAAAABJRU5ErkJggg==';
+    const r = await studio.evaluate(async (png) => {
+      const h = { 'content-type': 'application/json' };
+      const post = async (url: string, body: unknown) => (await fetch(url, { method: 'POST', headers: h, body: JSON.stringify(body) })).json();
+      const books = { 43: { 3: { 16: 'Texto sintético alfa.' } } };
+      const i = await post('/api/bible/inspect', { content: JSON.stringify({ format: 'beamly-bible-1', name: 'S', abbreviation: 'S', language: 'pt', books }) });
+      const bible = await post('/api/bible/import', { token: i.token, name: 'S', abbreviation: 'S', language: 'pt', license: 'public-domain', declared: true });
+      const media = await (await fetch('/api/media', { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: Uint8Array.from(atob(png), (c) => c.charCodeAt(0)) })).json();
+      await post('/api/program/create', { name: 'Culto', moments: [{ kind: 'welcome', title: 'Boas-vindas', items: [{ kind: 'notice', text: 'Olá' }] }] });
+      return { bible: bible.id as string, media: media.hash as string };
+    }, png);
+    await studio.getByText('Culto', { exact: true }).first().click();
+    await studio.getByTestId('bg-open').click();
+    await studio.getByTestId('bg-media').first().click();
+    await studio.getByRole('button', { name: /^(Mostrar no ecrã|Mostrar na tela)/ }).click();
+    const look = () => studio.evaluate(async (bible) => (await (await fetch('/api/bible/show', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ref: 'João 3:16', translations: [bible], dryRun: true }) })).json()).content.backgroundMediaId, r.bible);
+    await expect.poll(look).toBe(r.media);
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });

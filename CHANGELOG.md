@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 — 2026-12-24
+- **Bíblia rápida com o fundo do culto:** o versículo avulso aparece sobre o mesmo fundo e tema do slide que está no ar, em vez de fundo preto.
+- **Procurar o versículo pelas palavras:** na Bíblia rápida e no Sense, escreva um trecho ("Deus amou o mundo") e aparecem as passagens, procuradas em todas as traduções instaladas.
+- **Enter age no Sense:** mostra a passagem destacada (Shift+Enter muda de linha); ↑ ↓ escolhem entre as propostas.
+
 ## 0.7.0 — 2026-12-24
 - **Vídeos de natureza da Pexels como fundo:** alterne entre **Fotos** e **Vídeos** onde já havia as fotos. O vídeo (MP4 até 1920 de largura, máx. 60 MB) é descarregado e fica disponível sem internet, com o crédito do autor.
 

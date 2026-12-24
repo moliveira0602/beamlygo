@@ -23,6 +23,7 @@ export interface ProgramItem { kind: 'song' | 'verse' | 'topic' | 'notice'; text
 export interface ProgramMoment { kind: MomentInput['kind']; title: string; responsible: string; plannedSeconds: number; notes: string; items: ProgramItem[] }
 export interface ProgramDraft { title: string; moments: ProgramMoment[]; ignored: string[] }
 export interface ProgramReport { songsFound: number; songsMissing: number; versesMissing: number; slides: number }
+export interface SenseMatch { label: string; preview: string }
 export type BibleHit = BibleVerseDto & { label: string };
 export class ApiError extends Error { constructor(public status: number, public code: string) { super(code); } }
 
@@ -59,7 +60,7 @@ export const api = {
   bibleShow: (b: { ref?: string; translations: string[]; chunk?: number; step?: { book: number; c: number; v: number; dir: 'next' | 'prev' }; locale?: string; dryRun?: boolean }) =>
     req<BibleShown>('POST', '/api/bible/show', b),
   /** Beamly Sense: analisa texto (nunca áudio) e propõe passagens; nada é projetado nem guardado. */
-  senseDetect: (b: { text: string; translations: string[]; locale?: string }) => req<{ hits: SenseHit[] }>('POST', '/api/sense/detect', b),
+  senseDetect: (b: { text: string; translations: string[]; locale?: string }) => req<{ hits: SenseHit[]; matches: SenseMatch[] }>('POST', '/api/sense/detect', b),
   setStageNote: (id: string, note: string) => req<void>('PUT', `/api/slides/${id}/stage-note`, { note }),
   stageMessage: () => req<{ message: { id: string; text: string } | null }>('GET', '/api/stage/message'),
   sendStageMessage: (text: string | null) => req<{ message: { id: string; text: string } | null }>('PUT', '/api/stage/message', { text }),

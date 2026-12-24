@@ -42,6 +42,14 @@ describe('Beamly Sense (servidor)', () => {
     expect(body.hits![0]!.heard).toBe('João capítulo três versículo dezasseis');
   });
 
+  it('sem referência, encontra o versículo pelas palavras ditas', async () => {
+    const m = async (text: string) => ((await detect(text)).body as unknown as { matches: Array<{ label: string }> }).matches.map((x) => x.label);
+    expect(await m('deus amou o mundo')).toEqual(['João 3:16']);
+    expect(await m('linha anterior\nse deus é por nós')).toEqual(['Romanos 8:31']);
+    expect(await m('palavras que não existem')).toEqual([]);
+    expect(await m('João 3:16')).toEqual([]); // com referência, não há pesquisa por palavras
+  });
+
   it('várias referências, por ordem, com intervalos e listas', async () => {
     const { body } = await detect('primeiro, João 3:16 a 17, depois Romanos oito versículos vinte e oito e trinta e um');
     expect(body.hits!.map((h) => [h.label, h.verses])).toEqual([['João 3:16–17', 2], ['Romanos 8:28,31', 2]]);
