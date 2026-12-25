@@ -67,10 +67,18 @@ h3 { font-size: 1.3rem; }
 .btn.light { color: #07100D; background: rgb(248 247 244 / .6); } .btn.light::before { background: var(--white); } .btn.light:hover::before { background: #DDF3EA; }
 .btn.dark { color: var(--white); background: rgb(248 247 244 / .1); } .btn.dark::before { background: #121917; } .btn.dark:hover { color: var(--green-text); }
 .btn.small { padding: .45rem 1.2rem; font-size: .85rem; }
+/* cabeçalho: "Testar agora" é a ação principal (cheio), "Entrar" é a conta (contorno com ícone) */
+.btn.verde { color: #fff; background: rgb(92 194 158 / .45); } .btn.verde::before { background: var(--green); } .btn.verde:hover::before { background: #2F8A6F; }
+.nav .acoes { display: flex; align-items: center; gap: .55rem; }
+.nav .acoes .btn { white-space: nowrap; align-self: stretch; }
+.nav .entrar { display: inline-flex; align-items: center; gap: .45rem; min-height: 38px; padding: 0 1rem; border-radius: 999px; border: 1px solid rgb(248 247 244 / .28); color: var(--white); font-size: .85rem; font-weight: 500; white-space: nowrap; transition: border-color .25s, background .25s; }
+.nav .entrar:hover { border-color: var(--green-text); background: rgb(92 194 158 / .12); }
+.nav .entrar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.nav nav a.entrar-menu { display: none; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.8rem; }
 
 .nav { position: fixed; z-index: 10; top: 1rem; left: 50%; translate: -50% 0; width: min(900px, 100% - 2rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem .6rem .6rem 1.2rem; border: 1px solid var(--line); border-radius: 999px; background: rgb(16 22 20 / .82); backdrop-filter: blur(16px); }
-.nav nav { display: flex; gap: 1.8rem; font-size: .9rem; font-weight: 500; color: var(--muted); } .nav nav a { transition: color .3s; white-space: nowrap; } .nav > .btn { white-space: nowrap; } .nav nav a:hover { color: var(--white); }
+.nav nav { display: flex; gap: 1.8rem; font-size: .9rem; font-weight: 500; color: var(--muted); } .nav nav a { transition: color .3s; white-space: nowrap; } .nav nav a:hover { color: var(--white); }
 
 .sky { background: url(assets/fotos/paisagem.webp) center 45% / cover, #3d524e; }
 
@@ -414,7 +422,9 @@ html:has(.pedido[open]) { overflow: hidden; }
 /* telemóvel */
 @media (max-width: 640px) {
   .nav { top: 0; width: 100%; border-radius: 0; border-width: 0 0 1px; padding: .7rem 1rem; gap: .6rem; background: rgb(7 11 10 / .96); }
-  .nav > .btn { margin-left: auto; }
+  .nav .acoes { margin-left: auto; }
+  .nav .entrar { display: none; }
+  .nav.aberta nav a.entrar-menu { display: flex; justify-content: center; margin-top: .9rem; padding: .85rem; border: 1px solid rgb(248 247 244 / .28); border-radius: 999px; font-size: .95rem; }
   .menu { display: grid; place-content: center; gap: 5px; width: 44px; height: 44px; flex: none; border-radius: 12px; border: 1px solid var(--line); background: none; cursor: pointer; }
   .menu i { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--white); transition: translate .25s, rotate .25s, opacity .2s; }
   .nav.aberta .menu i:nth-child(1) { translate: 0 7px; rotate: 45deg; } .nav.aberta .menu i:nth-child(2) { opacity: 0; } .nav.aberta .menu i:nth-child(3) { translate: 0 -7px; rotate: -45deg; }
