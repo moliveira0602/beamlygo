@@ -12,6 +12,7 @@ import { ExtraBar, QuickBible } from './views/QuickBible';
 import { Sidebar } from './views/Sidebar';
 import { ProfileView } from './views/Profile';
 import { SettingsView } from './views/Settings';
+import { TelemetryPrompt } from './views/Telemetry';
 
 function runShortcut(action: string) {
   const s = useStore.getState();
@@ -88,6 +89,7 @@ export function App() {
         </div>
       </main>
       <QuickFind />
+      <TelemetryPrompt />
       {bible && <QuickBible />}
       {toast && <div className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-md border border-line bg-panel-2 px-4 py-2 shadow-lg">{toast}</div>}
     </div>

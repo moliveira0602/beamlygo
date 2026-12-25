@@ -1,9 +1,12 @@
 import { build } from 'esbuild';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
+const { publishableKey } = JSON.parse(readFileSync(join(root, '../../supabase/config.public.json'), 'utf8'));
+if (publishableKey && !publishableKey.startsWith('sb_publishable_')) throw new Error('config.public.json: use a chave publicável (sb_publishable_...). Nunca a chave secreta.');
+
 const common = { bundle: true, platform: 'node', target: 'node24', format: 'cjs', sourcemap: false, logLevel: 'info', legalComments: 'none', external: ['electron'] };
 
 await build({ ...common, entryPoints: [join(root, 'src/main/main.ts')], outfile: join(root, 'dist/main/main.cjs') });

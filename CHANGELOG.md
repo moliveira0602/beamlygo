@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.11.0 — 2026-12-25
+- **Estado da instalação (opcional):** com autorização da igreja, a app envia o estado técnico para o Supabase. Desligado por omissão; nunca envia conteúdo dos cultos.
+- **Painel de administração:** `beamly.live/entrar.html` e `/admin/`, com visão geral, instalações, alertas, atividade e gestão.
+
 ## 0.10.2 — 2026-12-25
 
 - **Textos:** o aviso de que não há ecrã de projeção ligado e a instrução para emparelhar o monitor de palco já indicam a **Central**, em vez do antigo nome "Dispositivos".

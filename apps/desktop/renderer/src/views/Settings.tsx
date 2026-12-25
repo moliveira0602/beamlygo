@@ -3,6 +3,7 @@ import { useSafe, useStore, useT } from '../store';
 import { Lock } from 'lucide-react';
 import { Ic, Page } from '../ui';
 import { ShortcutsEditor } from './Shortcuts';
+import { TelemetryCard } from './Telemetry';
 
 const NAMES: Record<Locale, string> = { 'pt-PT': 'Português (Portugal)', 'pt-BR': 'Português (Brasil)', en: 'English', es: 'Español' };
 
@@ -26,6 +27,7 @@ export function SettingsView() {
       <div>{window.beamly?.version ?? 'web'}</div>
       {window.beamly && (<><label className="lbl">{t('set.data')}</label><div className="break-all text-xs text-muted">{window.beamly.dataDir}</div></>)}
       </section>
+      <TelemetryCard />
       <section className="page-card page-span">
         <ShortcutsEditor />
       </section>

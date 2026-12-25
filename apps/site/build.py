@@ -40,7 +40,7 @@ faq = [
  ("Em que computadores funciona?", "Hoje em macOS com Apple Silicon. A versão para Windows está em preparação e ainda não foi validada num computador real."),
  ("Que Bíblias vêm incluídas?", "Almeida 1911 (domínio público) e Bíblia Livre (CC BY 4.0: Diego Santos, Mario Sérgio e Marco Teles). Também pode importar uma tradução em formato SQLite do OpenLP, se tiver os direitos de a usar."),
  ("Quanto custa?", "Estamos em fase de testes e não há preços nem pagamentos. Quem participa usa o Beamly sem custo."),
- ("Preciso de uma conta?", "Não há contas nem nuvem. Abre o Beamly e começa a preparar o culto."),
+ ("Preciso de uma conta?", "Não. Abre o Beamly e começa a preparar o culto. Se quiser, pode autorizar o envio do estado técnico da instalação, para nos ajudar a detetar problemas."),
  ("Traz letras de músicas?", "Não. Escreve, cola ou importa os louvores que a sua igreja tem direito a usar."),
  ("O telemóvel pode estragar o culto?", "O comando remoto está desligado por omissão, exige emparelhamento, pode ser revogado a qualquer momento e nunca edita conteúdos. Deve ser usado numa rede de confiança."),
 ]
@@ -90,7 +90,7 @@ html = f"""<!doctype html>
 <meta property="og:title" content="Beamly | Software de apresentação para igrejas">
 <meta property="og:description" content="Letras, Bíblia, ecrãs de palco e comando pelo telemóvel, a funcionar sem internet.">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Beamly","url":"https://beamly.live/","image":"https://beamly.live/assets/og.jpg","applicationCategory":"MultimediaApplication","operatingSystem":"macOS","softwareVersion":"0.10.1","inLanguage":"pt-PT","description":"Software de apresentação para igrejas: letras, Bíblia, ecrãs de palco e comando pelo telemóvel, a funcionar sem internet."}}</script>
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Beamly","url":"https://beamly.live/","image":"https://beamly.live/assets/og.jpg","applicationCategory":"MultimediaApplication","operatingSystem":"macOS","softwareVersion":"0.11.0","inLanguage":"pt-PT","description":"Software de apresentação para igrejas: letras, Bíblia, ecrãs de palco e comando pelo telemóvel, a funcionar sem internet."}}</script>
 <meta name="theme-color" content="#070B0A">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -110,7 +110,7 @@ html = f"""<!doctype html>
 <a class="skip" href="#conteudo">Saltar para o conteúdo</a>
 <header class="nav">
   <a href="#topo" class="logo"><img src="assets/logo.svg" alt="Beamly" width="104" height="28"></a>
-  <nav aria-label="Principal" id="menu"><a href="#telemovel">Telemóvel</a><a href="#funcionalidades">Funcionalidades</a><a href="#ecras">Ecrãs</a><a href="#tudo">Tudo incluído</a><a href="#perguntas">Perguntas</a></nav>
+  <nav aria-label="Principal" id="menu"><a href="#telemovel">Telemóvel</a><a href="#funcionalidades">Funcionalidades</a><a href="#ecras">Ecrãs</a><a href="#tudo">Tudo incluído</a><a href="#perguntas">Perguntas</a><a href="entrar.html" class="entrar">Entrar</a></nav>
   {btn("Testar agora", "#participar", "dark small", "data-form")}
   <button type="button" class="menu" aria-controls="menu" aria-expanded="false" aria-label="Menu"><i></i><i></i><i></i></button>
 </header>
@@ -203,7 +203,7 @@ html = f"""<!doctype html>
 
 <section class="block" id="tudo">
   <h2 data-reveal="text">Tudo o que o Beamly faz</h2>
-  <p class="sub" data-reveal="fade">Versão 0.10.1, em testes.</p>
+  <p class="sub" data-reveal="fade">Versão 0.11.0, em testes.</p>
   <div class="all" data-reveal="group">{"".join(f'<div><h3><button type="button" class="with-ic ac">{ic(g)}{t}</button></h3><ul class="ticks">{li(i)}</ul></div>' for g,(t,i) in zip(["preparar","projecao","palco","escudo"],groups))}</div>
 </section>
 
@@ -233,7 +233,7 @@ html = f"""<!doctype html>
       <div class="brand"><img src="assets/logo.svg" alt="Beamly" width="132" height="36"><p><b>Servindo quem serve.</b>Software de apresentação para igrejas: letras, Bíblia, palco e comando remoto no computador da igreja.</p>{btn("Testar na minha igreja", "#participar", extra="data-form")}</div>
       <nav aria-label="Produto"><h2>Produto</h2><a href="#telemovel">Comando pelo telemóvel</a><a href="#funcionalidades">Funcionalidades</a><a href="#ecras">Central de telas</a><a href="#tudo">Tudo incluído</a></nav>
       <nav aria-label="Para a equipa"><h2>Para a equipa</h2><a href="#modos">Voluntário e Operador</a><a href="#perguntas">Perguntas frequentes</a><a href="#participar" data-form>Testar o Beamly</a><a href="mailto:ola@beamly.live">ola@beamly.live</a></nav>
-      <div><h2>Estado</h2><ul class="status"><li>{ic("versao")}Versão 0.10.1, em testes</li><li>{ic("computador")}macOS (Apple Silicon)</li><li>{ic("janela")}Windows em preparação</li><li>{ic("offline")}Funciona sem internet</li></ul></div>
+      <div><h2>Estado</h2><ul class="status"><li>{ic("versao")}Versão 0.11.0, em testes</li><li>{ic("computador")}macOS (Apple Silicon)</li><li>{ic("janela")}Windows em preparação</li><li>{ic("offline")}Funciona sem internet</li></ul></div>
     </div>
     <div class="foot-bottom"><div class="legal-group"><p>© 2026 Beamly. Todos os direitos reservados.</p><details class="credits"><summary>Créditos</summary><p>Bíblias incluídas: Almeida 1911 (domínio público) e Bíblia Livre (CC BY 4.0: Diego Santos, Mario Sérgio e Marco Teles). Fotografias: Pexels.</p></details><a href="privacidade.html">Privacidade</a></div><p class="gloria">Feito para a glória de Deus.</p></div>
   </div>
@@ -274,6 +274,15 @@ html = f"""<!doctype html>
 """
 Path(__file__).with_name("index.html").write_text(html)
 
+# Painel: o mesmo ficheiro de configuração que a app usa (a chave publicável é pública).
+import json
+_cfg = json.loads((Path(__file__).parents[2] / "supabase" / "config.public.json").read_text())
+_key = _cfg.get("publishableKey", "")
+if _key and not _key.startswith("sb_publishable_"):
+    raise SystemExit("config.public.json: use a chave publicável (sb_publishable_...). Nunca a chave secreta.")
+Path(__file__).with_name("admin").joinpath("config.js").write_text(
+    "window.BEAMLY_SUPABASE = " + json.dumps({k: _cfg.get(k, "") for k in ("url", "publishableKey")}) + ";\n")
+
 # Política de privacidade: página própria, sem animações.
 def privacidade():
     return """<!doctype html>
@@ -282,7 +291,7 @@ def privacidade():
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Privacidade | Beamly</title>
-<meta name="description" content="Que dados o site beamly.live recolhe e o que fazemos com os emails que nos enviam.">
+<meta name="description" content="Que dados o site beamly.live e a app Beamly recolhem e o que fazemos com eles.">
 <link rel="canonical" href="https://beamly.live/privacidade.html">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -292,12 +301,15 @@ def privacidade():
 <main class="politica">
 <a href="./"><img src="assets/logo.svg" alt="Beamly: voltar ao início" width="132" height="36"></a>
 <h1>Política de privacidade</h1>
-<p class="data">Última atualização: 24 de dezembro de 2026</p>
-<p>Esta política aplica-se ao site beamly.live e aos emails enviados para o Beamly. Para qualquer assunto sobre os seus dados, escreva para <a href="mailto:ola@beamly.live">ola@beamly.live</a>.</p>
+<p class="data">Última atualização: 25 de dezembro de 2026</p>
+<p>Esta política aplica-se ao site beamly.live, à app Beamly e aos emails enviados para o Beamly. Para qualquer assunto sobre os seus dados, escreva para <a href="mailto:ola@beamly.live">ola@beamly.live</a>.</p>
 <h2>O que o site recolhe</h2>
 <p>O site não usa cookies, não tem estatísticas de visitas nem carrega conteúdos de terceiros. Não tem contas.</p>
 <p>O formulário "Testar na minha igreja" pede o nome, o email, a igreja, a cidade, o tipo de computador e, se quiser, uma mensagem. Esses dados são enviados por email para ola@beamly.live. Para travar abusos, o servidor guarda durante uma hora um código derivado do seu endereço IP.</p>
 <p>Como em qualquer site, o servidor regista os pedidos que recebe (endereço IP, data e hora, página pedida e navegador), para funcionamento e segurança.</p>
+<h2>O que a app pode enviar, se autorizar</h2>
+<p>A app Beamly não envia nada sem a sua autorização. Se a der, envia periodicamente um identificador da instalação, a versão, o sistema operativo, o idioma, o espaço livre em disco, avisos de funcionamento e a quantidade de cultos, músicas, ficheiros e ecrãs ligados. O nome da igreja, a cidade, o responsável e o email só vão se escolher essa opção. O conteúdo dos cultos, as letras e as notas nunca são enviados.</p>
+<p>Estes dados servem para prestar apoio e corrigir falhas. Ficam alojados na Supabase. O histórico detalhado é guardado até 90 dias. Pode desligar o envio ou apagar o que enviou nas Configurações da app.</p>
 <h2>Quando nos escreve ou envia o formulário</h2>
 <p>Recebemos o seu endereço de email e o que decidir escrever, como o seu nome, o nome da igreja e a cidade. Usamos esses dados apenas para responder e para organizar os testes do Beamly, com base no seu pedido e no consentimento que dá ao enviá-lo. Saber que pertence a uma igreja pode revelar convicções religiosas: envie só o necessário.</p>
 <p>Não vendemos nem cedemos estes dados, nem os usamos para publicidade. Ficam alojados no fornecedor do nosso servidor.</p>

@@ -23,3 +23,6 @@ playwright-report/
 
 # Segredos locais embutidos na build (nunca no Git)
 /apps/desktop/bundled/secrets/
+
+# estado local da CLI do Supabase
+supabase/.temp/

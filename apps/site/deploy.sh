@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 HOST=${BEAMLY_HOST:-beamly@162.240.163.208}
 PORT=${BEAMLY_PORT_SSH:-22022}
-FILES=(index.html privacidade.html contacto.php styles.css main.js favicon.ico robots.txt sitemap.xml .htaccess assets)
+FILES=(index.html privacidade.html contacto.php styles.css main.js favicon.ico robots.txt sitemap.xml .htaccess assets entrar.html admin)
 
 python3 build.py
 export COPYFILE_DISABLE=1  # sem os ficheiros "._" do macOS
@@ -25,6 +25,6 @@ tar --no-xattrs --no-mac-metadata -czf - --exclude=.DS_Store "${FILES[@]}" | ssh
   tar -xzf - -C ~/public_html
   if [ -s "$keep" ]; then { echo; cat "$keep"; } >> ~/public_html/.htaccess; fi
   rm -f "$keep"
-  chmod -R u=rwX,go=rX ~/public_html/assets
-  chmod 644 ~/public_html/{index.html,privacidade.html,contacto.php,styles.css,main.js,favicon.ico,robots.txt,sitemap.xml,.htaccess}'
+  chmod -R u=rwX,go=rX ~/public_html/assets ~/public_html/admin
+  chmod 644 ~/public_html/{index.html,privacidade.html,entrar.html,contacto.php,styles.css,main.js,favicon.ico,robots.txt,sitemap.xml,.htaccess}'
 curl -fsS -o /dev/null -w "https://beamly.live respondeu %{http_code}\n" https://beamly.live/

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta name="robots" content="noindex, nofollow">
+<title>Entrar | Beamly</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="admin/admin.css">
+<script src="assets/vendor/supabase.js" defer></script>
+<script src="admin/config.js" defer></script>
+<script src="admin/login.js" defer></script>
+</head>
+<body class="login">
+<i class="dots left" aria-hidden="true"></i><i class="dots right" aria-hidden="true"></i>
+<main class="login-card">
+  <a href="./"><img src="assets/logo.svg" alt="Beamly: voltar ao site" width="132" height="36"></a>
+  <h1>Painel de administração</h1>
+  <p class="muted">Acesso reservado à equipa do Beamly.</p>
+  <form id="entrar">
+    <label>Email<input name="email" type="email" autocomplete="username" required></label>
+    <label>Palavra-passe<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" type="submit">Entrar</button>
+    <button class="link" type="button" id="esqueci">Esqueci-me da palavra-passe</button>
+  </form>
+  <form id="nova" hidden>
+    <label>Nova palavra-passe (mínimo 12 caracteres)<input name="password" type="password" autocomplete="new-password" minlength="12" required></label>
+    <button class="btn primary" type="submit">Guardar</button>
+  </form>
+  <p id="msg" role="alert"></p>
+  <p><a class="link" href="./">Voltar ao site</a></p>
+</main>
+</body>
+</html>

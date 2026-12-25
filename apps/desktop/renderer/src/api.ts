@@ -127,3 +127,10 @@ export const api = {
 };
 
 export const mediaUrl = (hash: string) => `/media/${hash}`;
+
+export interface TelemetryStatus { configured: boolean; decided: boolean; enabled: boolean; shareIdentity: boolean; installationId: string | null; lastSentAt: string | null; lastError: string | null }
+export const telemetryApi = {
+  get: () => req<TelemetryStatus>('GET', '/api/telemetry'),
+  set: (enabled: boolean, shareIdentity: boolean) => req<TelemetryStatus>('PUT', '/api/telemetry', { enabled, shareIdentity }),
+  forget: () => req<TelemetryStatus>('DELETE', '/api/telemetry'),
+};

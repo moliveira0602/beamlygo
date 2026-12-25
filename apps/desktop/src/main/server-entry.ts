@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { importLegacyV0, type BeamlyDb } from '@beamly/database';
 import { installBundledBibles, startLocalServer, type LocalServer } from '@beamly/local-server';
 import type { Role } from '@beamly/protocol';
+import supabase from '../../../../supabase/config.public.json';
 
 const port = (process as unknown as { parentPort: { postMessage(m: unknown): void; on(ev: 'message', cb: (e: { data: any }) => void): void } }).parentPort;
 const { BEAMLY_DATA_DIR, BEAMLY_VERSION, BEAMLY_WEB_ROOT, BEAMLY_PORT, BEAMLY_LAN_PORT } = process.env as Record<string, string | undefined>;
@@ -40,6 +41,8 @@ async function main() {
     dataDir: BEAMLY_DATA_DIR!, version: BEAMLY_VERSION ?? '0.0.0', port: BEAMLY_PORT !== undefined ? Number(BEAMLY_PORT) : 47470,
     lanPort: BEAMLY_LAN_PORT !== undefined ? Number(BEAMLY_LAN_PORT) : 47471,
     pexelsDefaultKey: process.env.BEAMLY_NO_DEFAULT_PEXELS_KEY ? undefined : readDefaultPexelsKey(join(root, 'secrets', 'pexels.key')),
+    // Os testes automáticos nunca falam com o projeto real nem mostram o pedido de autorização.
+    telemetry: process.env.BEAMLY_E2E ? undefined : supabase,
     webRoots: { studio: join(root, 'studio'), display: join(root, 'display'), remote: join(root, 'remote'), stage: join(root, 'stage') },
   });
   port.on('message', async (e) => {

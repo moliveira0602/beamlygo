@@ -69,8 +69,8 @@ h3 { font-size: 1.3rem; }
 .btn.small { padding: .45rem 1.2rem; font-size: .85rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.8rem; }
 
-.nav { position: fixed; z-index: 10; top: 1rem; left: 50%; translate: -50% 0; width: min(812px, 100% - 2rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem .6rem .6rem 1.2rem; border: 1px solid var(--line); border-radius: 999px; background: rgb(16 22 20 / .82); backdrop-filter: blur(16px); }
-.nav nav { display: flex; gap: 1.8rem; font-size: .9rem; font-weight: 500; color: var(--muted); } .nav nav a { transition: color .3s; } .nav nav a:hover { color: var(--white); }
+.nav { position: fixed; z-index: 10; top: 1rem; left: 50%; translate: -50% 0; width: min(900px, 100% - 2rem); display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .6rem .6rem .6rem 1.2rem; border: 1px solid var(--line); border-radius: 999px; background: rgb(16 22 20 / .82); backdrop-filter: blur(16px); }
+.nav nav { display: flex; gap: 1.8rem; font-size: .9rem; font-weight: 500; color: var(--muted); } .nav nav a { transition: color .3s; white-space: nowrap; } .nav > .btn { white-space: nowrap; } .nav nav a:hover { color: var(--white); }
 
 .sky { background: url(assets/fotos/paisagem.webp) center 45% / cover, #3d524e; }
 
@@ -449,3 +449,5 @@ html:has(.pedido[open]) { overflow: hidden; }
   .subir.visivel { opacity: .92; }
 }
 @media (max-width: 640px) { .hero h1 .g1, .hero h1 .g3 { display: block; text-wrap: balance; } .hero h1 br { display: none; } .hero .lead { text-wrap: pretty; } }
+/* tablets em retrato: com o "Entrar", dois atalhos saem para o cabeçalho caber numa linha */
+@media (max-width: 780px) and (min-width: 641px) { .nav nav a[href="#tudo"], .nav nav a[href="#telemovel"] { display: none; } .nav > a.logo { flex-shrink: 0; } }

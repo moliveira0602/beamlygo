@@ -21,6 +21,7 @@ import { registerTimerRoutes } from './timer-routes';
 import { LiveService } from './live-service';
 import { MediaStore, sniffMime } from './media';
 import { SECURITY_HEADERS, buildCsp, isAllowedHost, isLanAllowedRoute, isLoopbackAddress, isSameOrigin, lanAddresses, localAddresses } from './security';
+import { createTelemetry, type TelemetryConfig } from './telemetry.ts';
 
 export interface LocalServerOptions {
   dataDir: string;
@@ -36,6 +37,10 @@ export interface LocalServerOptions {
   db?: BeamlyDb;
   /** Só para testes: `fetch` usado para falar com a Pexels. */
   pexelsFetch?: typeof fetch;
+  /** Projeto Supabase que recebe o estado da instalação (só com autorização). Vazio = desligado. */
+  telemetry?: TelemetryConfig;
+  /** Só para testes: `fetch` usado pelo envio do estado. */
+  telemetryFetch?: typeof fetch;
   /** chave Pexels por defeito (lida de um ficheiro fora do Git, embutido na build) */
   pexelsDefaultKey?: string;
 }
@@ -129,6 +134,19 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
   };
   /** Rotas destrutivas do operador: autenticação e depois Safe Mode. */
   const destructive = { onRequest: [need('operator'), unlessSafe] };
+
+  // ───────── Estado da instalação (opcional, com autorização) ─────────
+  const telemetry = createTelemetry({ db, media, live, dataDir: opts.dataDir, version: opts.version, config: opts.telemetry, fetch: opts.telemetryFetch });
+  app.get('/api/telemetry', localOperator, async () => telemetry.status());
+  app.put('/api/telemetry', localOperator, async (req, reply) => {
+    const b = z.object({ enabled: z.boolean(), shareIdentity: z.boolean() }).safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'bad_request' });
+    return telemetry.set(b.data.enabled, b.data.shareIdentity);
+  });
+  app.delete('/api/telemetry', localOperator, async (_req, reply) => {
+    try { return await telemetry.forget(); }
+    catch { return reply.code(502).send({ error: 'unreachable' }); }
+  });
 
   // ───────── Público (sem dados sensíveis) ─────────
   app.get('/healthz', async () => ({ ok: true, version: opts.version }));
@@ -629,10 +647,12 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
   const port = typeof addr === 'object' && addr ? addr.port : 0;
   if (db.getSetting('remote.enabled', false)) await lan.enable().catch(() => {});
 
+  telemetry.start();
+
   return {
     url: `http://127.0.0.1:${port}`, port, host, db, live, media,
     issueDevice: (role, name, ttlHours) => db.createDevice(role, name, ttlHours ?? null),
     lan,
-    close: async () => { await stopListener().catch(() => {}); live.closeAll(); await app.close(); db.close(); },
+    close: async () => { telemetry.stop(); await stopListener().catch(() => {}); live.closeAll(); await app.close(); db.close(); },
   };
 }

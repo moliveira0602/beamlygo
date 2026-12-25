@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel | Beamly</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="admin.css">
+<script src="../assets/vendor/supabase.js" defer></script>
+<script src="config.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body class="painel">
+<aside>
+  <img src="../assets/logo.svg" alt="Beamly" width="116" height="32">
+  <nav aria-label="Painel">
+    <a href="#geral">Visão geral</a>
+    <a href="#instalacoes">Instalações</a>
+    <a href="#alertas">Alertas <b id="n-alertas" hidden></b></a>
+    <a href="#atividade">Atividade</a>
+  </nav>
+  <div class="conta"><span id="quem"></span><button class="link" id="sair" type="button">Terminar sessão</button></div>
+</aside>
+<main>
+  <header><h1 id="titulo">Visão geral</h1><div><span class="muted" id="atualizado"></span> <button class="btn" id="atualizar" type="button">Atualizar</button></div></header>
+  <p id="msg" role="alert"></p>
+  <div id="vista" aria-live="polite"><p class="muted">A carregar…</p></div>
+</main>
+<dialog id="detalhe" aria-label="Detalhe da instalação"></dialog>
+</body>
+</html>
