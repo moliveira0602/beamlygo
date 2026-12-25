@@ -305,9 +305,9 @@ def privacidade():
 <a href="./"><img src="assets/logo.svg" alt="Beamly: voltar ao início" width="132" height="36"></a>
 <h1>Política de privacidade</h1>
 <p class="data">Última atualização: 25 de dezembro de 2026</p>
-<p>Esta política aplica-se ao site beamly.live, à app Beamly e aos emails enviados para o Beamly. Para qualquer assunto sobre os seus dados, escreva para <a href="mailto:ola@beamly.live">ola@beamly.live</a>.</p>
+<p>Esta política aplica-se ao site beamly.live, à app Beamly e aos emails enviados para o Beamly. O responsável pelos dados é Elpidio Marcos Oliveira. Para qualquer assunto sobre os seus dados, escreva para <a href="mailto:ola@beamly.live">ola@beamly.live</a>.</p>
 <h2>O que o site recolhe</h2>
-<p>O site não usa cookies, não tem estatísticas de visitas nem carrega conteúdos de terceiros. Não tem contas.</p>
+<p>O site não usa cookies, não tem estatísticas de visitas nem carrega conteúdos de terceiros. Só há contas para as igrejas convidadas e para a equipa do Beamly; quem entra fica com a sessão guardada no próprio navegador.</p>
 <p>O formulário "Testar na minha igreja" pede o nome, o email, a igreja, a cidade, o tipo de computador e, se quiser, uma mensagem. Esses dados são enviados por email para ola@beamly.live. Para travar abusos, o servidor guarda durante uma hora um código derivado do seu endereço IP.</p>
 <p>Como em qualquer site, o servidor regista os pedidos que recebe (endereço IP, data e hora, página pedida e navegador), para funcionamento e segurança.</p>
 <h2>O que a app pode enviar, se autorizar</h2>
