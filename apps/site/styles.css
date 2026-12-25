@@ -437,8 +437,11 @@ html:has(.pedido[open]) { overflow: hidden; }
   .hero .actions .btn, .cta .actions .btn { display: flex; justify-content: center; width: 100%; padding-block: 1rem; }
   .trust { display: grid; grid-template-columns: 1fr 1fr; gap: .9rem .75rem; padding: 0 .5rem; text-align: left; font-size: .82rem; }
   .trust li, .trust .destaque a { align-items: center; gap: .5rem; } .trust .ic { flex: none; }
-  .hero-shot { margin-top: 2.5rem; padding: 1.5rem 0 0; }
-  .device { width: 180%; margin-left: -68%; }
+  /* a janela inteira, sem recortes: moldura fechada sobre a paisagem */
+  .hero-shot { margin-top: 2.5rem; padding: 2.5rem .6rem; }
+  .device { padding: 3px; border-width: 1.5px; border-bottom-width: 1.5px; border-bottom-style: solid; border-radius: 11px; box-shadow: 0 18px 40px rgb(0 0 0 / .45); }
+  .device img { border-radius: 7px; }
+  .hero-shot .bottom-blur { display: none; }
 
   .block { padding-top: 4.5rem; }
   .fx-card { display: flex; flex-direction: column; margin-top: 1.5rem; } .fx-card h3 { order: -2; margin-top: 0; } .fx-card > p { order: -1; margin-bottom: 1rem; }
