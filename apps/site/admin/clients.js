@@ -65,14 +65,15 @@ function clientsView() {
     h('button', { className: 'btn', type: 'button', onclick: () => act({ action: 'link', userId: c.user_id }, `Nova ligação para ${c.email}:`) }, 'Nova ligação'),
     h('button', { className: 'btn', type: 'button', onclick: () => toggle(c) }, c.active ? 'Suspender' : 'Reativar'),
     h('button', { className: 'btn danger', type: 'button', onclick: () => { if (confirm(`Remover a conta de ${c.email}?`)) void act({ action: 'remove', userId: c.user_id }, 'Conta removida.'); } }, 'Remover'));
+  // data-rotulo: no telemóvel cada linha vira um cartão e o nome da coluna aparece junto do valor
   const rows = state.clients.map((c) => h('tr', {},
     h('td', {}, h('b', {}, c.church_name || '—'), h('small', {}, c.email)),
-    h('td', {}, PLAN_NAMES[c.plan] || c.plan),
-    h('td', {}, h('span', { className: `badge ${c.active ? 'ok' : 'attention'}` }, c.active ? 'Ativo' : 'Suspenso')),
-    h('td', {}, c.last_download ? when(c.last_download) : 'ainda não'),
+    h('td', { 'data-rotulo': 'Plano' }, PLAN_NAMES[c.plan] || c.plan),
+    h('td', { 'data-rotulo': 'Acesso' }, h('span', { className: `badge ${c.active ? 'ok' : 'attention'}` }, c.active ? 'Ativo' : 'Suspenso')),
+    h('td', { 'data-rotulo': 'Último download' }, c.last_download ? when(c.last_download) : 'ainda não'),
     h('td', {}, actions(c))));
   return [card('Convidar uma igreja', form, result || null),
-    card(`Clientes (${state.clients.length})`, rows.length ? h('div', { className: 'scroll' }, h('table', {},
+    card(`Clientes (${state.clients.length})`, rows.length ? h('div', { className: 'scroll' }, h('table', { className: 'cartoes' },
       h('thead', {}, h('tr', {}, ['Igreja', 'Plano', 'Acesso', 'Último download', ''].map((t) => h('th', {}, t)))),
       h('tbody', {}, rows))) : empty('Ainda não há clientes. Crie o primeiro convite acima.'))];
 }

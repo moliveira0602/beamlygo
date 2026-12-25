@@ -189,6 +189,22 @@ maybe('Remote pela rede (listener LAN)', () => {
     expect((await lan('/api/me', { token })).status).toBe(401);
   });
 
+  it('uma ligação já aberta perde o controlo quando a sessão expira', async () => {
+    const { token } = srv.issueDevice('remote', 'curto', 1 / 3600); // 1 segundo
+    const c = await wsLan(token);
+    const closed = new Promise<number>((res) => c.ws.once('close', (code) => res(code)));
+    await new Promise((r) => setTimeout(r, 1100));
+    const before = srv.live.current.seq;
+    c.send({ type: 'blank', on: true });
+    expect(await closed).toBe(4401);
+    expect(srv.live.current.seq).toBe(before);
+  });
+
+  it('o emparelhamento não aceita corpos grandes', async () => {
+    const r = await lan('/api/pair/redeem', { method: 'POST', body: Buffer.alloc(2 * 1024 * 1024), headers: { 'content-type': 'application/octet-stream' } });
+    expect(r.status).toBe(413);
+  });
+
   it('revogar um dispositivo corta a ligação imediatamente', async () => {
     const { token } = await pairRemote('Tablet');
     const remote = await wsLan(token);

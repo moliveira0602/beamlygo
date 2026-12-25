@@ -177,7 +177,23 @@ dialog.saindo { animation: sai .18s ease-in forwards; }
 .cliente .btn { margin-top: .9rem; width: 100%; }
 
 /* clientes (painel) */
+@media (max-width: 640px) {
+  .cartoes, .cartoes tbody, .cartoes tr, .cartoes td { display: block; }
+  .cartoes thead { display: none; }
+  .cartoes tr { border: 1px solid var(--line); border-radius: 12px; padding: .8rem; margin-bottom: .7rem; cursor: default; }
+  .cartoes td { border: 0; padding: .2rem 0; white-space: normal; overflow-wrap: anywhere; }
+  .cartoes td[data-rotulo] { display: flex; justify-content: space-between; gap: 1rem; }
+  .cartoes td[data-rotulo]::before { content: attr(data-rotulo); color: var(--muted); }
+  .cartoes .acoes { margin-top: .6rem; } .cartoes .acoes .btn { flex: 1 1 8rem; min-height: 44px; }
+}
 .convite { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: .7rem; align-items: end; }
 .convite label { display: grid; gap: .35rem; }
 .ligacao { display: grid; gap: .6rem; margin-top: 1rem; } .ligacao input { width: 100%; }
 .acoes .btn.danger { margin-left: 0; }
+
+@media (max-width: 760px) {
+  .painel nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; overflow: visible; width: 100%; }
+  .painel nav a { justify-content: center; min-height: 44px; padding: .4rem; gap: .4rem; }
+  .painel nav b { margin-left: 0; }
+  .conta .link, #sair { min-height: 36px; }
+}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.1 — 2026-12-25
+
+### Segurança
+
+- Um `.docx` preparado para isso já não bloqueia o servidor ao importar o programa.
+- Um telemóvel ou ecrã com a sessão expirada ou revogada deixa de comandar e de receber, mesmo com a ligação aberta.
+- Sem emparelhar, já não é possível enviar corpos grandes para o servidor; só o envio de multimédia aceita até 60 MB.
+- A integração contínua usa a ação do pnpm fixada num commit.
+
 ## 0.13.0 — 2026-12-25
 
 - **Importar louvores:** ignora ficheiros que não são letras (licenças, LEIA-ME, áudios do WhatsApp), mostra as primeiras linhas de cada um, não marca o que não parece uma letra e permite **desfazer a última importação**.

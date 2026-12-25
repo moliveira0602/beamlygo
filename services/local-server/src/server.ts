@@ -84,7 +84,8 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
   await app.register(fastifyCookie);
   await app.register(fastifyRateLimit, { global: false });
   await app.register(fastifyWebsocket, { options: { maxPayload: MAX_WS_MESSAGE_BYTES, clientTracking: false } });
-  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer', bodyLimit: 60 * 1024 * 1024 }, (_req, body, done) => done(null, body));
+  // sem limite próprio: cada rota que aceita ficheiros grandes declara o seu (as outras ficam com 1 MB)
+  app.addContentTypeParser('application/octet-stream', { parseAs: 'buffer' }, (_req, body, done) => done(null, body));
 
   // ───────── Guardas globais ─────────
   app.addHook('onRequest', async (req, reply) => {
@@ -182,10 +183,11 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
     if (live.clientCount >= 32) return socket.close(4429, 'too_many');
     const device = req.device!;
     const { layout } = req.query as { layout?: unknown };
-    live.addClient(socket as never, device.role, device.id, isLan(req), STAGE_LAYOUT_IDS.find((id) => id === layout));
+    live.addClient(socket as never, device.role, device.id, isLan(req), STAGE_LAYOUT_IDS.find((id) => id === layout), device.expiresAt);
     let alive = true;
     socket.on('pong', () => { alive = true; });
     const timer = setInterval(() => {
+      live.dropExpired();
       if (!alive) return socket.terminate();
       alive = false;
       socket.ping();
@@ -465,7 +467,7 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
 
   // ───────── Media (armazenada localmente, por hash) ─────────
   app.get('/api/media', operatorOnly, async () => db.listMedia());
-  app.post('/api/media', operatorOnly, async (req, reply) => {
+  app.post('/api/media', { ...operatorOnly, bodyLimit: 60 * 1024 * 1024 }, async (req, reply) => {
     const buf = req.body as Buffer;
     if (!Buffer.isBuffer(buf) || buf.length === 0) return reply.code(400).send({ error: 'empty' });
     if (!sniffMime(buf)) return reply.code(415).send({ error: 'unsupported_media' });

@@ -9,7 +9,7 @@ import {
   type Command, type LiveState, type Role, type ServerMessage, type Slide, type StageSlide, type StageView,
 } from '@beamly/protocol';
 
-interface Client { socket: WebSocket; role: Role; deviceId: string; viaLan: boolean; tokens: number; refilled: number; layout?: string }
+interface Client { socket: WebSocket; role: Role; deviceId: string; viaLan: boolean; tokens: number; refilled: number; layout?: string; expiresAt: number }
 
 /** Limite de comandos por ligação: rajada de 30, 15/s sustentado (protege contra toques em loop/abuso). */
 const BURST = 30;
@@ -176,10 +176,10 @@ export class LiveService {
     } catch { /* o palco nunca interrompe a projeção */ }
   }
 
-  addClient(socket: WebSocket, role: Role, deviceId: string, viaLan = false, layout?: string) {
+  addClient(socket: WebSocket, role: Role, deviceId: string, viaLan = false, layout?: string, expiresAt: string | null = null) {
     // a escolha feita na Central vale mais do que o endereço com que o ecrã foi aberto
     const chosen = role === 'stage' ? this.stageLayouts()[deviceId] : undefined;
-    const client: Client = { socket, role, deviceId, viaLan, tokens: BURST, refilled: Date.now(), layout: chosen ?? layout };
+    const client: Client = { socket, role, deviceId, viaLan, tokens: BURST, refilled: Date.now(), layout: chosen ?? layout, expiresAt: expiresAt ? Date.parse(expiresAt) : Infinity };
     this.clients.add(client);
     this.send(client, { v: PROTOCOL_VERSION, type: 'hello', role, serverVersion: this.serverVersion });
     this.send(client, this.buildState(role));
@@ -212,12 +212,29 @@ export class LiveService {
   }
 
   /** Corta todas as ligações vindas da rede (ao desligar o Remote). */
-  dropLan() { for (const c of this.clients) if (c.viaLan) c.socket.close(4403, 'remote_disabled'); }
+  dropLan() { for (const c of this.clients) if (c.viaLan) this.drop(c, 4403, 'remote_disabled'); }
 
   /** Corta ligações de um dispositivo revogado. */
   dropDevice(deviceId: string) {
-    for (const c of this.clients) if (c.deviceId === deviceId) c.socket.close(4401, 'revoked');
+    for (const c of this.clients) if (c.deviceId === deviceId) this.drop(c, 4401, 'revoked');
   }
+
+  /** Sai já do conjunto: o close() demora, e até lá o cliente ainda pode enviar mensagens. */
+  private drop(c: Client, code: number, reason: string) {
+    this.clients.delete(c);
+    c.socket.close(code, reason);
+  }
+
+  /** false se a ligação já foi cortada ou a sessão do dispositivo acabou (nesse caso corta-a). */
+  private alive(c: Client): boolean {
+    if (!this.clients.has(c)) return false;
+    if (Date.now() < c.expiresAt) return true;
+    this.drop(c, 4401, 'expired');
+    return false;
+  }
+
+  /** Para o batimento do servidor: um ecrã parado também tem de sair quando a sessão acaba. */
+  dropExpired() { for (const c of this.clients) this.alive(c); }
 
   /**
    * Após editar um slide que está em Preview, o Preview passa a apontar para a nova revisão.
@@ -242,7 +259,7 @@ export class LiveService {
   connectedDeviceIds(): Set<string> { return new Set([...this.clients].map((c) => c.deviceId)); }
 
   private send(c: Client, msg: ServerMessage) {
-    if (c.socket.readyState === c.socket.OPEN) c.socket.send(JSON.stringify(msg));
+    if (this.alive(c) && c.socket.readyState === c.socket.OPEN) c.socket.send(JSON.stringify(msg));
   }
 
   broadcastState() {
@@ -258,6 +275,7 @@ export class LiveService {
   }
 
   private onMessage(client: Client, raw: string) {
+    if (!this.alive(client)) return;
     let json: unknown;
     try { json = JSON.parse(raw); } catch { return; }
     const parsed = ClientMessage.safeParse(json);

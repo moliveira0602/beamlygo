@@ -30,11 +30,42 @@ function zipEntry(zip: Buffer, name: string): Buffer | null {
   return null;
 }
 
+/** Retira os blocos abre…fecha numa só passagem. Sem expressões regulares: são quadráticas com muitos blocos por fechar. */
+function without(xml: string, open: string, close: string): string {
+  let out = '', at = 0;
+  for (;;) {
+    const from = xml.indexOf(open, at);
+    const to = from < 0 ? -1 : xml.indexOf(close, from + open.length);
+    if (to < 0) return out + xml.slice(at);
+    out += xml.slice(at, from);
+    at = to + close.length;
+  }
+}
+
+/** Etiquetas e texto de um XML, em tempo linear. */
+function* xmlTokens(xml: string): Generator<{ text: string } | { tag: string; closing: boolean; selfClosing: boolean }> {
+  let at = 0;
+  while (at < xml.length) {
+    const lt = xml.indexOf('<', at);
+    if (lt < 0) break;
+    if (lt > at) yield { text: xml.slice(at, lt) };
+    const gt = xml.indexOf('>', lt + 1);
+    if (gt < 0) return;
+    const closing = xml[lt + 1] === '/';
+    const name = /[\w:]+/y;
+    name.lastIndex = lt + (closing ? 2 : 1);
+    const tag = name.exec(xml)?.[0];
+    if (tag) yield { tag, closing, selfClosing: xml[gt - 1] === '/' };
+    at = gt + 1;
+  }
+  if (at < xml.length) yield { text: xml.slice(at) };
+}
+
 /** Parágrafos do Word; uma linha de tabela fica numa linha, com as células separadas por " | ". */
 export function docxLines(file: Buffer): string[] {
   const xml = zipEntry(file, 'word/document.xml')?.toString('utf8');
   if (!xml) throw new DocumentError('unreadable');
-  const body = xml.replace(/<mc:Fallback>[\s\S]*?<\/mc:Fallback>/g, '').replace(/<w:tabs>[\s\S]*?<\/w:tabs>/g, '');
+  const body = without(without(xml, '<mc:Fallback>', '</mc:Fallback>'), '<w:tabs>', '</w:tabs>');
   const lines: string[] = [];
   const rows: string[][][] = []; // pilha (tabelas dentro de tabelas): linha → células → parágrafos
   let paragraph = '';
@@ -44,9 +75,9 @@ export function docxLines(file: Buffer): string[] {
     for (const l of paragraph.split('\n')) (cell ?? lines).push(l);
     paragraph = '';
   };
-  for (const m of body.matchAll(/<(\/?)([\w:]+)[^>]*?(\/?)>|([^<]+)/g)) {
-    const [, closing, tag, selfClosing, text] = m;
-    if (text !== undefined) { if (inText) paragraph += decodeEntities(text); continue; }
+  for (const token of xmlTokens(body)) {
+    if ('text' in token) { if (inText) paragraph += decodeEntities(token.text); continue; }
+    const { tag, closing, selfClosing } = token;
     if (tag === 'w:t') inText = !closing && !selfClosing;
     else if (tag === 'w:tab') paragraph += ' | ';
     else if (tag === 'w:br' || tag === 'w:cr') paragraph += '\n';

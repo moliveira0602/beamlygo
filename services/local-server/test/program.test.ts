@@ -85,6 +85,12 @@ describe('importação da programação (servidor)', () => {
     expect(srv.db.listServices()).toEqual([]);
   });
 
+  it('um .docx com milhares de etiquetas por fechar não bloqueia o servidor', async () => {
+    const started = Date.now();
+    for (const bad of ['<mc:Fallback>'.repeat(200_000), '<w:tabs>'.repeat(200_000), '<' + 'a'.repeat(2_000_000)]) await parse(docx(p('Culto') + bad));
+    expect(Date.now() - started).toBeLessThan(10_000);
+  });
+
   it('marca o que existe na biblioteca e na Bíblia, e cria o culto só quando se pede', async () => {
     const i = (await (await post('/api/bible/inspect', { content: BIBLE })).json()) as { token: string; meta: { name: string; abbreviation: string; language: string } };
     const t = ((await (await post('/api/bible/import', { token: i.token, ...i.meta, source: undefined, hint: undefined, license: 'public-domain', declared: true })).json()) as { id: string }).id;
