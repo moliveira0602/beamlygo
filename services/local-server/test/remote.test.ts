@@ -98,6 +98,26 @@ maybe('Remote pela rede (listener LAN)', () => {
     expect((await lan('/api/pair/redeem', { method: 'POST', body: json({ code }) })).status).toBe(400);
   });
 
+  it('muitos códigos errados, de vários endereços, anulam os códigos por usar', async () => {
+    const { code } = srv.db.createPairing('remote', 'novo');
+    const wrong = { method: 'POST', body: json({ code: '0000000' }) };
+    // o limite por endereço são 8: 8 deste computador e 4 da rede
+    for (let i = 0; i < 8; i++) expect((await local('/api/pair/redeem', wrong)).status).toBe(400);
+    for (let i = 0; i < 4; i++) expect((await lan('/api/pair/redeem', wrong)).status).toBe(400);
+    expect(srv.db.redeemPairing(code)).toBeNull();
+  });
+
+  it('um aparelho não acumula ligações: ficam as mais recentes', async () => {
+    const { token } = await pairRemote();
+    const first = await wsLan(token);
+    const closed = new Promise<number>((res) => first.ws.once('close', (code) => res(code)));
+    const rest = [];
+    for (let i = 0; i < 6; i++) rest.push(await wsLan(token));
+    expect(await closed).toBe(4429);
+    expect(srv.live.lanClientCount).toBe(6);
+    for (const c of rest) c.ws.close();
+  });
+
   it('o token do operador NÃO funciona a partir da rede', async () => {
     expect((await lan('/api/me', { token: op })).status).toBe(401);
     expect((await lan('/api/services', { token: op })).status).toBe(401);

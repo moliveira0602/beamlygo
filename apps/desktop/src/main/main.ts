@@ -6,6 +6,7 @@ import { openLpToBeamlyJson, OpenLpError } from './openlp';
 import { splashHtml, splashLang, splashStepScript, type SplashStep } from './splash';
 import { LOCAL_STAGE_NAME, STAGE_LAYOUT_IDS } from '@beamly/core';
 import { hardenWebContents, loadBounds, lockDownSession, Outputs, SCREEN_ROLES, type ScreenRole, saveBounds, StageWindow } from './windows';
+import { sameOrigin } from './urls';
 import { safeExternalUrl } from './external';
 
 app.setName('Beamly');
@@ -63,8 +64,8 @@ function startServer(): Promise<string> {
         try {
           const url = await startServer();
           await provisionTokens(url);
-          if (url !== serverUrl) { serverUrl = url; }
-          studio?.webContents.reload();
+          // com outra porta, recarregar o endereço antigo levava o cookie a quem ocupasse essa porta
+          if (url !== serverUrl) { serverUrl = url; void studio?.loadURL(`${url}/studio/`); } else studio?.webContents.reload();
           outputs?.reloadAll();
           stageWin?.reload();
         } catch (e) { dialog.showErrorBox('Beamly', `Não foi possível reiniciar o servidor local.\n${e}`); }
@@ -152,7 +153,7 @@ function createStudio() {
 
 // ───────────── IPC (validado: só o Studio, só da origem local) ─────────────
 function trusted(e: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent): boolean {
-  return !!studio && e.sender === studio.webContents && !!e.senderFrame && e.senderFrame.url.startsWith(serverUrl);
+  return !!studio && e.sender === studio.webContents && !!e.senderFrame && sameOrigin(e.senderFrame.url, serverUrl);
 }
 const isId = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 

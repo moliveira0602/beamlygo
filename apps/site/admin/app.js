@@ -279,7 +279,11 @@ function filtered() {
 }
 function exportCsv() {
   // o prefixo ' impede que uma folha de cálculo execute texto vindo de uma instalação como fórmula
-  const cell = (v) => { const s = String(v ?? ''); return `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"`; };
+  // também depois de um separador dentro do valor: há folhas de cálculo que partem a célula por aí
+  const cell = (v) => {
+    const s = String(v ?? '').replace(/([,;\t\r\n] *)(?=[=+\-@])/g, "$1'");
+    return `"${(/^[=+\-@\t\r]/.test(s) ? "'" + s : s).replaceAll('"', '""')}"`;
+  };
   const rows = [['Instalação', 'Igreja', 'Cidade', 'Responsável', 'Email', 'Estado', 'Avisos', 'Versão', 'Sistema', 'Primeiro sinal', 'Último sinal', 'ID'],
     ...filtered().map((i) => [name(i), i.church_name, i.city, i.contact_name, i.contact_email, HEALTH[i.health], i.issues.join(' '), i.app_version, OS[i.platform] || i.platform, i.first_seen, i.last_seen, i.id])];
   const a = h('a', { href: URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(';')).join('\r\n')], { type: 'text/csv' })), download: 'beamly-instalacoes.csv' });

@@ -571,6 +571,8 @@ export class BeamlyDb {
     this.run('INSERT INTO pairing(code_hash,role,name,expires_at,device_ttl_hours) VALUES (?,?,?,?,?)', sha256(code), role, name.slice(0, 80), expiresAt, deviceTtlHours);
     return { code, expiresAt };
   }
+  /** Anula os códigos ainda por usar. */
+  expirePairings() { this.run('UPDATE pairing SET used_at = ? WHERE used_at IS NULL', now()); }
   /** Consome o código (uma só vez). Devolve o novo dispositivo com token, ou null. */
   redeemPairing(code: string): { device: DeviceRow; token: string } | null {
     return this.tx(() => {

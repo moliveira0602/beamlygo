@@ -18,7 +18,7 @@ Ver o painel sem Supabase: `cd apps/site && python3 build.py && python3 -m http.
 Ver a política de privacidade do site. As apps só podem chamar `report_status` e `forget_installation`; ler os dados exige uma conta que esteja em `public.admins`.
 
 ## Limites
-- A chave publicável é pública: alguém pode registar instalações falsas. Há um limite de 30 registos novos por hora e pode apagá-las no painel.
+- A chave publicável é pública: alguém pode registar instalações falsas. Há um limite de 30 registos novos por hora (5 por endereço) e pode apagá-las no painel. Os downloads estão limitados a 20 por hora e por conta. Ambos os limites vêm de `migrations/20261227000000_limites.sql` (executar no SQL Editor, depois das outras).
 - "Ligada agora" significa que houve um envio nos últimos 15 minutos (a app envia de 10 em 10).
 
 ## Área de cliente (convites e downloads)

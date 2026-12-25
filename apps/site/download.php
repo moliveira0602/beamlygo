@@ -12,13 +12,21 @@ function fail(int $code, string $text): never {
     exit($text);
 }
 
-function supabase(array $cfg, string $token, string $path, ?array $body = null): int {
+function supabase(array $cfg, string $token, string $path, ?array $body = null, ?string &$reply = null): int {
     $ch = curl_init($cfg['url'] . $path);
     $headers = ['apikey: ' . $cfg['key'], 'Authorization: Bearer ' . $token, 'Content-Type: application/json', 'Prefer: return=minimal'];
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $headers, CURLOPT_TIMEOUT => 15]);
     if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body));
-    curl_exec($ch);
+    $reply = (string) curl_exec($ch);
     return (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+}
+
+/** Administrador, ou cliente ativo (a RLS só mostra a cada um a sua própria linha). */
+function hasAccess(array $cfg, string $token): bool {
+    foreach (['/rest/v1/admins?select=user_id&limit=1', '/rest/v1/clients?select=active&active=eq.true&limit=1'] as $path) {
+        if (supabase($cfg, $token, $path, null, $reply) === 200 && !empty(json_decode((string) $reply, true))) return true;
+    }
+    return false;
 }
 
 /** A versão mais recente de cada sistema. */
@@ -43,12 +51,14 @@ if (!preg_match('/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/', $token)) f
 $file = (string) ($_POST['file'] ?? '');
 if ($file === '') {
     if (supabase($cfg, $token, '/auth/v1/user') !== 200) fail(401, 'Inicie sessão de novo.');
+    if (!hasAccess($cfg, $token)) fail(403, 'A sua conta não tem acesso a downloads.');
     header('Content-Type: application/json');
     exit(json_encode(latest($dir)));
 }
 if (!in_array($file, array_column(latest($dir), 'file'), true)) fail(404, 'Ficheiro indisponível.');
-$status = supabase($cfg, $token, '/rest/v1/downloads', ['file' => $file]);
+$status = supabase($cfg, $token, '/rest/v1/downloads', ['file' => $file], $reply);
 if ($status === 401) fail(401, 'A sessão expirou. Volte à página e entre de novo.');
+if (str_contains((string) $reply, 'too_many_downloads')) fail(429, 'Fez muitos downloads seguidos. Tente daqui a uma hora.');
 if ($status !== 201) fail(403, 'A sua conta não tem acesso a downloads. Escreva para ola@beamly.live.');
 
 @set_time_limit(0);

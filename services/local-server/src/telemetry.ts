@@ -68,7 +68,16 @@ export function createTelemetry(deps: TelemetryDeps) {
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
   }
 
-  async function send(): Promise<void> {
+  // um pedido de cada vez: "apagar" espera pelo envio em curso, e o envio seguinte já vê o envio desligado
+  let queue: Promise<unknown> = Promise.resolve();
+  function inTurn<T>(job: () => Promise<T>): Promise<T> {
+    const next = queue.then(job);
+    queue = next.catch(() => {});
+    return next;
+  }
+  const send = () => inTurn(sendNow);
+
+  async function sendNow(): Promise<void> {
     const s = load();
     if (!configured || !s.enabled) return;
     let error: string | null = null;
@@ -94,11 +103,13 @@ export function createTelemetry(deps: TelemetryDeps) {
       return status();
     },
     /** Apaga no servidor tudo o que esta instalação enviou e desliga o envio. */
-    async forget() {
-      const s = load();
-      if (configured) await rpc('forget_installation', { p_id: s.installationId, p_secret: s.secret });
-      save({ ...s, decided: true, enabled: false, lastSentAt: null, lastError: null });
-      return status();
+    forget() {
+      return inTurn(async () => {
+        const s = load();
+        if (configured) await rpc('forget_installation', { p_id: s.installationId, p_secret: s.secret });
+        save({ ...s, decided: true, enabled: false, lastSentAt: null, lastError: null });
+        return status();
+      });
     },
     start() {
       if (!configured) return;

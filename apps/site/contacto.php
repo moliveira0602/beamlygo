@@ -3,7 +3,9 @@
 declare(strict_types=1);
 
 const DESTINO = 'ola@beamly.live';
-const LIMITE = 5;        // envios por IP
+const LIMITE = 5;        // envios por IP, por hora
+const LIMITE_HORA = 30;  // envios no total, por hora
+const LIMITE_DIA = 100;  // envios no total, por dia
 const JANELA = 3600;     // segundos
 
 header('Content-Type: application/json; charset=utf-8');
@@ -51,17 +53,42 @@ if ($nome === '' || $igreja === '' || $cidade === '' || !filter_var($email, FILT
 }
 if (campo('consentimento', 3) !== 'sim') responder(422, 'Falta aceitar o uso dos dados para responder.');
 
-// limite de envios por IP (só fica um resumo do endereço, e por uma hora)
-$ficheiro = sys_get_temp_dir() . '/beamly-' . hash('sha256', 'contacto' . ($_SERVER['REMOTE_ADDR'] ?? ''));
-$f = @fopen($ficheiro, 'c+');
-if ($f && flock($f, LOCK_EX)) {
-    $envios = array_filter(explode(',', (string) stream_get_contents($f)), fn ($t) => (int) $t > time() - JANELA);
-    if (count($envios) >= LIMITE) responder(429, 'Recebemos vários pedidos seguidos. Tente mais tarde ou escreva para ' . DESTINO . '.');
-    $envios[] = time();
+// limites de envio. Do IP só fica um resumo com chave secreta, durante uma hora, fora da pasta pública.
+function contar(): void
+{
+    $pasta = getenv('BEAMLY_PRIVATE') ?: dirname((string) $_SERVER['DOCUMENT_ROOT']) . '/beamly-private';
+    if (!is_dir($pasta)) @mkdir($pasta, 0700, true);
+    // sem contagem não há envio: falhar fechado
+    $f = @fopen($pasta . '/contacto.json', 'c+');
+    if (!$f || !flock($f, LOCK_EX)) responder(503, 'Não foi possível enviar agora. Escreva para ' . DESTINO . '.');
+    $estado = json_decode((string) stream_get_contents($f), true) ?: [];
+    $chave = $estado['chave'] ?? bin2hex(random_bytes(32));
+
+    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+    $bin = @inet_pton($ip);
+    if ($bin !== false && strlen($bin) === 16) $ip = bin2hex(substr($bin, 0, 8)); // IPv6: conta a rede /64
+    $quem = hash_hmac('sha256', $ip, $chave);
+
+    $agora = time();
+    $recentes = fn (array $tempos, int $s) => array_values(array_filter($tempos, fn ($t) => $t > $agora - $s));
+    $ips = array_filter(array_map(fn ($t) => $recentes($t, JANELA), $estado['ips'] ?? []));
+    $todos = $recentes($estado['todos'] ?? [], 86400);
+
+    $recusar = count($ips[$quem] ?? []) >= LIMITE || count($todos) >= LIMITE_DIA || count($recentes($todos, JANELA)) >= LIMITE_HORA;
+    if (!$recusar) {
+        $ips[$quem][] = $agora;
+        $todos[] = $agora;
+    }
     ftruncate($f, 0);
     rewind($f);
-    fwrite($f, implode(',', $envios));
+    fwrite($f, (string) json_encode(['chave' => $chave, 'ips' => $ips, 'todos' => $todos]));
     fclose($f);
+    if ($recusar) responder(429, 'Recebemos vários pedidos seguidos. Tente mais tarde ou escreva para ' . DESTINO . '.');
+}
+contar();
+// ficheiros do limite anterior (um por endereço, na pasta temporária)
+foreach (glob(sys_get_temp_dir() . '/beamly-*') ?: [] as $antigo) {
+    if (is_file($antigo) && filemtime($antigo) < time() - JANELA) @unlink($antigo);
 }
 
 $corpo = "Pedido para testar o Beamly\n\nNome: $nome\nEmail: $email\nIgreja: $igreja\nCidade: $cidade\nComputador: $computador\n\nMensagem:\n$mensagem\n";

@@ -1,6 +1,7 @@
 import { BrowserWindow, screen, session, type Display } from 'electron';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { isLocalRequest, sameOrigin } from './urls';
 
 /** O que um monitor mostra. */
 export const SCREEN_ROLES = ['public', 'pastor', 'band', 'timer', 'off'] as const;
@@ -15,15 +16,13 @@ export function lockDownSession(ses: Electron.Session, origin: () => string) {
   ses.setPermissionCheckHandler(() => false);
   // Bloqueia qualquer pedido que não seja ao servidor local (o Display nunca depende de CDNs).
   ses.webRequest.onBeforeRequest((details, cb) => {
-    const u = details.url;
-    const ok = u.startsWith(origin()) || u.startsWith('devtools://') || u.startsWith('data:') || u.startsWith('blob:') || u.startsWith('ws://127.0.0.1') || u.startsWith('http://127.0.0.1');
-    cb({ cancel: !ok });
+    cb({ cancel: !isLocalRequest(details.url, origin()) });
   });
 }
 
 export function hardenWebContents(wc: Electron.WebContents, origin: () => string) {
   wc.setWindowOpenHandler(() => ({ action: 'deny' }));
-  wc.on('will-navigate', (e, url) => { if (!url.startsWith(origin())) e.preventDefault(); });
+  wc.on('will-navigate', (e, url) => { if (!sameOrigin(url, origin())) e.preventDefault(); });
   wc.on('will-attach-webview', (e) => e.preventDefault());
 }
 

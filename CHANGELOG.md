@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.2 — 2026-12-25
+
+### Segurança
+
+- Bíblias, louvores, programas e PDF preparados para isso já não bloqueiam a aplicação.
+- Mais limites no emparelhamento, nas ligações dos telemóveis e nos ficheiros descarregados; os fundos importados não podem apontar para a rede interna.
+- "Apagar os meus dados" já não é anulado por um envio em curso.
+- Site e Supabase: lista de instaladores só para quem tem acesso, limites no formulário, nos registos e nos downloads, confirmação da conta ao abrir um convite.
+
 ## 0.13.1 — 2026-12-25
 
 ### Segurança

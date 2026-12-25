@@ -67,7 +67,8 @@ const DURATION = /\(?\s*\b(\d{1,3})\s*(?:min(?:utos?|s)?\b\.?|['’](?![\p{L}\d]
 interface Line { text: string; listed: boolean; startsAt: number | null; duration: number | null }
 
 function readLine(raw: string): Line | null {
-  let text = raw.replace(/\s+/g, ' ').trim().replace(/^\|\s*|\s*\|$/g, '');
+  // uma linha de programa é curta; o limite impede que uma linha preparada prenda as expressões abaixo
+  let text = raw.slice(0, 1000).replace(/\s+/g, ' ').trim().replace(/^\| ?| ?\|$/g, '');
   if (!/[\p{L}\d]/u.test(text)) return null;
   if (/^(p[aá]g(ina|\.)?|page)?\s*\d+(\s*(de|of|\/)\s*\d+)?$/i.test(text)) return null;
   let listed = false;
@@ -91,7 +92,7 @@ function readLine(raw: string): Line | null {
   const d = DURATION.exec(text);
   if (d) {
     duration = Number(d[1]) * 60;
-    text = `${text.slice(0, d.index)} ${text.slice(d.index + d[0].length)}`.replace(/\s+/g, ' ').replace(/(\s*[|–—-])+\s*$/, '').replace(/\|\s*\|/g, '|').trim();
+    text = `${text.slice(0, d.index)} ${text.slice(d.index + d[0].length)}`.replace(/\s+/g, ' ').replace(/(?<![ |–—-])[ |–—-]*[|–—-] ?$/, '').replace(/\|\s*\|/g, '|').trim();
   }
   return { text, listed, startsAt, duration };
 }

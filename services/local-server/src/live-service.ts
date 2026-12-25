@@ -219,6 +219,12 @@ export class LiveService {
     for (const c of this.clients) if (c.deviceId === deviceId) this.drop(c, 4401, 'revoked');
   }
 
+  /** Um aparelho não precisa de muitas ligações: ficam as mais recentes (as antigas costumam ser restos de recargas). */
+  trimDevice(deviceId: string, keep: number) {
+    const own = [...this.clients].filter((c) => c.deviceId === deviceId);
+    for (const c of own.slice(0, Math.max(0, own.length - keep))) this.drop(c, 4429, 'too_many');
+  }
+
   /** Sai já do conjunto: o close() demora, e até lá o cliente ainda pode enviar mensagens. */
   private drop(c: Client, code: number, reason: string) {
     this.clients.delete(c);

@@ -22,14 +22,21 @@ if (!cfg.url || !cfg.publishableKey) {
     location.replace(admin ? 'admin/' : 'cliente/');
   };
   const showNew = () => { entrar.hidden = true; nova.hidden = false; };
+  const showAccount = (email) => { document.getElementById('sub').textContent = `Conta: ${email}. Se não for a sua, feche esta página.`; };
   if (recovering) showNew();
   if (code) {
     history.replaceState(null, '', location.pathname); // o código não fica no endereço nem no histórico
     document.getElementById('titulo').textContent = 'Defina a sua palavra-passe';
     document.getElementById('sub').textContent = 'É a que vai usar para entrar e descarregar o Beamly.';
   }
-  sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') showNew(); });
-  sb.auth.getSession().then(({ data }) => { if (data.session && !recovering && nova.hidden) void open(); });
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') showNew();
+    if (session && !nova.hidden) showAccount(session.user.email);
+  });
+  sb.auth.getSession().then(({ data }) => {
+    if (data.session && recovering && !code) showAccount(data.session.user.email);
+    if (data.session && !recovering && nova.hidden) void open();
+  });
 
   entrar.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -54,9 +61,14 @@ if (!cfg.url || !cfg.publishableKey) {
     say('');
     // o código só é gasto quando a pessoa carrega em Guardar (leitores de email não o consomem)
     if (code) {
-      const { error } = await sb.auth.verifyOtp({ token_hash: code, type: link.get('tipo') === 'recovery' ? 'recovery' : 'invite' });
+      const { data, error } = await sb.auth.verifyOtp({ token_hash: code, type: link.get('tipo') === 'recovery' ? 'recovery' : 'invite' });
       if (error) { button.disabled = false; return say('Esta ligação já não é válida. Peça uma nova em ola@beamly.live.'); }
       code = null;
+      // primeiro confirma-se a conta: uma ligação enviada por outra pessoa poria a palavra-passe na conta dela
+      showAccount(data.user.email);
+      button.disabled = false;
+      button.textContent = 'Confirmar e guardar';
+      return say(`Vai definir a palavra-passe de ${data.user.email}. Confirme que é o seu email e carregue de novo.`, true);
     }
     const { error } = await sb.auth.updateUser({ password: nova.password.value });
     button.disabled = false;

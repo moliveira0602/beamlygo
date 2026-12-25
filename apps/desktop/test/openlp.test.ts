@@ -28,6 +28,11 @@ describe('importar Bíblia SQLite (formato OpenLP)', () => {
       { book: 43, chapter: 3, verse: 16, text: 'Versículo falso.' },
     ]); // vazios e livros fora de 1..66 ignorados; espaços aparados
   });
+  it('recusa uma base grande demais para ser uma Bíblia', () => {
+    const db = fake();
+    db.exec(`WITH RECURSIVE n(i) AS (SELECT 100 UNION ALL SELECT i + 1 FROM n WHERE i < 60200) INSERT INTO verse SELECT i,1,1,i,'x' FROM n;`);
+    expect(() => openLpToBeamlyJson(db, 'x.sqlite')).toThrow(/too_large/);
+  });
   it('recusa ficheiros que não são uma Bíblia OpenLP', () => {
     expect(() => openLpToBeamlyJson(fake({ drop: 'verse' }), 'x.sqlite')).toThrow(OpenLpError);
     expect(() => openLpToBeamlyJson(fake({ empty: true }), 'x.sqlite')).toThrow(/no_verses/);

@@ -8,6 +8,8 @@ RewriteRule ^ https://beamly.live%{REQUEST_URI} [R=301,L]
 </IfModule>
 Options -Indexes
 <IfModule mod_headers.c>
+# o browser passa a usar sempre https neste endereço (um ano)
+Header always set Strict-Transport-Security "max-age=31536000"
 Header set X-Content-Type-Options "nosniff"
 Header set Referrer-Policy "strict-origin-when-cross-origin"
 # a página, o CSS e o JS são sempre revalidados; imagens e fontes ficam uma semana

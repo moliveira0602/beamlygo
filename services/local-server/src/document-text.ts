@@ -9,6 +9,7 @@ export class DocumentError extends Error { constructor(readonly code: DocumentEr
 export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
 const MAX_XML_BYTES = 8 * 1024 * 1024;
 const MAX_PDF_PAGES = 40;
+const MAX_PDF_ITEMS = 50_000;
 
 /** Lê UMA entrada de um ZIP pelo diretório central (o suficiente para um .docx). */
 function zipEntry(zip: Buffer, name: string): Buffer | null {
@@ -101,6 +102,7 @@ export async function pdfLines(file: Buffer): Promise<string[]> {
     const pdf = await getDocumentProxy(new Uint8Array(file), { verbosity: 0 });
     if (pdf.numPages > MAX_PDF_PAGES) throw new DocumentError('too_large');
     pages = (await extractTextItems(pdf)).items;
+    if (pages.reduce((n, p) => n + p.length, 0) > MAX_PDF_ITEMS) throw new DocumentError('too_large');
   } catch (e) {
     if (e instanceof DocumentError) throw e;
     throw new DocumentError((e as Error).name === 'PasswordException' ? 'password' : 'unreadable');
@@ -108,9 +110,11 @@ export async function pdfLines(file: Buffer): Promise<string[]> {
   const lines: string[] = [];
   for (const items of pages) {
     const rows: Array<{ y: number; items: typeof items }> = [];
-    for (const it of items.filter((i) => i.str.trim())) {
-      const row = rows.find((r) => Math.abs(r.y - it.y) <= Math.max(2, it.fontSize * 0.35));
-      if (row) row.items.push(it); else rows.push({ y: it.y, items: [it] });
+    // ordenados por altura, um fragmento só pode juntar-se à última linha aberta
+    for (const it of items.filter((i) => i.str.trim()).sort((a, b) => b.y - a.y)) {
+      const row = rows.at(-1);
+      if (row && Math.abs(row.y - it.y) <= Math.max(2, it.fontSize * 0.35)) row.items.push(it);
+      else rows.push({ y: it.y, items: [it] });
     }
     for (const row of rows.sort((a, b) => b.y - a.y)) {
       let line = '';

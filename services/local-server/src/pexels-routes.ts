@@ -101,15 +101,25 @@ export function registerPexelsRoutes(c: PexelsRouteCtx) {
     while (found.size > MAX_PHOTOS_CACHED) found.delete(found.keys().next().value as string);
   };
 
+  /** Lê aos bocados e desiste assim que passa o limite, mesmo sem content-length. */
+  async function readLimited(res: Response, limit: number): Promise<Buffer | 'too_big' | null> {
+    if (!res.body) return null;
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+      size += chunk.length;
+      if (size > limit) return 'too_big'; // sair do ciclo cancela o resto da transferência
+      chunks.push(chunk);
+    }
+    return Buffer.concat(chunks);
+  }
+
   async function download(url: string, limit: number, host = IMAGE_HOST, ms = 30_000): Promise<Buffer | 'too_big' | null> {
     if (!hostOk(url, [host])) return null;
     const res = await doFetch(url, { signal: AbortSignal.timeout(ms), redirect: 'error' }).catch(() => null);
     if (!res || !res.ok) return null;
     if (Number(res.headers.get('content-length') ?? 0) > limit) return 'too_big';
-    const body = await res.arrayBuffer().catch(() => null); // ligação cortada a meio
-    if (!body) return null;
-    const buf = Buffer.from(body);
-    return buf.length > limit ? 'too_big' : buf;
+    return readLimited(res, limit).catch(() => null); // ligação cortada a meio
   }
 
   app.get('/api/pexels/status', c.operatorOnly, async () => ({ configured: !!apiKey(), fromEnv: !!process.env.BEAMLY_PEXELS_KEY?.trim(), fromDefault: !process.env.BEAMLY_PEXELS_KEY?.trim() && !db.getSetting<string | null>(KEY_SETTING, null) && KEY_RE.test(defaultKey) }));

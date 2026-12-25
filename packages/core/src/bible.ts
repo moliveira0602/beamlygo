@@ -1,3 +1,4 @@
+import { elements, stripTags } from './markup';
 /**
  * Motor bíblico (lógica pura, sem BD): livros, referências, importação e divisão em slides.
  * Nenhum texto bíblico vive aqui nem é distribuído com o Beamly: as traduções são instaladas
@@ -277,7 +278,7 @@ export function decodeEntities(s: string): string {
 }
 /** Texto simples: sem etiquetas, entidades descodificadas, espaços normalizados. */
 export function plainVerseText(s: string): string {
-  const text = decodeEntities(s.replace(/<[^>]*>/g, ' '));
+  const text = decodeEntities(stripTags(s, ' '));
   let out = '';
   for (const ch of text) {
     const c = ch.charCodeAt(0);
@@ -291,6 +292,8 @@ export function plainVerseText(s: string): string {
 const OSIS_TO_ID = new Map(BIBLE_BOOKS.map((b) => [b.osis.toLowerCase(), b.id]));
 
 function pushVerse(out: Verse[], book: number, chapter: number, verse: number, raw: string) {
+  // antes de qualquer limpeza: um "versículo" enorme não é um versículo
+  if (raw.length > MAX_VERSE_CHARS * 20) throw new BibleImportError('bad_verse', `${book}:${chapter}:${verse} demasiado longo`);
   if (!Number.isInteger(book) || book < 1 || book > BOOK_COUNT) throw new BibleImportError('bad_verse', `livro ${book}`);
   if (!Number.isInteger(chapter) || chapter < 1 || chapter > 150 || !Number.isInteger(verse) || verse < 1 || verse > MAX_VERSE) throw new BibleImportError('bad_verse', `${book}:${chapter}:${verse}`);
   const text = plainVerseText(raw);
@@ -325,25 +328,20 @@ function parseJson(text: string): ParsedBible {
 function parseZefania(text: string): ParsedBible {
   if (!/<XMLBIBLE[\s>]/i.test(text)) throw new BibleImportError('unknown_format', 'XML sem <XMLBIBLE>');
   const verses: Verse[] = [];
-  const bookRe = /<BIBLEBOOK\b([^>]*)>([\s\S]*?)<\/BIBLEBOOK>/gi;
-  let bm: RegExpExecArray | null;
   let books = 0;
-  while ((bm = bookRe.exec(text))) {
+  for (const b of elements(text, 'BIBLEBOOK')) {
     books++;
-    const bnumber = Number(/bnumber\s*=\s*["'](\d+)["']/i.exec(bm[1]!)?.[1]);
-    const chRe = /<CHAPTER\b([^>]*)>([\s\S]*?)<\/CHAPTER>/gi;
-    let cm: RegExpExecArray | null;
-    while ((cm = chRe.exec(bm[2]!))) {
-      const cnumber = Number(/cnumber\s*=\s*["'](\d+)["']/i.exec(cm[1]!)?.[1]);
-      const vRe = /<VERS\b([^>]*)>([\s\S]*?)<\/VERS>/gi;
-      let vm: RegExpExecArray | null;
-      while ((vm = vRe.exec(cm[2]!))) pushVerse(verses, bnumber, cnumber, Number(/vnumber\s*=\s*["'](\d+)["']/i.exec(vm[1]!)?.[1]), vm[2]!);
+    const bnumber = Number(/bnumber\s*=\s*["'](\d+)["']/i.exec(b.attrs)?.[1]);
+    for (const c of elements(b.body, 'CHAPTER')) {
+      const cnumber = Number(/cnumber\s*=\s*["'](\d+)["']/i.exec(c.attrs)?.[1]);
+      for (const v of elements(c.body, 'VERS')) pushVerse(verses, bnumber, cnumber, Number(/vnumber\s*=\s*["'](\d+)["']/i.exec(v.attrs)?.[1]), v.body);
     }
   }
   if (!books) throw new BibleImportError('bad_xml', 'sem <BIBLEBOOK>');
   if (!verses.length) throw new BibleImportError('no_verses');
-  const info = (tag: string) => { const m = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`, 'i').exec(text.slice(0, 8000)); return m ? plainVerseText(m[1]!) : ''; };
-  const root = /<XMLBIBLE\b([^>]*)>/i.exec(text)?.[1] ?? '';
+  const head = text.slice(0, 8000);
+  const info = (tag: string) => { const m = elements(head, tag).next().value; return m ? plainVerseText(m.body) : ''; };
+  const root = /<XMLBIBLE\b([^<>]*)>/i.exec(head)?.[1] ?? '';
   const attr = (n: string) => plainVerseText(new RegExp(`${n}\\s*=\\s*["']([^"']*)["']`, 'i').exec(root)?.[1] ?? '');
   return { format: 'zefania', verses, meta: { name: info('title') || attr('biblename'), abbreviation: (info('identifier') || attr('biblename')).slice(0, 16), language: (info('language') || '').slice(0, 12), source: info('publisher') || info('source'), hint: info('rights').slice(0, 80) } };
 }

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { importLegacyV0, type BeamlyDb } from '@beamly/database';
 import { installBundledBibles, startLocalServer, type LocalServer } from '@beamly/local-server';
 import type { Role } from '@beamly/protocol';
+import { downloadPublic } from './public-download';
 import supabase from '../../../../supabase/config.public.json';
 
 const port = (process as unknown as { parentPort: { postMessage(m: unknown): void; on(ev: 'message', cb: (e: { data: any }) => void): void } }).parentPort;
@@ -15,18 +16,13 @@ const { BEAMLY_DATA_DIR, BEAMLY_VERSION, BEAMLY_WEB_ROOT, BEAMLY_PORT, BEAMLY_LA
 let server: LocalServer;
 
 async function downloadBackground(url: string): Promise<string | null> {
-  if (!/^https:\/\//.test(url)) return null;
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 15_000);
+  const buf = await downloadPublic(url, 25 * 1024 * 1024);
+  if (!buf) return null;
   try {
-    const res = await fetch(url, { signal: ctl.signal });
-    if (!res.ok) return null;
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length > 25 * 1024 * 1024) return null;
     const stored = server.media.put(buf);
     server.db.registerMedia({ ...stored, originalName: new URL(url).pathname.split('/').pop() || 'importado' });
     return stored.hash;
-  } catch { return null; } finally { clearTimeout(t); }
+  } catch { return null; }
 }
 
 function replaceDevice(db: BeamlyDb, role: Role, name: string) {

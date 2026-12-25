@@ -10,13 +10,15 @@ let srv: LocalServer;
 let op: string;
 let sent: Array<{ url: string; body: any }>;
 let fail = false;
+let hold: Promise<void> | null = null;
 
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), 'beamly-tel-'));
-  sent = []; fail = false;
+  sent = []; fail = false; hold = null;
   const fake = (async (url: string, init: RequestInit) => {
     if (fail) throw new Error('offline');
     sent.push({ url, body: JSON.parse(String(init.body)) });
+    if (hold && url.endsWith('report_status')) await hold;
     return new Response('"ok"');
   }) as unknown as typeof fetch;
   srv = await startLocalServer({ dataDir: dir, version: '9.9.9', lanPort: 0, telemetry: { url: 'https://x.supabase.co', publishableKey: 'sb_publishable_test' }, telemetryFetch: fake });
@@ -53,6 +55,20 @@ describe('estado da instalação', () => {
     expect(await call('PUT', { enabled: true, shareIdentity: false })).toMatchObject({ enabled: true, lastError: 'offline', lastSentAt: null });
     fail = false;
     expect(await call('DELETE')).toMatchObject({ enabled: false, installationId: null });
+    expect(sent.at(-1)!.url).toMatch(/forget_installation$/);
+  });
+
+  it('apagar espera pelo envio em curso, que não volta a criar o que foi apagado', async () => {
+    let release!: () => void;
+    hold = new Promise<void>((r) => { release = r; });
+    const enable = call('PUT', { enabled: true, shareIdentity: false });
+    while (!sent.length) await new Promise((r) => setTimeout(r, 10)); // o envio está a meio
+    const erase = call('DELETE');
+    await new Promise((r) => setTimeout(r, 100));
+    expect(sent).toHaveLength(1); // o pedido de remoção ainda não saiu
+    release();
+    await enable;
+    expect(await erase).toMatchObject({ enabled: false, lastSentAt: null });
     expect(sent.at(-1)!.url).toMatch(/forget_installation$/);
   });
 

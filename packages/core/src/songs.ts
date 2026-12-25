@@ -1,3 +1,4 @@
+import { elements, stripTags } from './markup';
 import { isChord, stripChords, toChordPro } from './chords';
 import type { SlideContentInput, SongData, SongSection, SongSectionKind } from '@beamly/protocol';
 
@@ -109,9 +110,19 @@ const decode = (s: string) => s.replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e: stri
   if (e.startsWith('#')) return String.fromCodePoint(parseInt(e.slice(1), 10));
   return ENTITIES[e.toLowerCase()] ?? m;
 });
-const unCdata = (s: string) => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_m, c: string) => c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'));
-const textOf = (s: string) => decode(unCdata(s).replace(/<[^>]+>/g, '')).trim();
-const all = (xml: string, tag: string): string[] => [...xml.matchAll(new RegExp(`<${tag}(?:\\s[^>]*)?>([\\s\\S]*?)</${tag}>`, 'gi'))].map((m) => m[1] ?? '');
+function unCdata(s: string): string {
+  let out = '';
+  let from = 0;
+  for (;;) {
+    const open = s.indexOf('<![CDATA[', from);
+    const close = open < 0 ? -1 : s.indexOf(']]>', open + 9);
+    if (close < 0) return out + s.slice(from);
+    out += s.slice(from, open) + s.slice(open + 9, close).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    from = close + 3;
+  }
+}
+const textOf = (s: string) => decode(stripTags(unCdata(s))).trim();
+const all = (xml: string, tag: string): string[] => Array.from(elements(xml, tag), (e) => e.body);
 const first = (xml: string, tag: string): string => textOf(all(xml, tag)[0] ?? '');
 
 const OL_KIND: Record<string, SongSectionKind> = { v: 'verse', c: 'chorus', p: 'prechorus', b: 'bridge', i: 'intro', e: 'outro', o: 'other' };
@@ -127,12 +138,13 @@ export function parseOpenLyrics(xml: string): SongDraft {
   const sections: SongSection[] = [];
   const idByName = new Map<string, string>();
   const counters: Record<string, number> = {};
-  for (const m of xml.matchAll(/<verse\s+([^>]*)>([\s\S]*?)<\/verse>/gi)) {
-    const name = /name\s*=\s*"([^"]*)"/i.exec(m[1] ?? '')?.[1] ?? `v${sections.length + 1}`;
-    const body = unCdata(m[2] ?? '');
-    const linesBlocks = [...body.matchAll(/<lines(?:\s[^>]*)?>([\s\S]*?)<\/lines>/gi)].map((l) => l[1] ?? '');
+  for (const m of elements(xml, 'verse')) {
+    const name = /name\s*=\s*"([^"]*)"/i.exec(m.attrs)?.[1] ?? `v${sections.length + 1}`;
+    const body = unCdata(m.body);
+    const linesBlocks = all(body, 'lines');
     const raw = linesBlocks.length ? linesBlocks.join('\n') : body;
-    const text = decode(raw.replace(/<chord\s[^>]*?(?:name|root)="([^"]+)"[^>]*>/gi, '[$1]').replace(/<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, '')).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    const marked = raw.replace(/<chord\s[^<>]*>/gi, (tag) => { const c = /(?:name|root)="([^"]+)"/i.exec(tag)?.[1]; return c ? `[${c}]` : tag; }).replace(/<br\s*\/?>/gi, '\n');
+    const text = decode(stripTags(marked)).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
     if (!text) continue;
     const letter = (name[0] ?? 'o').toLowerCase();
     const kind = OL_KIND[letter] ?? 'other';

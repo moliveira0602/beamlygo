@@ -5,13 +5,19 @@
  */
 export interface SqlReader { prepare(sql: string): { all(): Record<string, unknown>[] } }
 
+/** Uma Bíblia tem ~31 mil versículos e ~4 milhões de caracteres: acima disto o ficheiro não é uma. */
+const MAX_ROWS = 60_000;
+const MAX_CHARS = 20_000_000;
+
 export class OpenLpError extends Error { constructor(readonly code: string, msg?: string) { super(msg ?? code); } }
 
 export function openLpToBeamlyJson(db: SqlReader, fileBase: string): string {
   const tables = new Set(db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map((r) => String(r.name)));
   for (const t of ['metadata', 'book', 'verse']) if (!tables.has(t)) throw new OpenLpError('unknown_format', `tabela "${t}" em falta`);
+  if (Number(db.prepare('SELECT coalesce(sum(length(CAST(text AS TEXT))), 0) AS n FROM verse').all()[0]?.n) > MAX_CHARS) throw new OpenLpError('too_large');
   const meta = Object.fromEntries(db.prepare('SELECT key, value FROM metadata').all().map((r) => [String(r.key), String(r.value ?? '')]));
-  const rows = db.prepare('SELECT b.book_reference_id AS book, v.chapter AS chapter, v.verse AS verse, v.text AS text FROM verse v JOIN book b ON b.id = v.book_id ORDER BY b.book_reference_id, v.chapter, v.verse').all();
+  const rows = db.prepare('SELECT b.book_reference_id AS book, v.chapter AS chapter, v.verse AS verse, v.text AS text FROM verse v JOIN book b ON b.id = v.book_id ORDER BY b.book_reference_id, v.chapter, v.verse LIMIT 60001').all();
+  if (rows.length > MAX_ROWS) throw new OpenLpError('too_large');
   const books: Record<string, Record<string, Record<string, string>>> = {};
   let n = 0;
   for (const r of rows) {

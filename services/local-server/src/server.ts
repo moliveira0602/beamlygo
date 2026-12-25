@@ -23,6 +23,9 @@ import { MediaStore, sniffMime } from './media';
 import { SECURITY_HEADERS, buildCsp, isAllowedHost, isLanAllowedRoute, isLoopbackAddress, isSameOrigin, lanAddresses, localAddresses } from './security';
 import { createTelemetry, type TelemetryConfig } from './telemetry.ts';
 
+const MAX_WS_PER_DEVICE = 6;
+const MAX_WRONG_CODES = 12;
+
 export interface LocalServerOptions {
   dataDir: string;
   version: string;
@@ -150,13 +153,19 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
   });
 
   // ───────── Público (sem dados sensíveis) ─────────
+  let wrongCodes = 0;
   app.get('/healthz', async () => ({ ok: true, version: opts.version }));
 
   app.post('/api/pair/redeem', { config: { rateLimit: { max: 8, timeWindow: '1 minute' } } }, async (req, reply) => {
     const body = z.object({ code: z.string().regex(/^\d{7}$/) }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: 'bad_code' });
     const res = db.redeemPairing(body.data.code);
-    if (!res) return reply.code(400).send({ error: 'invalid_or_expired_code' });
+    if (!res) {
+      // muitos códigos errados (de vários endereços): os códigos por usar deixam de valer
+      if (++wrongCodes >= MAX_WRONG_CODES) { db.expirePairings(); wrongCodes = 0; }
+      return reply.code(400).send({ error: 'invalid_or_expired_code' });
+    }
+    wrongCodes = 0;
     reply.setCookie(COOKIE, res.token, { httpOnly: true, sameSite: 'strict', path: '/', maxAge: 60 * 60 * 24 * 365 });
     live.broadcastChanged('devices');
     return { role: res.device.role, name: res.device.name };
@@ -180,10 +189,13 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
     websocket: true,
     onRequest: need('operator', 'remote', 'stage', 'display', 'viewer'),
   }, (socket, req) => {
-    if (live.clientCount >= 32) return socket.close(4429, 'too_many');
     const device = req.device!;
+    const viaLan = isLan(req);
+    if (viaLan) live.trimDevice(device.id, MAX_WS_PER_DEVICE - 1);
+    // contas separadas: a rede nunca ocupa os lugares do operador e dos ecrãs deste computador
+    if ((viaLan ? live.lanClientCount : live.clientCount - live.lanClientCount) >= 32) return socket.close(4429, 'too_many');
     const { layout } = req.query as { layout?: unknown };
-    live.addClient(socket as never, device.role, device.id, isLan(req), STAGE_LAYOUT_IDS.find((id) => id === layout), device.expiresAt);
+    live.addClient(socket as never, device.role, device.id, viaLan, STAGE_LAYOUT_IDS.find((id) => id === layout), device.expiresAt);
     let alive = true;
     socket.on('pong', () => { alive = true; });
     const timer = setInterval(() => {
