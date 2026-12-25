@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.2 — 2026-12-25
+
+- **Textos:** o aviso de que não há ecrã de projeção ligado e a instrução para emparelhar o monitor de palco já indicam a **Central**, em vez do antigo nome "Dispositivos".
+- **Documentação:** guião de teste para Windows (`docs/GUIAO-TESTE-WINDOWS.md`).
+
 ## 0.10.1 — 2026-12-24
 
 - **Janelas pequenas (portáteis, Windows com escala de 125%):** o painel lateral já não se sobrepõe ao "Ao vivo" nem ao botão da mensagem para o palco; a lista de cultos e a de slides encolhem para lhe dar lugar.
