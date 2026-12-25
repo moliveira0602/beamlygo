@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, ListPlus, Music, Plus, Save, Search, Star, Trash2, Upload, X, FileArchive, FolderOpen } from 'lucide-react';
-import { fileEntry, isSongFile, zipEntries, type PackEntry } from '@beamly/core';
+import { fileEntry, isSongFile, songPreview, zipEntries, type PackEntry } from '@beamly/core';
 import { findDuplicateGroups, stripChords } from '@beamly/core';
 import type { Song, SongInput, SongSection, SongSectionKind } from '@beamly/protocol';
 import { api, ApiError, type SongHistoryRow, type SongImportReport } from '../api';
@@ -226,6 +226,20 @@ function SongEditor({ song, onClose, onSaved }: { song: Song | null; onClose(): 
 /** Máximo de louvores por importação: mantém a lista, a deteção de repetidos e a biblioteca utilizáveis. */
 const MAX_PICK = 1000;
 
+/** A última importação fica guardada, para se poder desfazer mesmo depois de fechar a app. */
+const LAST_IMPORT = 'beamly.lastSongImport';
+const lastImport = (): string[] => { try { const v = JSON.parse(localStorage.getItem(LAST_IMPORT) ?? '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+type Preview = ReturnType<typeof songPreview>;
+
+async function readPreviews(list: PackEntry[]): Promise<Array<[string, Preview]>> {
+  const out: Array<[string, Preview]> = [];
+  for (const e of list) {
+    try { out.push([e.path, songPreview(e.name, await e.read())]); }
+    catch { out.push([e.path, { text: '', likely: false }]); }
+  }
+  return out;
+}
+
 function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange(o: boolean): void }) {
   const t = useT();
   const refresh = useStore((s) => s.refresh);
@@ -242,23 +256,29 @@ function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange(o: b
   const [done, setDone] = useState(0);
   const [res, setRes] = useState<SongImportReport | null>(null);
   const [localErrors, setLocalErrors] = useState<string[]>([]);
+  const [previews, setPreviews] = useState<Map<string, Preview>>(new Map());
+  const [undoIds, setUndoIds] = useState<string[]>([]);
+  const [notice, setNotice] = useState('');
+  const learn = (found: Array<[string, Preview]>) => setPreviews((p) => new Map([...p, ...found]));
 
   const clear = () => { setEntries([]); setPicked(new Set()); setQuery(''); };
-  useEffect(() => { if (open) { clear(); setPaste(''); setPasteTitle(''); setRes(null); setKeep(false); setLocalErrors([]); setProblem(''); } }, [open]);
+  useEffect(() => { if (open) { clear(); setPaste(''); setPasteTitle(''); setRes(null); setKeep(false); setLocalErrors([]); setProblem(''); setNotice(''); setUndoIds(lastImport()); } }, [open]);
 
-  /** Junta à lista. Poucos ficheiros ficam já escolhidos; num pacote grande, escolhe-se. */
-  const add = (found: PackEntry[]) => {
+  /** Junta à lista. Poucos ficheiros ficam já escolhidos (menos os que não parecem letras); num pacote grande, escolhe-se. */
+  const add = async (found: PackEntry[]) => {
     setProblem(found.length ? '' : 'song.imp.noSongs');
     setRes(null); setLocalErrors([]);
     const known = new Set(entries.map((e) => e.path));
     const fresh = found.filter((e) => !known.has(e.path));
+    const read = fresh.length <= 300 ? await readPreviews(fresh) : [];
+    learn(read);
     setEntries([...entries, ...fresh].sort((a, b) => a.name.localeCompare(b.name)));
-    if (fresh.length <= 300) setPicked(new Set([...picked, ...fresh.map((e) => e.path)].slice(0, MAX_PICK)));
+    if (read.length) setPicked(new Set([...picked, ...read.filter(([, v]) => v.likely).map(([path]) => path)].slice(0, MAX_PICK)));
   };
-  const addFiles = (list: FileList | null) => { if (list?.length) add(Array.from(list).filter((f) => isSongFile(f.webkitRelativePath || f.name)).map(fileEntry)); };
+  const addFiles = (list: FileList | null) => { if (list?.length) void add(Array.from(list).filter((f) => isSongFile(f.webkitRelativePath || f.name)).map(fileEntry)); };
   const addZip = async (file: File | undefined) => {
     if (!file) return;
-    try { add(await zipEntries(file)); }
+    try { await add(await zipEntries(file)); }
     catch { setProblem('song.imp.badZip'); }
   };
 
@@ -268,11 +288,36 @@ function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange(o: b
     if (!next.delete(path) && next.size < MAX_PICK) next.add(path);
     setPicked(next);
   };
-  const pickShown = () => setPicked(new Set([...picked, ...shown.map((e) => e.path)].slice(0, MAX_PICK)));
+  // pré-visualização do que está à vista
+  useEffect(() => {
+    const missing = shown.slice(0, 200).filter((e) => !previews.has(e.path));
+    if (!missing.length) return;
+    let current = true;
+    void readPreviews(missing).then((found) => { if (current) learn(found); });
+    return () => { current = false; };
+  }, [shown, previews]);
+  const pickShown = async () => {
+    const list = shown.slice(0, MAX_PICK);
+    const read = new Map([...previews, ...await readPreviews(list.filter((e) => !previews.has(e.path)))]);
+    setPreviews(read);
+    setPicked(new Set([...picked, ...list.filter((e) => read.get(e.path)?.likely).map((e) => e.path)].slice(0, MAX_PICK)));
+  };
+  const undo = async () => {
+    if (!window.confirm(t('song.imp.undoConfirm', { n: undoIds.length }))) return;
+    setBusy(true);
+    try {
+      const { deleted } = await api.deleteSongs(undoIds);
+      localStorage.removeItem(LAST_IMPORT); setUndoIds([]); setRes(null);
+      setNotice(t('song.imp.undone', { n: deleted }));
+      await refresh('songs');
+    } catch (e) {
+      setNotice(t(e instanceof ApiError && e.status === 423 ? 'song.imp.undoBlocked' : 'song.imp.undoFailed'));
+    } finally { setBusy(false); }
+  };
   const total = picked.size + (paste.trim() ? 1 : 0);
 
   const run = async () => {
-    setBusy(true); setDone(0); setRes(null); setLocalErrors([]);
+    setBusy(true); setDone(0); setRes(null); setLocalErrors([]); setNotice('');
     const sum: SongImportReport = { created: 0, duplicates: 0, errors: 0, report: [] };
     const bad: string[] = [];
     let batch: Array<{ name: string; content: string }> = paste.trim() ? [{ name: pasteTitle.trim() || 'Sem título', content: paste }] : [];
@@ -296,6 +341,8 @@ function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange(o: b
       clear(); setPaste(''); setPasteTitle('');
     } finally {
       setRes(sum); setLocalErrors(bad); setBusy(false);
+      const created = sum.report.flatMap((r) => (r.status === 'created' && r.songId ? [r.songId] : [])).slice(0, MAX_PICK);
+      if (created.length) { localStorage.setItem(LAST_IMPORT, JSON.stringify(created)); setUndoIds(created); }
       await refresh('songs');
     }
   };
@@ -325,7 +372,10 @@ function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange(o: b
             {picked.size >= MAX_PICK && <p className="my-1 text-[13px] text-warn">{t('song.imp.limit', { n: MAX_PICK })}</p>}
             <ul className="m-0 max-h-56 list-none overflow-auto p-0 text-[13px]">
               {shown.slice(0, 200).map((e) => (
-                <li key={e.path}><label className="flex items-center gap-2 py-0.5"><input type="checkbox" style={{ width: 'auto' }} checked={picked.has(e.path)} onChange={() => toggle(e.path)} />{e.name.replace(/\.[a-z0-9]+$/i, '')}</label></li>
+                <li key={e.path}><label className="flex items-start gap-2 py-1"><input type="checkbox" style={{ width: 'auto', marginTop: 3 }} checked={picked.has(e.path)} onChange={() => toggle(e.path)} />
+                  <span className="min-w-0">{e.name.replace(/\.[a-z0-9]+$/i, '')}
+                    {previews.get(e.path)?.likely === false && <span className="ml-2 text-warn">{t('song.imp.notSong')}</span>}
+                    <span className="block truncate text-muted">{previews.get(e.path)?.text}</span></span></label></li>
               ))}
               {shown.length > 200 && <li className="py-1 text-muted">{t('song.imp.more', { n: shown.length - 200 })}</li>}
             </ul>
@@ -338,7 +388,9 @@ function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange(o: b
         <div className="mt-3 flex items-center gap-3">
           <button className="btn btn-primary" disabled={busy || total === 0} onClick={run} data-testid="song-import-run">{busy ? `${t('song.imp.running')} ${done}/${total}` : total > 1 ? `${t('song.imp.run')} (${total})` : t('song.imp.run')}</button>
           <button className="btn" onClick={() => onOpenChange(false)}>{t('common.close')}</button>
+          {undoIds.length > 0 && <button className="btn btn-ghost ml-auto" disabled={busy} onClick={() => void undo()} data-testid="song-import-undo"><Ic icon={Trash2} /> {t('song.imp.undo', { n: undoIds.length })}</button>}
         </div>
+        {notice && <p role="status" className="mb-0 mt-2 text-[13px]" data-testid="song-import-notice">{notice}</p>}
         {localErrors.length > 0 && <p className="text-[13px]" style={{ color: 'var(--color-live)' }}>{localErrors.slice(0, 10).join(', ')}: {t('song.imp.err.unreadable')}</p>}
         {res && (
           <div className="mt-3" data-testid="song-import-report">

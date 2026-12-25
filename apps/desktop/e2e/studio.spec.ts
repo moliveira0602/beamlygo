@@ -1,8 +1,8 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const dataDir = mkdtempSync(join(tmpdir(), 'beamly-e2e-'));
 test.afterAll(() => rmSync(dataDir, { recursive: true, force: true }));
@@ -921,10 +921,9 @@ test('biblioteca musical: importar, pesquisar, arranjos, inserir no culto, hist�
     const pack = mkdtempSync(join(tmpdir(), 'beamly-pack-'));
     mkdirSync(join(pack, 'letras'));
     for (const n of ['Alfa', 'Beta', 'Gama']) writeFileSync(join(pack, 'letras', `${n}.txt`), `Letra ${n}\nsegunda linha`);
-    execFileSync('zip', ['-qr', 'letras.zip', 'letras'], { cwd: pack });
     await studio.getByTestId('song-filter-all').click();
     await studio.getByTestId('song-import').click();
-    await studio.getByTestId('song-import-zip').setInputFiles(join(pack, 'letras.zip'));
+    await studio.getByTestId('song-import-zip').setInputFiles(fileURLToPath(new URL('./fixtures/letras.zip', import.meta.url))); // guardado: o Windows do GitHub não tem `zip`
     await expect(studio.getByTestId('song-import-count')).toContainText('3');
     await studio.getByTestId('song-import-list').getByRole('button').last().click(); // limpar
     await studio.getByTestId('song-import-find').fill('bet');
@@ -934,6 +933,23 @@ test('biblioteca musical: importar, pesquisar, arranjos, inserir no culto, hist�
     await expect(studio.getByTestId('song-import-report')).not.toContainText('Alfa');
     await studio.getByTestId('song-import-folder').setInputFiles(join(pack, 'letras'));
     await expect(studio.getByTestId('song-import-count')).toContainText('3');
+    await studio.getByRole('dialog').getByRole('button', { name: /^Fechar$|^Close$|^Cerrar$/ }).click();
+    await expect(rows).toHaveCount(4);
+
+    // ── O que não é letra não vem marcado, e a última importação desfaz-se ──
+    await studio.getByTestId('song-import').click();
+    await studio.getByTestId('song-import-files').setInputFiles([
+      { name: 'Delta.txt', mimeType: 'text/plain', buffer: Buffer.from('Letra Delta\nsegunda linha') },
+      { name: 'codigo.txt', mimeType: 'text/plain', buffer: Buffer.from('/*! @license */\nfunction (a) {}') },
+      { name: 'LICENSE.txt', mimeType: 'text/plain', buffer: Buffer.from('MIT') },
+    ]);
+    await expect(studio.getByTestId('song-import-count')).toContainText(/1 .*2/);
+    await expect(studio.getByTestId('song-import-list')).toContainText('Letra Delta / segunda linha');
+    await studio.getByTestId('song-import-run').click();
+    await expect(studio.getByTestId('song-import-report')).toContainText('Delta');
+    studio.once('dialog', (d) => void d.accept());
+    await studio.getByTestId('song-import-undo').click();
+    await expect(studio.getByTestId('song-import-notice')).toContainText('1');
     await studio.getByRole('dialog').getByRole('button', { name: /^Fechar$|^Close$|^Cerrar$/ }).click();
     await expect(rows).toHaveCount(4);
     rmSync(pack, { recursive: true, force: true });

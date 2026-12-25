@@ -89,6 +89,7 @@ export const api = {
   songHistory: (id: string) => req<SongHistoryRow[]>('GET', `/api/songs/${id}/history`),
   insertSong: (id: string, b: { serviceId: string; arrangementId?: string | null; maxLines?: number }) => req<{ slides: Slide[] }>('POST', `/api/songs/${id}/insert`, b),
   importSongs: (files: Array<{ name: string; content: string }>, keepDuplicates: boolean) => req<SongImportReport>('POST', '/api/songs/import', { files, keepDuplicates }),
+  deleteSongs: (ids: string[]) => req<{ deleted: number }>('POST', '/api/songs/delete', { ids }),
   /** Lê um documento ou texto colado e devolve um rascunho; nada é gravado. */
   parseProgram: (source: File | string, translation: string | null, loc: string) => {
     const q = `?loc=${loc}${translation ? `&t=${encodeURIComponent(translation)}` : ''}`;

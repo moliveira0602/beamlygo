@@ -1,3 +1,6 @@
+import { stripChords } from './chords';
+import { parseSongFile } from './songs';
+
 /**
  * Listar e abrir louvores de um ZIP (ou de ficheiros soltos) sem carregar o pacote inteiro em memória.
  * Só lê o índice; cada ficheiro é descomprimido quando é escolhido, com limite de tamanho.
@@ -6,7 +9,25 @@ export const MAX_SONG_BYTES = 200_000;
 
 export interface PackEntry { name: string; path: string; read(): Promise<string> }
 
-export const isSongFile = (path: string) => /\.(xml|txt|text)$/i.test(path) && !/(^|\/)(\.|__MACOSX\/)/.test(path);
+/** Nomes que vêm em pastas de programas e do telemóvel e nunca são louvores. */
+const NOT_A_SONG = /(^|\/)(\.|__MACOSX\/|node_modules\/)|\.licen[sc]e(\.(txt|text))?$|(^|\/)(readme|licen[sc]e|changelog|copying|notice|authors|contributing|robots|requirements|cmakelists|third[-_ ]?party[^/]*)\.(txt|text|xml|md)$|(^|\/)whatsapp (audio|image|video|ptt)[^/]*$/i;
+export const isSongFile = (path: string) => /\.(xml|txt|text)$/i.test(path) && !NOT_A_SONG.test(path);
+
+const CODE = /permission is hereby granted|@license|@preserve|spdx-license|gnu general public|apache license|<!doctype|<html|<script|function\s*\(|=>\s*\{|^\s*(import|const|var)\s.+[;=]|^\s*[{[]\s*"/im;
+
+/** Primeiras linhas da letra e se o conteúdo parece mesmo um louvor. É uma ajuda à escolha, não uma proibição. */
+export function songPreview(name: string, content: string): { text: string; likely: boolean } {
+  const lines = content.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+  try {
+    const song = parseSongFile(name, content);
+    const text = stripChords(song.sections[0]!.text).split('\n').filter(Boolean).slice(0, 2).join(' / ').slice(0, 140);
+    const xml = song.source === 'OpenLyrics';
+    const prose = !xml && (CODE.test(content) || content.includes('\0') || lines.length < 2 || lines.length > 300 || lines.join('').length / lines.length > 80);
+    return { text, likely: !prose };
+  } catch {
+    return { text: (lines[0] ?? '').slice(0, 140), likely: false };
+  }
+}
 
 /** UTF-8; se não for válido (exportações antigas do Windows), Windows-1252. */
 export function decodeSong(bytes: Uint8Array): string {

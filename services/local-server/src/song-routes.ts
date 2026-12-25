@@ -91,6 +91,15 @@ export function registerSongRoutes({ app, db, live, operatorOnly, destructive }:
     return reply.code(201).send({ slides });
   });
 
+  /** Desfazer uma importação: apaga de uma vez os louvores indicados. */
+  app.post('/api/songs/delete', destructive, async (req) => {
+    const { ids } = z.object({ ids: z.array(z.string().min(1).max(64)).min(1).max(1000) }).parse(req.body);
+    const found = ids.filter((id) => db.getSong(id));
+    for (const id of found) db.deleteSong(id);
+    if (found.length) live.broadcastChanged('songs');
+    return { deleted: found.length };
+  });
+
   /** Importação em lote (OpenLyrics ou texto). Relatório por ficheiro; duplicados são saltados, a menos que se peça o contrário. */
   app.post('/api/songs/import', { ...(operatorOnly as object), bodyLimit: 30 * 1024 * 1024 }, async (req, reply) => {
     const b = z.object({

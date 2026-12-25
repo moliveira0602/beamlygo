@@ -1,7 +1,7 @@
 import { deflateRawSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { fileEntry, isSongFile, MAX_SONG_BYTES, zipEntries } from '../src/song-pack';
+import { fileEntry, isSongFile, MAX_SONG_BYTES, songPreview, zipEntries } from '../src/song-pack';
 
 /** ZIP mínimo, para controlar exatamente o que vai lá dentro. */
 function zip(files: Array<[string, Buffer]>): Blob {
@@ -42,6 +42,17 @@ describe('pacotes de louvores', () => {
       expect(e!.name).toBe('Um.txt');
       expect(await e!.read()).toBe('primeiro\n'.repeat(50));
     }
+  });
+
+  it('deixa de fora o que claramente não é louvor', () => {
+    for (const n of ['app/LICENSE.txt', 'ui.min.js.LICENSE.txt', 'README.txt', 'node_modules/a/b.txt', 'WhatsApp Audio 2026-04-04 at 16.50.08.txt', 'robots.txt'])
+      expect(isSongFile(n)).toBe(false);
+    expect(isSongFile('louvores/Licença de Deus.txt')).toBe(true);
+    expect(songPreview('a.txt', '[Verso 1]\nGrande é o Senhor\ne digno de louvor')).toEqual({ text: 'Grande é o Senhor / e digno de louvor', likely: true });
+    expect(songPreview('b.txt', '/*! @license React */\nfunction (a) {}').likely).toBe(false);
+    expect(songPreview('c.txt', 'uma só linha solta').likely).toBe(false);
+    expect(songPreview('d.txt', `${'texto corrido de um documento qualquer '.repeat(5)}\n`.repeat(4)).likely).toBe(false);
+    expect(songPreview('e.xml', '<?xml version="1.0"?><config/>').likely).toBe(false);
   });
 
   it('ficheiros soltos e nomes escondidos', async () => {

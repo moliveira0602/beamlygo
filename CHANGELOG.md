@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0 — 2026-12-25
+
+- **Importar louvores:** ignora ficheiros que não são letras (licenças, LEIA-ME, áudios do WhatsApp), mostra as primeiras linhas de cada um, não marca o que não parece uma letra e permite **desfazer a última importação**.
+
 ## 0.12.1 — 2026-12-25
 
 Sem alterações na aplicação em relação à 0.12.0.
