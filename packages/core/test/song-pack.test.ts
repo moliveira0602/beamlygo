@@ -1,8 +1,5 @@
 import { deflateRawSync } from 'node:zlib';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fileEntry, isSongFile, MAX_SONG_BYTES, zipEntries } from '../src/song-pack';
 
@@ -38,19 +35,13 @@ describe('pacotes de louvores', () => {
     await expect(zipEntries(new Blob(['não é um zip']))).rejects.toThrow('bad_zip');
   });
 
+  // Criados com o `zip` do macOS (`-fz` força ZIP64) e guardados: o Windows do GitHub não tem esse programa.
   it('lê um ZIP feito pela ferramenta do sistema, e um com ZIP64', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'beamly-zip-'));
-    try {
-      mkdirSync(join(dir, 'songs'));
-      writeFileSync(join(dir, 'songs', 'Um.txt'), 'primeiro\n'.repeat(50));
-      execFileSync('zip', ['-qr', 'a.zip', 'songs'], { cwd: dir });
-      execFileSync('zip', ['-qr', '-fz', 'b.zip', 'songs'], { cwd: dir }); // força ZIP64
-      for (const f of ['a.zip', 'b.zip']) {
-        const [e] = await zipEntries(new Blob([readFileSync(join(dir, f))]));
-        expect(e!.name).toBe('Um.txt');
-        expect(await e!.read()).toBe('primeiro\n'.repeat(50));
-      }
-    } finally { rmSync(dir, { recursive: true, force: true }); }
+    for (const f of ['sistema.zip', 'sistema-zip64.zip']) {
+      const [e] = await zipEntries(new Blob([readFileSync(new URL(`./fixtures/${f}`, import.meta.url))]));
+      expect(e!.name).toBe('Um.txt');
+      expect(await e!.read()).toBe('primeiro\n'.repeat(50));
+    }
   });
 
   it('ficheiros soltos e nomes escondidos', async () => {

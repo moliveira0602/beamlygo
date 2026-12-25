@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.1 — 2026-12-25
+
+Sem alterações na aplicação em relação à 0.12.0.
+
+### Corrigido
+
+- Um teste da importação de ZIP dependia do programa `zip`, que o Windows do GitHub não tem; por isso a 0.12.0 falhou na integração contínua.
+
 ## 0.12.0 — 2026-12-25
 - **Importar louvores:** aceita uma **pasta** ou um **ZIP**, mostra a lista com pesquisa e grava só os escolhidos (até 1000 de cada vez). Ficheiros antigos do Windows são lidos com os acentos certos.
 
