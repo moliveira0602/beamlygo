@@ -1,4 +1,5 @@
 'use strict';
+/* global loadClients, clientsView */
 /* Painel do Beamly. Tudo o que vem das instalações é texto de terceiros: entra na página só por textContent. */
 
 const cfg = window.BEAMLY_SUPABASE || {};
@@ -16,9 +17,9 @@ const ISSUES = {
 const HEALTH = { ok: 'Saudável', attention: 'Atenção', critical: 'Crítico' };
 const PRESENCE = { online: 'Ligada agora', recent: 'Últimos 7 dias', idle: 'Últimos 30 dias', inactive: 'Sem sinal há 30+ dias' };
 const OS = { win32: 'Windows', darwin: 'macOS', linux: 'Linux' };
-const TITLES = { geral: 'Visão geral', instalacoes: 'Instalações', alertas: 'Alertas', atividade: 'Atividade' };
+const TITLES = { geral: 'Visão geral', instalacoes: 'Instalações', alertas: 'Alertas', atividade: 'Atividade', clientes: 'Clientes' };
 
-const state = { list: [], daily: [], events: [], filters: { q: '', health: '', presence: '', platform: '', archived: false }, sort: ['last_seen', -1] };
+const state = { list: [], daily: [], events: [], clients: null, filters: { q: '', health: '', presence: '', platform: '', archived: false }, sort: ['last_seen', -1] };
 const $ = (id) => document.getElementById(id);
 
 /** Cria um elemento. Texto entra sempre como nó de texto. */
@@ -66,6 +67,7 @@ async function all(table, order) {
   }
 }
 async function load() {
+  state.clients = await loadClients();
   if (DEMO) return demo();
   const [list, daily, events] = await Promise.all([
     all('installations', 'last_seen'),
@@ -320,7 +322,7 @@ const timeline = (events, withName) => events.length ? h('ul', { className: 'tim
   return h('li', {}, h('time', {}, when(e.at)), withName && i ? h('button', { className: 'link strong', type: 'button', onclick: () => open(i.id) }, name(i)) : null, h('span', {}, describe(e)));
 })) : empty('Sem acontecimentos.');
 
-const VIEWS = { geral: overview, instalacoes: installations, alertas: alerts, atividade: () => [card('Últimos 100 acontecimentos', timeline(state.events, true))] };
+const VIEWS = { clientes: () => clientsView(), geral: overview, instalacoes: installations, alertas: alerts, atividade: () => [card('Últimos 100 acontecimentos', timeline(state.events, true))] };
 let settle;
 function moveMarker() {
   const link = document.querySelector('nav a[aria-current]');

@@ -20,3 +20,12 @@ Ver a política de privacidade do site. As apps só podem chamar `report_status`
 ## Limites
 - A chave publicável é pública: alguém pode registar instalações falsas. Há um limite de 30 registos novos por hora e pode apagá-las no painel.
 - "Ligada agora" significa que houve um envio nos últimos 15 minutos (a app envia de 10 em 10).
+
+## Área de cliente (convites e downloads)
+
+1. No **SQL Editor**, execute `migrations/20261226000000_area_cliente.sql` (uma vez).
+2. Em **Edge Functions → Deploy a new function → Via Editor**, crie a função `client-access` com o conteúdo de `functions/client-access/index.ts`. Nas definições da função, desligue **Verify JWT with legacy secret** (a função confirma ela própria que quem chama é administrador).
+3. Mantenha os registos públicos desligados: as contas nascem dos convites do painel (separador **Clientes**).
+4. Publique o site (`apps/site/deploy.sh`) e os instaladores (`apps/site/publish-installers.sh`). Os instaladores ficam em `~/beamly-downloads`, fora da pasta pública; só `download.php` os entrega, a quem tiver sessão e acesso ativo.
+
+Os convites não enviam email: o painel mostra uma ligação para copiar e mandar à igreja. Funciona uma vez e expira.

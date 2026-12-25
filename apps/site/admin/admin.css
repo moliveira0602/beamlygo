@@ -159,3 +159,17 @@ dialog.saindo { animation: sai .18s ease-in forwards; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
 }
+
+/* área de cliente */
+.cliente { min-height: 100vh; position: relative; overflow-x: clip; }
+.cliente > header, .cliente > main { position: relative; width: min(820px, 100%); margin: 0 auto; padding: 1.2rem; }
+.cliente > header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; }
+.cliente > main { display: grid; gap: 1rem; padding-bottom: 3rem; }
+.cliente h1 { font-size: 1.8rem; font-weight: 700; }
+.cliente .btn { margin-top: .9rem; width: 100%; }
+
+/* clientes (painel) */
+.convite { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: .7rem; align-items: end; }
+.convite label { display: grid; gap: .35rem; }
+.ligacao { display: grid; gap: .6rem; margin-top: 1rem; } .ligacao input { width: 100%; }
+.acoes .btn.danger { margin-left: 0; }

@@ -282,6 +282,9 @@ if _key and not _key.startswith("sb_publishable_"):
     raise SystemExit("config.public.json: use a chave publicável (sb_publishable_...). Nunca a chave secreta.")
 Path(__file__).with_name("admin").joinpath("config.js").write_text(
     "window.BEAMLY_SUPABASE = " + json.dumps({k: _cfg.get(k, "") for k in ("url", "publishableKey")}) + ";\n")
+# download.php lê os mesmos dois valores
+Path(__file__).with_name("supabase.php").write_text(
+    "<?php\nreturn " + "['url' => " + repr(_cfg.get("url", "")) + ", 'key' => " + repr(_key) + "];\n")
 
 # Política de privacidade: página própria, sem animações.
 def privacidade():
@@ -310,6 +313,8 @@ def privacidade():
 <h2>O que a app pode enviar, se autorizar</h2>
 <p>A app Beamly não envia nada sem a sua autorização. Se a der, envia periodicamente um identificador da instalação, a versão, o sistema operativo, o idioma, o espaço livre em disco, avisos de funcionamento e a quantidade de cultos, músicas, ficheiros e ecrãs ligados. O nome da igreja, a cidade, o responsável e o email só vão se escolher essa opção. O conteúdo dos cultos, as letras e as notas nunca são enviados.</p>
 <p>Estes dados servem para prestar apoio e corrigir falhas. Ficam alojados na Supabase. O histórico detalhado é guardado até 90 dias. Pode desligar o envio ou apagar o que enviou nas Configurações da app.</p>
+<h2>Conta de cliente</h2>
+<p>Se a sua igreja for convidada a ter conta, guardamos o email, o nome da igreja e do responsável, o plano e o registo dos downloads (que ficheiro e quando). Servem para dar acesso aos instaladores e apoio. A conta é apagada a pedido.</p>
 <h2>Quando nos escreve ou envia o formulário</h2>
 <p>Recebemos o seu endereço de email e o que decidir escrever, como o seu nome, o nome da igreja e a cidade. Usamos esses dados apenas para responder e para organizar os testes do Beamly, com base no seu pedido e no consentimento que dá ao enviá-lo. Saber que pertence a uma igreja pode revelar convicções religiosas: envie só o necessário.</p>
 <p>Não vendemos nem cedemos estes dados, nem os usamos para publicidade. Ficam alojados no fornecedor do nosso servidor.</p>

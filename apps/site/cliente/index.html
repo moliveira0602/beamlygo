@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'self'; object-src 'none'">
+<meta name="robots" content="noindex, nofollow">
+<title>A minha conta | Beamly</title>
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../admin/admin.css">
+<script src="../assets/vendor/supabase.js" defer></script>
+<script src="../admin/config.js" defer></script>
+<script src="cliente.js" defer></script>
+</head>
+<body class="cliente">
+<i class="dots left" aria-hidden="true"></i><i class="dots right" aria-hidden="true"></i>
+<header>
+  <a href="../"><img src="../assets/logo.svg" alt="Beamly: voltar ao site" width="116" height="32"></a>
+  <div><span class="muted" id="quem"></span> <button class="link" id="sair" type="button">Terminar sessão</button></div>
+</header>
+<main>
+  <h1 id="ola">A minha conta</h1>
+  <p class="muted" id="plano"></p>
+  <p id="msg" role="alert"></p>
+  <div id="downloads" class="trio" aria-live="polite"></div>
+  <section class="card" id="ajuda" hidden>
+    <h2>Como instalar</h2>
+    <h3>Windows</h3>
+    <p>Abra o ficheiro descarregado. Se aparecer "O Windows protegeu o seu PC", escolha <b>Mais informações</b> e depois <b>Executar mesmo assim</b>. Se a Firewall perguntar, permita em redes privadas.</p>
+    <h3>Mac (Apple Silicon)</h3>
+    <p>Abra o ficheiro e arraste o Beamly para Aplicações. Na primeira vez, se o Mac bloquear, vá a <b>Definições do Sistema → Privacidade e Segurança</b> e escolha <b>Abrir mesmo assim</b>.</p>
+    <p class="muted small">Os instaladores ainda não estão assinados, por isso o sistema mostra estes avisos. Dúvidas: ola@beamly.live</p>
+  </section>
+</main>
+</body>
+</html>

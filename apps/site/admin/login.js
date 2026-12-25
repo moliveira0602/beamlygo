@@ -10,12 +10,26 @@ if (!cfg.url || !cfg.publishableKey) {
   entrar.querySelector('button[type=submit]').disabled = true;
 } else {
   const sb = window.supabase.createClient(cfg.url, cfg.publishableKey);
-  const recovering = location.hash.includes('type=recovery');
-  const open = () => location.replace('admin/');
+  // convite ou nova ligação criados no painel: #acesso=<código>&tipo=invite|recovery
+  const link = new URLSearchParams(location.hash.slice(1));
+  let code = link.get('acesso');
+  const recovering = link.get('type') === 'recovery' || Boolean(code);
+  // administradores vão para o painel; os restantes para a área de cliente
+  const open = async () => {
+    const { data } = await sb.auth.getSession();
+    if (!data.session) return;
+    const { data: admin } = await sb.from('admins').select('user_id').eq('user_id', data.session.user.id).maybeSingle();
+    location.replace(admin ? 'admin/' : 'cliente/');
+  };
   const showNew = () => { entrar.hidden = true; nova.hidden = false; };
   if (recovering) showNew();
+  if (code) {
+    history.replaceState(null, '', location.pathname); // o código não fica no endereço nem no histórico
+    document.getElementById('titulo').textContent = 'Defina a sua palavra-passe';
+    document.getElementById('sub').textContent = 'É a que vai usar para entrar e descarregar o Beamly.';
+  }
   sb.auth.onAuthStateChange((event) => { if (event === 'PASSWORD_RECOVERY') showNew(); });
-  sb.auth.getSession().then(({ data }) => { if (data.session && !recovering && nova.hidden) open(); });
+  sb.auth.getSession().then(({ data }) => { if (data.session && !recovering && nova.hidden) void open(); });
 
   entrar.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -25,18 +39,28 @@ if (!cfg.url || !cfg.publishableKey) {
     const { error } = await sb.auth.signInWithPassword({ email: entrar.email.value.trim(), password: entrar.password.value });
     button.disabled = false;
     if (error) return say(error.status === 400 ? 'Email ou palavra-passe incorretos.' : 'Não foi possível entrar. Tente novamente.');
-    open();
+    await open();
   });
   document.getElementById('esqueci').addEventListener('click', async () => {
     const email = entrar.email.value.trim();
     if (!email) return say('Escreva primeiro o seu email.');
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
-    say(error ? 'Não foi possível enviar agora.' : 'Se o email existir, receberá uma ligação para escolher nova palavra-passe.', !error);
+    say(error ? 'Não foi possível enviar agora.' : 'Se não receber um email em alguns minutos, peça uma nova ligação em ola@beamly.live.', !error);
   });
   nova.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const button = nova.querySelector('button');
+    button.disabled = true;
+    say('');
+    // o código só é gasto quando a pessoa carrega em Guardar (leitores de email não o consomem)
+    if (code) {
+      const { error } = await sb.auth.verifyOtp({ token_hash: code, type: link.get('tipo') === 'recovery' ? 'recovery' : 'invite' });
+      if (error) { button.disabled = false; return say('Esta ligação já não é válida. Peça uma nova em ola@beamly.live.'); }
+      code = null;
+    }
     const { error } = await sb.auth.updateUser({ password: nova.password.value });
-    if (error) return say('Não foi possível guardar. Peça uma nova ligação.');
-    open();
+    button.disabled = false;
+    if (error) return say('Não foi possível guardar. Experimente outra palavra-passe.');
+    await open();
   });
 }
