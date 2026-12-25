@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronUp, ListPlus, Music, Plus, Save, Search, Star, Trash2, Upload, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, ListPlus, Music, Plus, Save, Search, Star, Trash2, Upload, X, FileArchive, FolderOpen } from 'lucide-react';
+import { fileEntry, isSongFile, zipEntries, type PackEntry } from '@beamly/core';
 import { findDuplicateGroups, stripChords } from '@beamly/core';
 import type { Song, SongInput, SongSection, SongSectionKind } from '@beamly/protocol';
 import { api, ApiError, type SongHistoryRow, type SongImportReport } from '../api';
@@ -222,38 +223,81 @@ function SongEditor({ song, onClose, onSaved }: { song: Song | null; onClose(): 
 }
 
 // ───────────────────────── Importação ─────────────────────────
+/** Máximo de louvores por importação: mantém a lista, a deteção de repetidos e a biblioteca utilizáveis. */
+const MAX_PICK = 1000;
+
 function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange(o: boolean): void }) {
   const t = useT();
   const refresh = useStore((s) => s.refresh);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [files, setFiles] = useState<Array<{ name: string; content: string }>>([]);
+  const folderRef = useRef<HTMLInputElement | null>(null);
+  const zipRef = useRef<HTMLInputElement>(null);
+  const [entries, setEntries] = useState<PackEntry[]>([]);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [query, setQuery] = useState('');
+  const [problem, setProblem] = useState<'' | 'song.imp.badZip' | 'song.imp.noSongs'>('');
   const [pasteTitle, setPasteTitle] = useState(''); const [paste, setPaste] = useState('');
   const [keep, setKeep] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(0);
   const [res, setRes] = useState<SongImportReport | null>(null);
   const [localErrors, setLocalErrors] = useState<string[]>([]);
 
-  useEffect(() => { if (open) { setFiles([]); setPaste(''); setPasteTitle(''); setRes(null); setKeep(false); setLocalErrors([]); } }, [open]);
+  const clear = () => { setEntries([]); setPicked(new Set()); setQuery(''); };
+  useEffect(() => { if (open) { clear(); setPaste(''); setPasteTitle(''); setRes(null); setKeep(false); setLocalErrors([]); setProblem(''); } }, [open]);
 
-  const pick = async (list: FileList | null) => {
-    if (!list) return;
-    const ok: Array<{ name: string; content: string }> = []; const bad: string[] = [];
-    for (const f of Array.from(list)) {
-      if (f.size > 200_000) { bad.push(f.name); continue; }
-      ok.push({ name: f.name, content: await f.text() });
-    }
-    setFiles((cur) => [...cur, ...ok]); setLocalErrors(bad);
+  /** Junta à lista. Poucos ficheiros ficam já escolhidos; num pacote grande, escolhe-se. */
+  const add = (found: PackEntry[]) => {
+    setProblem(found.length ? '' : 'song.imp.noSongs');
+    setRes(null); setLocalErrors([]);
+    const known = new Set(entries.map((e) => e.path));
+    const fresh = found.filter((e) => !known.has(e.path));
+    setEntries([...entries, ...fresh].sort((a, b) => a.name.localeCompare(b.name)));
+    if (fresh.length <= 300) setPicked(new Set([...picked, ...fresh.map((e) => e.path)].slice(0, MAX_PICK)));
   };
-  const total = files.length + (paste.trim() ? 1 : 0);
+  const addFiles = (list: FileList | null) => { if (list?.length) add(Array.from(list).filter((f) => isSongFile(f.webkitRelativePath || f.name)).map(fileEntry)); };
+  const addZip = async (file: File | undefined) => {
+    if (!file) return;
+    try { add(await zipEntries(file)); }
+    catch { setProblem('song.imp.badZip'); }
+  };
+
+  const shown = useMemo(() => { const q = fold(query.trim()); return q ? entries.filter((e) => fold(e.name).includes(q)) : entries; }, [entries, query]);
+  const toggle = (path: string) => {
+    const next = new Set(picked);
+    if (!next.delete(path) && next.size < MAX_PICK) next.add(path);
+    setPicked(next);
+  };
+  const pickShown = () => setPicked(new Set([...picked, ...shown.map((e) => e.path)].slice(0, MAX_PICK)));
+  const total = picked.size + (paste.trim() ? 1 : 0);
 
   const run = async () => {
-    setBusy(true);
-    try {
-      const batch = [...files, ...(paste.trim() ? [{ name: pasteTitle.trim() || 'Sem título', content: paste }] : [])];
+    setBusy(true); setDone(0); setRes(null); setLocalErrors([]);
+    const sum: SongImportReport = { created: 0, duplicates: 0, errors: 0, report: [] };
+    const bad: string[] = [];
+    let batch: Array<{ name: string; content: string }> = paste.trim() ? [{ name: pasteTitle.trim() || 'Sem título', content: paste }] : [];
+    let chars = 0;
+    const send = async () => {
+      if (!batch.length) return;
       const r = await api.importSongs(batch, keep);
-      setRes(r); setFiles([]); setPaste(''); setPasteTitle('');
+      sum.created += r.created; sum.duplicates += r.duplicates; sum.errors += r.errors; sum.report.push(...r.report);
+      setDone((d) => d + batch.length);
+      batch = []; chars = 0;
+    };
+    try {
+      for (const e of entries.filter((x) => picked.has(x.path))) {
+        let content: string;
+        try { content = await e.read(); } catch { bad.push(e.name); continue; }
+        batch.push({ name: e.name.slice(-200), content });
+        chars += content.length;
+        if (batch.length >= 300 || chars >= 4_000_000) await send();
+      }
+      await send();
+      clear(); setPaste(''); setPasteTitle('');
+    } finally {
+      setRes(sum); setLocalErrors(bad); setBusy(false);
       await refresh('songs');
-    } finally { setBusy(false); }
+    }
   };
 
   return (
@@ -261,20 +305,41 @@ function ImportDialog({ open, onOpenChange }: { open: boolean; onOpenChange(o: b
       <div data-testid="song-import-dialog">
         <p className="m-0 text-[13px] text-muted">{t('song.imp.hint')}</p>
         <p className="mb-0 mt-1 text-[13px] text-muted">{t('song.rights')}</p>
-        <div className="mt-3 flex items-center gap-3">
-          <input ref={fileRef} type="file" multiple accept=".xml,.txt,.text" hidden data-testid="song-import-files" onChange={(e) => { void pick(e.target.files); e.target.value = ''; }} />
-          <button className="btn" onClick={() => fileRef.current?.click()}><Ic icon={Upload} /> {t('song.imp.files')}</button>
-          {files.length > 0 && <span className="text-[13px]" data-testid="song-import-count">{files.map((f) => f.name).join(', ').slice(0, 120)} ({files.length})</span>}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <input ref={fileRef} type="file" multiple accept=".xml,.txt,.text" hidden data-testid="song-import-files" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+          <input ref={(el) => { folderRef.current = el; el?.setAttribute('webkitdirectory', ''); }} type="file" multiple hidden data-testid="song-import-folder" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+          <input ref={zipRef} type="file" accept=".zip" hidden data-testid="song-import-zip" onChange={(e) => { void addZip(e.target.files?.[0]); e.target.value = ''; }} />
+          <button className="btn" disabled={busy} onClick={() => fileRef.current?.click()}><Ic icon={Upload} /> {t('song.imp.files')}</button>
+          <button className="btn" disabled={busy} onClick={() => folderRef.current?.click()}><Ic icon={FolderOpen} /> {t('song.imp.folder')}</button>
+          <button className="btn" disabled={busy} onClick={() => zipRef.current?.click()}><Ic icon={FileArchive} /> {t('song.imp.zip')}</button>
         </div>
+        {problem && <p className="mb-0 mt-2 text-[13px]" style={{ color: 'var(--color-live)' }}>{t(problem)}</p>}
+        {entries.length > 0 && (
+          <div className="mt-3 rounded-md border border-line p-2" data-testid="song-import-list">
+            <input type="search" value={query} placeholder={t('song.imp.find')} aria-label={t('song.imp.find')} data-testid="song-import-find" onChange={(e) => setQuery(e.target.value)} />
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px]">
+              <span data-testid="song-import-count">{t('song.imp.selected', { n: picked.size, t: entries.length })}</span>
+              <button className="btn btn-ghost" onClick={pickShown}>{t('song.imp.selectShown', { n: shown.length })}</button>
+              <button className="btn btn-ghost" onClick={() => setPicked(new Set())}>{t('song.imp.selectNone')}</button>
+            </div>
+            {picked.size >= MAX_PICK && <p className="my-1 text-[13px] text-warn">{t('song.imp.limit', { n: MAX_PICK })}</p>}
+            <ul className="m-0 max-h-56 list-none overflow-auto p-0 text-[13px]">
+              {shown.slice(0, 200).map((e) => (
+                <li key={e.path}><label className="flex items-center gap-2 py-0.5"><input type="checkbox" style={{ width: 'auto' }} checked={picked.has(e.path)} onChange={() => toggle(e.path)} />{e.name.replace(/\.[a-z0-9]+$/i, '')}</label></li>
+              ))}
+              {shown.length > 200 && <li className="py-1 text-muted">{t('song.imp.more', { n: shown.length - 200 })}</li>}
+            </ul>
+          </div>
+        )}
         <label className="lbl">{t('song.imp.paste')}</label>
         <input value={pasteTitle} placeholder={t('song.imp.pasteTitle')} data-testid="song-import-paste-title" onChange={(e) => setPasteTitle(e.target.value)} />
         <textarea rows={6} className="mt-2" value={paste} data-testid="song-import-paste" onChange={(e) => setPaste(e.target.value)} />
         <label className="mt-3 flex items-center gap-2 text-[13px]"><input type="checkbox" style={{ width: 'auto' }} checked={keep} onChange={(e) => setKeep(e.target.checked)} />{t('song.imp.keepDups')}</label>
         <div className="mt-3 flex items-center gap-3">
-          <button className="btn btn-primary" disabled={busy || total === 0} onClick={run} data-testid="song-import-run">{busy ? t('song.imp.running') : t('song.imp.run')}</button>
+          <button className="btn btn-primary" disabled={busy || total === 0} onClick={run} data-testid="song-import-run">{busy ? `${t('song.imp.running')} ${done}/${total}` : total > 1 ? `${t('song.imp.run')} (${total})` : t('song.imp.run')}</button>
           <button className="btn" onClick={() => onOpenChange(false)}>{t('common.close')}</button>
         </div>
-        {localErrors.length > 0 && <p className="text-[13px]" style={{ color: 'var(--color-live)' }}>{localErrors.join(', ')}: {t('song.imp.err.unreadable')}</p>}
+        {localErrors.length > 0 && <p className="text-[13px]" style={{ color: 'var(--color-live)' }}>{localErrors.slice(0, 10).join(', ')}: {t('song.imp.err.unreadable')}</p>}
         {res && (
           <div className="mt-3" data-testid="song-import-report">
             <div className="font-semibold">{t('song.imp.result', { c: res.created, d: res.duplicates, e: res.errors })}</div>

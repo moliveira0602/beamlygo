@@ -1,5 +1,6 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -916,12 +917,33 @@ test('biblioteca musical: importar, pesquisar, arranjos, inserir no culto, hist�
     await studio.getByTestId('song-filter-dups').click();
     await expect(rows).toHaveCount(2);
 
+    // ── ZIP e pasta: lista, pesquisa e escolha antes de gravar ──
+    const pack = mkdtempSync(join(tmpdir(), 'beamly-pack-'));
+    mkdirSync(join(pack, 'letras'));
+    for (const n of ['Alfa', 'Beta', 'Gama']) writeFileSync(join(pack, 'letras', `${n}.txt`), `Letra ${n}\nsegunda linha`);
+    execFileSync('zip', ['-qr', 'letras.zip', 'letras'], { cwd: pack });
+    await studio.getByTestId('song-filter-all').click();
+    await studio.getByTestId('song-import').click();
+    await studio.getByTestId('song-import-zip').setInputFiles(join(pack, 'letras.zip'));
+    await expect(studio.getByTestId('song-import-count')).toContainText('3');
+    await studio.getByTestId('song-import-list').getByRole('button').last().click(); // limpar
+    await studio.getByTestId('song-import-find').fill('bet');
+    await studio.getByTestId('song-import-list').getByRole('checkbox').check();
+    await studio.getByTestId('song-import-run').click();
+    await expect(studio.getByTestId('song-import-report')).toContainText('Beta');
+    await expect(studio.getByTestId('song-import-report')).not.toContainText('Alfa');
+    await studio.getByTestId('song-import-folder').setInputFiles(join(pack, 'letras'));
+    await expect(studio.getByTestId('song-import-count')).toContainText('3');
+    await studio.getByRole('dialog').getByRole('button', { name: /^Fechar$|^Close$|^Cerrar$/ }).click();
+    await expect(rows).toHaveCount(4);
+    rmSync(pack, { recursive: true, force: true });
+
     // ── Persistência: depois de reiniciar, tudo continua lá (arranjo, favorito, histórico) ──
     await app.close();
     const again = await launch(dir);
     try {
       await again.studio.getByTestId('nav-library').click();
-      await expect(again.studio.getByTestId('song-row')).toHaveCount(3);
+      await expect(again.studio.getByTestId('song-row')).toHaveCount(4);
       await again.studio.getByTestId('song-filter-fav').click();
       await expect(again.studio.getByTestId('song-row')).toHaveCount(1);
       await again.studio.getByTestId('song-filter-used').click();

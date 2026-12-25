@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.12.0 — 2026-12-25
+- **Importar louvores:** aceita uma **pasta** ou um **ZIP**, mostra a lista com pesquisa e grava só os escolhidos (até 1000 de cada vez). Ficheiros antigos do Windows são lidos com os acentos certos.
+
 ## 0.11.0 — 2026-12-25
 - **Estado da instalação (opcional):** com autorização da igreja, a app envia o estado técnico para o Supabase. Desligado por omissão; nunca envia conteúdo dos cultos.
 - **Painel de administração:** `beamly.live/entrar.html` e `/admin/`, com visão geral, instalações, alertas, atividade e gestão.

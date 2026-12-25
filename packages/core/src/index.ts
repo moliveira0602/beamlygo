@@ -368,3 +368,4 @@ export * from './songs';
 export * from './pexels';
 export * from './timers';
 export * from './program';
+export * from './song-pack';
