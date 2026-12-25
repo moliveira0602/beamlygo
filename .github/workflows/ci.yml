@@ -3,7 +3,7 @@
 #   audit   — vulnerabilidades das dependências de produção (não bloqueia: o registo pode falhar)
 #   package — SÓ em tags v*: compila, corre os testes e2e (Electron a sério) e gera o instalador (.dmg no macOS, .exe no Windows)
 #   release — SÓ em tags v*: cria a Release no GitHub com os instaladores e as notas do CHANGELOG
-# Um push para o main corre só `checks` e `audit` (rápido). Para publicar uma versão: commit + tag vX.Y.Z.
+# Um push para o main corre só `checks` e `audit` (rápido); se mexer só em apps/site, não corre nada. Para publicar uma versão: commit + tag vX.Y.Z.
 # Os instaladores NÃO são assinados nem notarizados (ver docs/RELEASES.md).
 name: ci
 
@@ -11,7 +11,10 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    # Alterações só ao site não correm testes. O GitHub ignora este filtro nas tags: uma versão nova corre sempre tudo.
+    paths-ignore: ['apps/site/**']
   pull_request:
+    paths-ignore: ['apps/site/**']
 
 permissions:
   contents: read
