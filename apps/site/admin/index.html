@@ -16,17 +16,18 @@
 <aside>
   <img src="../assets/logo.svg" alt="Beamly" width="116" height="32">
   <nav aria-label="Painel">
-    <a href="#geral">Visão geral</a>
-    <a href="#instalacoes">Instalações</a>
-    <a href="#alertas">Alertas <b id="n-alertas" hidden></b></a>
-    <a href="#atividade">Atividade</a>
+    <i id="marcador" aria-hidden="true"></i>
+    <a href="#geral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Visão geral</span></a>
+    <a href="#instalacoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg><span>Instalações</span></a>
+    <a href="#alertas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span>Alertas</span><b id="n-alertas" hidden></b></a>
+    <a href="#atividade"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Atividade</span></a>
   </nav>
   <div class="conta"><span id="quem"></span><button class="link" id="sair" type="button">Terminar sessão</button></div>
 </aside>
 <main>
-  <header><h1 id="titulo">Visão geral</h1><div><span class="muted" id="atualizado"></span> <button class="btn" id="atualizar" type="button">Atualizar</button></div></header>
+  <header><h1 id="titulo">Visão geral</h1><div><span class="muted" id="atualizado"></span> <button class="btn" id="atualizar" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg><span>Atualizar</span></button></div></header>
   <p id="msg" role="alert"></p>
-  <div id="vista" aria-live="polite"><p class="muted">A carregar…</p></div>
+  <div id="vista" aria-busy="false"><div class="esqueleto alto" aria-label="A carregar"></div><div class="esqueleto"></div></div>
 </main>
 <dialog id="detalhe" aria-label="Detalhe da instalação"></dialog>
 </body>

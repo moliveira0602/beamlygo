@@ -87,27 +87,145 @@ async function historyOf(id) {
 
 // ───────── Peças ─────────
 const card = (title, ...body) => h('section', { className: 'card' }, h('h2', {}, title), ...body);
-const kpi = (label, value, note, tone = '') => h('div', { className: `card kpi ${tone}` }, h('span', {}, label), h('strong', {}, String(value)), h('small', {}, note));
 const empty = (text) => h('p', { className: 'muted' }, text);
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+let entering = false; // só a entrada numa vista anima; a atualização automática não repete nada
 
-function chart() {
-  const max = Math.max(1, ...state.daily.map((d) => Number(d.active)));
-  const bars = state.daily.flatMap((d, k) => {
-    const x = k * 20 + 4;
-    const a = (Number(d.active) / max) * 130;
-    const p = (Number(d.with_problems) / max) * 130;
-    const tip = svg('title', {}, `${d.day}: ${d.active} ativas, ${d.with_problems} com avisos`);
-    return [svg('g', {}, tip, svg('rect', { x, y: 140 - a, width: 13, height: a, rx: 2, class: 'bar' }), svg('rect', { x, y: 140 - p, width: 13, height: p, rx: 2, class: 'bar warn' }))];
-  });
-  return svg('svg', { viewBox: `0 0 ${state.daily.length * 20 + 4} 142`, class: 'chart', role: 'img', 'aria-label': `Instalações ativas por dia; máximo ${max}` }, ...bars);
+/** Número que conta até ao valor quando a vista entra. */
+function figure(value, suffix = '') {
+  const el = h('strong', {}, `${value}${suffix}`);
+  if (entering && !still() && value > 0) {
+    let start;
+    const step = (now) => {
+      start ??= now;
+      const t = Math.min(1, (now - start) / 900);
+      el.textContent = `${Math.round(value * (1 - (1 - t) ** 4))}${suffix}`;
+      if (t < 1) requestAnimationFrame(step);
+    };
+    el.textContent = `0${suffix}`;
+    requestAnimationFrame(step);
+  }
+  return el;
 }
+
+const goTo = (filters) => { Object.assign(state.filters, { q: '', health: '', presence: '', platform: '', archived: false }, filters); location.hash = '#instalacoes'; };
+
+/** Anel do estado das instalações: cada fatia leva à lista já filtrada. */
+function healthRing(list) {
+  const counts = Object.keys(HEALTH).map((k) => [k, list.filter((i) => i.health === k).length]);
+  const total = list.length || 1;
+  const R = 62;
+  const C = 2 * Math.PI * R;
+  const gap = counts.filter(([, n]) => n).length > 1 ? 4 : 0;
+  let offset = 0;
+  const arcs = counts.filter(([, n]) => n).map(([k, n]) => {
+    const len = (n / total) * C;
+    const arc = svg('circle', { cx: 80, cy: 80, r: R, class: `arc ${k}`, 'stroke-dasharray': `${Math.max(1, len - gap)} ${C}`, 'stroke-dashoffset': -offset }, svg('title', {}, `${HEALTH[k]}: ${n}`));
+    offset += len;
+    return arc;
+  });
+  const healthy = Math.round((counts[0][1] / total) * 100);
+  return h('div', { className: 'ring-wrap' },
+    h('div', { className: 'ring' },
+      svg('svg', { viewBox: '0 0 160 160', role: 'img', 'aria-label': counts.map(([k, n]) => `${HEALTH[k]}: ${n}`).join(', ') },
+        svg('circle', { cx: 80, cy: 80, r: R, class: 'track' }), svg('g', { transform: 'rotate(-90 80 80)' }, ...arcs)),
+      h('div', { className: 'ring-value' }, figure(healthy, '%'), h('span', {}, 'saudáveis'))),
+    h('ul', { className: 'legend' }, counts.map(([k, n]) => h('li', {}, h('button', { type: 'button', onclick: () => goTo({ health: k }) },
+      h('i', { className: `key ${k}` }), h('span', {}, HEALTH[k]), h('b', {}, String(n)))))));
+}
+
+const initials = (text) => {
+  const words = text.split(/\s+/).filter((w) => !/^(igreja|instalação|comunidade|congregação|de|da|do)$/i.test(w));
+  return (words.length > 1 ? words[0][0] + words.at(-1)[0] : (words[0] || text).slice(0, 2)).toUpperCase();
+};
+
+/** Todas as instalações de relance: a cor é o estado, o pulso é "ligada agora". */
+function fleet(list) {
+  return h('div', { className: 'fleet' }, list.slice(0, 200).map((i, k) => {
+    const el = h('button', { type: 'button', className: `node ${i.health} ${presence(i)}`, onclick: () => open(i.id),
+      'aria-label': `${name(i)}: ${HEALTH[i.health]}, ${PRESENCE[presence(i)]}` },
+      h('span', { className: 'initials' }, initials(name(i))),
+      h('span', { className: 'tip' }, h('b', {}, name(i)), h('small', {}, `${HEALTH[i.health]} · ${ago(i.last_seen)}`)));
+    el.style.setProperty('--n', String(Math.min(k, 24)));
+    return el;
+  }));
+}
+
+function hero(list) {
+  const n = (fn) => list.filter(fn).length;
+  const online = n((i) => presence(i) === 'online');
+  const stat = (label, value, live) => h('div', { className: 'stat' }, figure(value), h('span', {}, live && value > 0 ? h('i', { className: 'live' }) : null, label));
+  return h('section', { className: 'card hero' }, healthRing(list),
+    h('div', { className: 'hero-main' },
+      h('div', { className: 'stats' },
+        stat(list.length === 1 ? 'instalação' : 'instalações', list.length),
+        stat('ligadas agora', online, true),
+        stat('ativas em 7 dias', n((i) => ['online', 'recent'].includes(presence(i)))),
+        stat('novas em 7 dias', n((i) => Date.now() - new Date(i.first_seen) < 7 * 864e5))),
+      h('h2', {}, 'Cada instalação'), fleet(list)));
+}
+
+/** Barras empilhadas por dia, com leitura ao passar o rato ou com as setas, e tabela. */
+function chart() {
+  const days = state.daily.map((d) => ({ day: d.day, bad: Number(d.with_problems), ok: Number(d.active) - Number(d.with_problems) }));
+  if (!days.length) return empty('Sem dados.');
+  const top = Math.max(4, Math.ceil(Math.max(...days.map((d) => d.ok + d.bad)) / 4) * 4);
+  const W = 600, H = 190, left = 26, base = 164, step = (W - left) / days.length, bw = Math.max(4, step - 5);
+  const y = (v) => (v / top) * 150;
+  const date = (iso) => new Date(`${iso}T12:00:00`).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' });
+  const bar = (x, from, size, cls, round) => {
+    const yTop = base - from - size, r = round ? Math.min(4, size, bw / 2) : 0;
+    return svg('path', { class: cls, d: `M${x} ${yTop + size}V${yTop + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${yTop + size}Z` });
+  };
+  const grid = [0, 1, 2, 3, 4].flatMap((k) => {
+    const gy = base - (150 * k) / 4;
+    return [svg('line', { x1: left, x2: W, y1: gy, y2: gy, class: 'gridline' }), svg('text', { x: 0, y: gy + 3 }, String((top * k) / 4))];
+  });
+  const cols = days.map((d, k) => {
+    const x = left + k * step + (step - bw) / 2;
+    const g = svg('g', { class: 'col' });
+    if (d.ok) g.append(bar(x, 0, y(d.ok), 'ok', !d.bad));
+    if (d.bad) g.append(bar(x, y(d.ok) + (d.ok ? 2 : 0), Math.max(2, y(d.bad) - (d.ok ? 2 : 0)), 'attention', true));
+    g.style.setProperty('--n', String(k));
+    return g;
+  });
+  const ticks = [0, Math.floor(days.length / 2), days.length - 1].map((k, j) => svg('text', { x: left + k * step + step / 2, y: H - 6, 'text-anchor': ['start', 'middle', 'end'][j] }, date(days[k].day)));
+  const tip = h('div', { className: 'chart-tip', hidden: true });
+  const el = svg('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', tabindex: '0', role: 'img', 'aria-label': 'Instalações ativas por dia. Use as setas para ler cada dia.' }, ...grid, ...cols, ...ticks);
+  let at = days.length - 1;
+  const show = (k) => {
+    at = Math.max(0, Math.min(days.length - 1, k));
+    const d = days[at];
+    cols.forEach((c, j) => c.classList.toggle('dim', j !== at));
+    tip.replaceChildren(h('b', {}, date(d.day)), h('span', {}, h('i', { className: 'key ok' }), `${d.ok} sem avisos`), h('span', {}, h('i', { className: 'key attention' }), `${d.bad} com avisos`));
+    tip.hidden = false;
+    tip.style.left = `${((left + at * step + step / 2) / W) * 100}%`;
+    tip.classList.toggle('flip', at > days.length / 2);
+  };
+  const hide = () => { tip.hidden = true; cols.forEach((c) => c.classList.remove('dim')); };
+  el.addEventListener('pointermove', (e) => { const box = el.getBoundingClientRect(); show(Math.floor((((e.clientX - box.left) / box.width) * W - left) / step)); });
+  el.addEventListener('pointerleave', hide);
+  el.addEventListener('focus', () => show(at));
+  el.addEventListener('blur', hide);
+  el.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); show(at + (e.key === 'ArrowLeft' ? -1 : 1)); } });
+  return h('div', {}, h('div', { className: 'chart-box' }, el, tip),
+    h('div', { className: 'chart-foot' }, h('span', {}, h('i', { className: 'key ok' }), 'Sem avisos'), h('span', {}, h('i', { className: 'key attention' }), 'Com avisos')),
+    h('details', {}, h('summary', {}, 'Ver em tabela'), h('div', { className: 'scroll short' }, h('table', {},
+      h('thead', {}, h('tr', {}, ['Dia', 'Sem avisos', 'Com avisos'].map((t) => h('th', {}, t)))),
+      h('tbody', {}, [...days].reverse().map((d) => h('tr', {}, h('td', {}, date(d.day)), h('td', {}, String(d.ok)), h('td', {}, String(d.bad)))))))));
+}
+
 function distribution(key, label = (v) => v) {
   const count = new Map();
   for (const i of active()) count.set(i[key] || '—', (count.get(i[key] || '—') || 0) + 1);
   const total = active().length || 1;
   if (!count.size) return empty('Sem dados.');
-  return h('ul', { className: 'dist' }, [...count].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([v, n]) =>
-    h('li', {}, h('span', {}, label(v)), h('progress', { max: total, value: n }), h('b', {}, String(n)))));
+  return h('ul', { className: 'dist' }, [...count].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([v, n], k) => {
+    const fill = h('i');
+    fill.style.setProperty('--w', String(n / total));
+    fill.style.setProperty('--n', String(k));
+    return h('li', {}, h('span', {}, label(v)), h('div', { className: 'meter' }, fill), h('b', {}, String(n)), h('small', {}, `${Math.round((n / total) * 100)}%`));
+  }));
 }
 
 function table(rows, columns, sortable = false) {
@@ -115,7 +233,11 @@ function table(rows, columns, sortable = false) {
     h('thead', {}, h('tr', {}, columns.map(([title, , key]) => h('th', {}, sortable && key
       ? h('button', { className: 'link', type: 'button', onclick: () => { state.sort = [key, state.sort[0] === key ? -state.sort[1] : 1]; render(); } }, title + (state.sort[0] === key ? (state.sort[1] > 0 ? ' ↑' : ' ↓') : ''))
       : title)))),
-    h('tbody', {}, rows.map((i) => h('tr', { onclick: () => open(i.id) }, columns.map(([, cell]) => h('td', {}, cell(i))))))));
+    h('tbody', {}, rows.map((i, k) => {
+      const tr = h('tr', { onclick: () => open(i.id) }, columns.map(([, cell]) => h('td', {}, cell(i))));
+      tr.style.setProperty('--n', String(Math.min(k, 12)));
+      return tr;
+    }))));
 }
 const COLUMNS = [
   ['Instalação', (i) => [h('button', { className: 'link strong', type: 'button' }, name(i)), h('small', {}, i.city || i.id.slice(0, 8))], 'church_name'],
@@ -129,19 +251,15 @@ const COLUMNS = [
 // ───────── Vistas ─────────
 function overview() {
   const list = active();
-  const n = (fn) => list.filter(fn).length;
-  const week = n((i) => Date.now() - new Date(i.first_seen) < 7 * 864e5);
-  const problems = list.filter((i) => i.health !== 'ok').sort((a, b) => (b.health === 'critical') - (a.health === 'critical'));
   if (!state.list.length) return [card('Ainda não há instalações', empty('Aparecem aqui quando uma igreja aceitar partilhar o estado nas Configurações da app.'))];
+  const rank = { critical: 0, attention: 1 };
+  const problems = list.filter((i) => i.health !== 'ok').sort((a, b) => rank[a.health] - rank[b.health]);
   return [
-    h('div', { className: 'kpis' },
-      kpi('Instalações', list.length, `${week} ${week === 1 ? 'nova' : 'novas'} nos últimos 7 dias`),
-      kpi('Ligadas agora', n((i) => presence(i) === 'online'), `${n((i) => ['online', 'recent'].includes(presence(i)))} ativas nos últimos 7 dias`),
-      kpi('Saudáveis', list.length ? `${Math.round((n((i) => i.health === 'ok') / list.length) * 100)}%` : '—', `${n((i) => i.health === 'ok')} de ${list.length}`, 'good'),
-      kpi('Com atenção', n((i) => i.health === 'attention'), 'no último envio', 'warn'),
-      kpi('Críticas', n((i) => i.health === 'critical'), 'precisam de contacto', 'bad')),
-    h('div', { className: 'grid' },
-      card('Instalações ativas por dia (30 dias)', chart(), h('p', { className: 'muted small' }, 'Verde: ativas. Âmbar: com avisos.')),
+    hero(list),
+    h('div', { className: 'split' },
+      card('Atividade nos últimos 30 dias', chart()),
+      card('Acabou de acontecer', timeline(state.events.slice(0, 5), true))),
+    h('div', { className: 'trio' },
       card('Versões em uso', distribution('app_version')),
       card('Sistemas', distribution('platform', (v) => OS[v] || v)),
       card('Idiomas', distribution('locale'))),
@@ -203,17 +321,42 @@ const timeline = (events, withName) => events.length ? h('ul', { className: 'tim
 })) : empty('Sem acontecimentos.');
 
 const VIEWS = { geral: overview, instalacoes: installations, alertas: alerts, atividade: () => [card('Últimos 100 acontecimentos', timeline(state.events, true))] };
-function render() {
+let settle;
+function moveMarker() {
+  const link = document.querySelector('nav a[aria-current]');
+  const marker = $('marcador');
+  if (!link || !marker) return;
+  marker.style.transform = `translate(${link.offsetLeft}px, ${link.offsetTop}px)`;
+  marker.style.width = `${link.offsetWidth}px`;
+  marker.style.height = `${link.offsetHeight}px`;
+}
+function render(animate = false) {
   const view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'geral';
   $('titulo').textContent = TITLES[view];
   for (const a of document.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.hash === `#${view}`);
+  moveMarker();
   const count = active().filter((i) => i.health !== 'ok').length;
   $('n-alertas').hidden = !count;
   $('n-alertas').textContent = String(count);
-  $('vista').replaceChildren(...VIEWS[view]());
+  entering = animate;
+  if (animate) {
+    clearTimeout(settle);
+    document.body.classList.add('anima');
+    settle = setTimeout(() => document.body.classList.remove('anima'), 1600);
+  }
+  const blocks = VIEWS[view]();
+  blocks.forEach((b, k) => b.style.setProperty('--n', String(k)));
+  $('vista').replaceChildren(...blocks);
+  entering = false;
 }
 
 // ───────── Detalhe ─────────
+function closeDetail() {
+  const dialog = $('detalhe');
+  if (still()) return dialog.close();
+  dialog.classList.add('saindo');
+  setTimeout(() => { dialog.classList.remove('saindo'); dialog.close(); }, 180);
+}
 async function open(id) {
   const i = state.list.find((x) => x.id === id);
   const dialog = $('detalhe');
@@ -238,13 +381,13 @@ async function open(id) {
       if (error) { note.textContent = 'Não foi possível apagar.'; return; }
     }
     state.list = state.list.filter((x) => x.id !== id);
-    dialog.close();
+    closeDetail();
     render();
   };
   const facts = (pairs) => h('dl', {}, pairs.flatMap(([k, v]) => [h('dt', {}, k), h('dd', {}, v === undefined || v === null || v === '' ? '—' : String(v))]));
   const m = i.metrics;
   dialog.replaceChildren(
-    h('header', {}, h('div', {}, h('h2', {}, name(i)), badge(i.health), ' ', h('span', { className: `dot ${presence(i)}` }), ago(i.last_seen)), h('button', { className: 'btn', type: 'button', onclick: () => dialog.close() }, 'Fechar')),
+    h('header', {}, h('div', {}, h('h2', {}, name(i)), badge(i.health), ' ', h('span', { className: `dot ${presence(i)}` }), ago(i.last_seen)), h('button', { className: 'btn', type: 'button', onclick: () => closeDetail() }, 'Fechar')),
     card('Diagnóstico', i.issues.length ? h('ul', { className: 'issues' }, i.issues.map((c) => h('li', {}, h('b', {}, ISSUES[c]?.[0] || c), h('span', {}, ISSUES[c]?.[1] || '')))) : empty('Sem problemas no último envio.')),
     card('Igreja', facts([['Nome', i.church_name], ['Cidade', i.city], ['Responsável', i.contact_name], ['Email', i.contact_email]])),
     card('Equipamento', facts([['Versão', i.app_version], ['Sistema', `${OS[i.platform] || i.platform} ${i.os_release} ${i.arch}`], ['Idioma', i.locale], ['Modo', i.usage_mode], ['Primeiro sinal', when(i.first_seen)], ['Último sinal', when(i.last_seen)], ['ID', i.id]])),
@@ -252,7 +395,7 @@ async function open(id) {
     card('Gestão', h('label', {}, 'Nome no painel', label), h('label', {}, 'Notas internas', notes),
       h('div', { className: 'acoes' },
         h('button', { className: 'btn primary', type: 'button', onclick: () => save({ admin_label: label.value.trim() || null, admin_notes: notes.value.trim() || null }) }, 'Guardar'),
-        h('button', { className: 'btn', type: 'button', onclick: () => save({ archived: !i.archived }).then(() => dialog.close()) }, i.archived ? 'Repor' : 'Arquivar'),
+        h('button', { className: 'btn', type: 'button', onclick: () => save({ archived: !i.archived }).then(() => closeDetail()) }, i.archived ? 'Repor' : 'Arquivar'),
         h('button', { className: 'btn danger', type: 'button', onclick: remove }, 'Apagar')), note),
     card('Histórico', hist));
   dialog.showModal();
@@ -276,16 +419,18 @@ function demo() {
     make(5, 'Igreja Exemplo Norte', 'Recife', 'attention', ['media_missing'], 9000, '0.10.1', 'darwin'), make(6, 'Congregação Exemplo', 'Coimbra', 'ok', [], 60000, '0.9.0', 'darwin'),
   ];
   state.daily = Array.from({ length: 30 }, (_, k) => ({ day: new Date(Date.now() - (29 - k) * 864e5).toISOString().slice(0, 10), active: (k % 7 === 6 ? 5 : 1 + (k % 3)), with_problems: k % 7 === 6 ? 2 : 0 }));
-  state.events = state.list.map((i, k) => ({ installation_id: i.id, at: new Date(Date.now() - k * 5e7).toISOString(), kind: k % 2 ? 'health' : 'registered', detail: k % 2 ? { from: 'ok', to: i.health } : { version: i.app_version } }));
+  state.events = state.list.map((i, k) => ({ installation_id: i.id, at: new Date(Date.now() - k * 5e7).toISOString(), kind: k % 2 ? 'health' : 'registered', detail: k % 2 ? { from: i.health === 'ok' ? 'attention' : 'ok', to: i.health } : { version: i.app_version } }));
 }
 
-async function refresh() {
+async function refresh(animate = false) {
+  $('atualizar').classList.add('girar');
   try {
     await load();
     say('');
     $('atualizado').textContent = `${DEMO ? 'DADOS DE EXEMPLO · ' : ''}Atualizado às ${new Date().toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' })}`;
-    render();
+    render(animate);
   } catch { say('Não foi possível ler os dados. Confirme a ligação e se o SQL foi aplicado no Supabase.'); }
+  setTimeout(() => $('atualizar').classList.remove('girar'), 600);
 }
 
 async function start() {
@@ -303,9 +448,12 @@ async function start() {
     sb.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT') location.replace('../entrar.html'); });
   }
   $('sair').addEventListener('click', () => (sb ? sb.auth.signOut() : location.replace('../entrar.html')));
-  $('atualizar').addEventListener('click', refresh);
-  addEventListener('hashchange', render);
-  await refresh();
+  $('atualizar').addEventListener('click', () => refresh(true));
+  $('detalhe').addEventListener('click', (e) => { if (e.target === $('detalhe') && e.offsetX < 0) closeDetail(); });
+  $('detalhe').addEventListener('cancel', (e) => { e.preventDefault(); closeDetail(); });
+  addEventListener('hashchange', () => render(true));
+  addEventListener('resize', moveMarker);
+  await refresh(true);
   // atualiza sozinho, sem interromper quem está a escrever num filtro ou num detalhe
   setInterval(() => { if (!document.hidden && !$('detalhe').open && !['INPUT', 'SELECT'].includes(document.activeElement?.tagName)) void refresh(); }, 60_000);
 }
