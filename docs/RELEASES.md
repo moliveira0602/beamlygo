@@ -3,9 +3,9 @@
 ## Estado real
 | Artefacto | Estado |
 |---|---|
-| `Beamly-0.17.4-arm64.dmg` (macOS Apple Silicon) | ✅ gerado, montado, e2e a passar no binário instalado. **NÃO assinado nem notarizado.** |
+| `Beamly-0.17.5-arm64.dmg` (macOS Apple Silicon) | ✅ gerado, montado, e2e a passar no binário instalado. **NÃO assinado nem notarizado.** |
 | macOS x64 / universal | ⬜ não gerado |
-| Windows NSIS x64 (`Beamly-X.Y.Z-x64.exe`) | 🟢 **gerado** (cross-build a partir do macOS com `pnpm dist:win`; último: 0.17.4, com o conteúdo do `app.asar` igual ao compilado) e **validado num PC Windows real** em 2026-12-26 (0.15.0: instalação, ativação, projeção, comando pelo telemóvel, vídeo de fundo, fechar/reabrir e desligar o cabo). Testado num só computador. **NÃO assinado**: o SmartScreen avisa ("Mais informações" → "Executar mesmo assim") e o Firewall pergunta ao ligar o Remote na rede. |
+| Windows NSIS x64 (`Beamly-X.Y.Z-x64.exe`) | 🟢 **gerado** (cross-build a partir do macOS com `pnpm dist:win`; último: 0.17.5, com o conteúdo do `app.asar` igual ao compilado) e **validado num PC Windows real** em 2026-12-26 (0.15.0: instalação, ativação, projeção, comando pelo telemóvel, vídeo de fundo, fechar/reabrir e desligar o cabo). Testado num só computador. **NÃO assinado**: o SmartScreen avisa ("Mais informações" → "Executar mesmo assim") e o Firewall pergunta ao ligar o Remote na rede. |
 | Atualizações automáticas (`electron-updater`) | ⬜ não implementado |
 | CI/CD | 🟢 `.github/workflows/ci.yml`: a cada envio, tipos, lint e testes em Linux. Testes em Windows, e2e, instaladores e Release só quando pedidos à mão (GitHub → Actions → Run workflow), para poupar minutos. Os instaladores publicados são gerados localmente |
 

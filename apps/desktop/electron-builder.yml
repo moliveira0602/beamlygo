@@ -9,6 +9,7 @@ files:
   - dist/**/*
   - package.json
 asar: true
+afterPack: scripts/adhoc-sign.cjs
 mac:
   category: public.app-category.productivity
   icon: build/icon.icns

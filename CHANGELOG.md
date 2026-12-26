@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.5 — 2026-12-26
+
+- **Mac:** a app descarregada deixa de aparecer como "danificada". Continua sem assinatura da Apple, por isso o macOS pede "Abrir mesmo assim" na primeira vez.
+
 ## 0.17.4 — 2026-12-26
 
 - **Aviso de atualização:** passa a ser uma janela ao centro. Não aparece com conteúdo no ecrã.
