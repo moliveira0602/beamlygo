@@ -1,4 +1,4 @@
-# Testar o Beamly 0.14.0 no Windows
+# Testar o Beamly 0.15.0 no Windows
 
 Obrigado por ajudar. É a primeira vez que o Beamly corre num computador Windows a sério, por isso **é normal encontrar falhas**, e é isso que queremos saber. Demora cerca de 30 minutos.
 
@@ -9,7 +9,7 @@ Obrigado por ajudar. É a primeira vez que o Beamly corre num computador Windows
 - Um computador com Windows 10 ou 11 (64 bits)
 - Um projetor ou uma televisão ligada como segundo ecrã
 - Um telemóvel na mesma rede Wi-Fi
-- O ficheiro `Beamly-0.14.0-x64.exe`, descarregado de beamly.live
+- O ficheiro `Beamly-0.15.0-x64.exe`, descarregado de beamly.live
 - Internet, para pedir a ativação
 
 No Windows, prima **Windows + P** e escolha **Expandir** (não "Duplicar").
@@ -25,6 +25,7 @@ Para cada passo, anote **OK**, **Falhou** ou **Não consegui testar**.
 | 1.3 | Abra o Beamly | A janela abre, com texto legível e nada cortado nem sobreposto | |
 | 1.4 | Em **Solicitar ativação**, preencha os dados e clique em **Enviar pedido** | Em cima aparece "Pedido enviado". Já pode preparar o culto | |
 | 1.5 | Quando lhe dissermos que o pedido foi aceite, clique em **Verificar agora** | O aviso desaparece e já é possível projetar | |
+| 1.6 | Siga a visita guiada e clique no **?**, ao lado da hora. Escreva uma dúvida | A visita aparece uma única vez. A ajuda mostra a resposta enquanto escreve | |
 
 ## 2. Preparar e projetar
 

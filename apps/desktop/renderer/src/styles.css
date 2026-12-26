@@ -287,3 +287,37 @@ h1, h2, h3, h4 { font-family: var(--font-heading); font-weight: 600; }
 .screen-thumb { margin-top: 8px; aspect-ratio: 16 / 9; display: grid; place-items: center; overflow: hidden; border-radius: 6px; background: #000; color: #6b7380; font-size: 12px; }
 .screen-thumb img { width: 100%; height: 100%; object-fit: contain; }
 .outline-preview { margin-top: 10px; max-height: 160px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--color-line); border-radius: 8px; padding: 10px 14px; background: #000; }
+
+/* ── Barra do topo: ajuda e hora ──────────────────────────────────────────────────────────────── */
+.topbar { display: flex; height: 36px; flex-shrink: 0; align-items: center; justify-content: flex-end; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--color-line); background: var(--color-panel); }
+.topbar[data-mac='true'] { -webkit-app-region: drag; }
+.topbar button { -webkit-app-region: no-drag; display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border: 0; border-radius: 7px; background: transparent; color: var(--color-muted); }
+.topbar button:hover { background: var(--color-panel-2); color: var(--color-ink); }
+.topbar button:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 1px; }
+.topbar time { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ── Ajuda: perguntas à esquerda, resposta à direita ──────────────────────────────────────────── */
+.help-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); height: min(56vh, 520px); margin-top: 12px; border: 1px solid var(--color-line); border-radius: 8px; overflow: hidden; }
+.help-list { overflow: auto; margin: 0; padding: 6px; border-right: 1px solid var(--color-line); }
+.help-topic { padding: 12px 10px 4px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--color-muted); }
+.help-topic:first-child { padding-top: 6px; }
+.help-q { padding: 8px 10px; border-radius: 6px; line-height: 1.35; cursor: pointer; }
+.help-q:hover { background: var(--color-panel-2); }
+.help-q[aria-selected='true'] { background: var(--color-panel-2); box-shadow: inset 0 0 0 1px var(--color-brand); }
+.help-answer { overflow: auto; padding: 18px 20px; line-height: 1.55; user-select: text; }
+.help-answer h3 { margin: 0 0 12px; }
+.help-answer p { margin: 0 0 10px; }
+.help-answer ol { display: grid; gap: 8px; margin: 0 0 12px; padding: 0; list-style: none; counter-reset: passo; }
+.help-answer li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 10px; counter-increment: passo; }
+.help-answer li::before { content: counter(passo); display: grid; width: 22px; height: 22px; place-items: center; border-radius: 6px; background: var(--color-panel-2); font-size: 12px; font-weight: 600; }
+.help-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 14px; }
+
+/* ── Visita guiada: escurece tudo menos o que se está a explicar ───────────────────────────────── */
+.tour-veil { position: fixed; inset: 0; z-index: 40; }
+.tour-veil[data-plain='true'] { background: rgb(0 0 0 / .66); }
+.tour-hole { position: fixed; z-index: 41; border-radius: 10px; box-shadow: 0 0 0 2px var(--color-brand), 0 0 0 9999px rgb(0 0 0 / .66); pointer-events: none; transition: top .22s ease-out, left .22s ease-out, width .22s ease-out, height .22s ease-out; }
+.tour-card { position: fixed; z-index: 50; width: min(360px, 92vw); padding: 18px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-panel); }
+.tour-card h2 { margin: 0 0 8px; font-size: 18px; }
+.tour-card p { margin: 0 0 16px; line-height: 1.5; color: var(--color-ink); }
+.tour-foot { display: flex; align-items: center; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .tour-hole { transition: none; } }

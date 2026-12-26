@@ -13,6 +13,9 @@ import { Sidebar } from './views/Sidebar';
 import { ProfileView } from './views/Profile';
 import { SettingsView } from './views/Settings';
 import { Activation } from './views/Activation';
+import { Help } from './views/Help';
+import { TopBar } from './views/TopBar';
+import { Tour } from './views/Tour';
 import { TelemetryPrompt } from './views/Telemetry';
 
 function runShortcut(action: string) {
@@ -78,6 +81,7 @@ export function App() {
     <div className="flex h-full">
       <Sidebar />
       <main className="flex min-w-0 flex-1 flex-col">
+        <TopBar />
         <Activation />
         <ExtraBar />
         <div className="flex min-h-0 min-w-0 flex-1">
@@ -91,6 +95,8 @@ export function App() {
         </div>
       </main>
       <QuickFind />
+      <Help />
+      <Tour />
       <TelemetryPrompt />
       {bible && <QuickBible />}
       {toast && <div className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-md border border-line bg-panel-2 px-4 py-2 shadow-lg">{toast}</div>}

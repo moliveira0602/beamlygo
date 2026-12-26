@@ -58,6 +58,8 @@ async function main() {
       port.postMessage({ type: 'reply', rid: m.rid, ok: false, error: String(err) });
     }
   });
+  // Nos testes automáticos, a visita guiada só aparece quando é ela que se está a testar.
+  if (process.env.BEAMLY_E2E && !process.env.BEAMLY_E2E_TOUR) server.db.setSetting('app.tour', true);
   port.postMessage({ type: 'ready', url: server.url, port: server.port });
   // Bíblias de domínio público incluídas: instaladas uma só vez, depois do arranque (nunca atrasam o Studio).
   if (!process.env.BEAMLY_NO_BUNDLED_BIBLES) {

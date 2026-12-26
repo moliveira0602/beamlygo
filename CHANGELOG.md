@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0 — 2026-12-26
+
+- **Visita guiada:** no primeiro acesso de uma instalação nova, sete passos curtos mostram onde está cada coisa. Pode saltar-se e voltar a ver-se pela Ajuda.
+- **Ajuda:** o ícone **?** no canto superior direito abre as dúvidas de utilização por tema, com pesquisa enquanto escreve, em quatro idiomas e sem internet.
+- **Hora:** a hora atual aparece no canto superior direito.
+
 ## 0.14.0 — 2026-12-26
 
 - **Ativação:** uma instalação nova pede a ativação na primeira abertura. Enquanto espera, prepara cultos, letras e Bíblia; projetar fica disponível quando o pedido for aceite. Depois de ativada, funciona sem internet e não volta a bloquear. As instalações já em uso continuam ativas sem pedir nada.

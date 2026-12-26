@@ -21,7 +21,7 @@ test('ativação: o pedido é enviado, só projeta depois de aceite', async () =
   });
   await new Promise<void>((r) => cloud.listen(0, '127.0.0.1', r));
   const dir = mkdtempSync(join(tmpdir(), 'beamly-e2e-act-'));
-  const env = { ...process.env, BEAMLY_DATA_DIR: dir, BEAMLY_PORT: '0', BEAMLY_LAN_PORT: '0', BEAMLY_E2E: '1', BEAMLY_E2E_CLOUD: `http://127.0.0.1:${(cloud.address() as AddressInfo).port}`, BEAMLY_SPLASH_MS: '0', BEAMLY_NO_BUNDLED_BIBLES: '1', BEAMLY_NO_DEFAULT_PEXELS_KEY: '1' } as Record<string, string>;
+  const env = { ...process.env, BEAMLY_DATA_DIR: dir, BEAMLY_PORT: '0', BEAMLY_LAN_PORT: '0', BEAMLY_E2E: '1', BEAMLY_E2E_TOUR: '1', BEAMLY_E2E_CLOUD: `http://127.0.0.1:${(cloud.address() as AddressInfo).port}`, BEAMLY_SPLASH_MS: '0', BEAMLY_NO_BUNDLED_BIBLES: '1', BEAMLY_NO_DEFAULT_PEXELS_KEY: '1' } as Record<string, string>;
   delete env.ELECTRON_RUN_AS_NODE;
   const exe = process.env.BEAMLY_APP_EXECUTABLE;
   const app = await electron.launch({ ...(exe ? { executablePath: exe, args: ['--lang=pt-PT'] } : { args: ['.', '--lang=pt-PT'], cwd: process.cwd() }), env, locale: 'pt-PT' });
@@ -42,6 +42,34 @@ test('ativação: o pedido é enviado, só projeta depois de aceite', async () =
     expect(calls.map((c) => c.path)).toEqual(['request_activation', 'ativacao.php']);
     expect(calls[0]!.body.p_request).toMatchObject({ churchName: 'Igreja de Teste', city: 'Olhão' });
     await shot('act-2');
+
+    // a visita guiada vem a seguir, uma única vez
+    const tour = studio.getByTestId('tour');
+    for (const step of ['welcome', 'services', 'library', 'devices', 'project', 'mode', 'help']) {
+      await expect(tour).toHaveAttribute('data-step', step);
+      const inside = await tour.evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
+      expect(inside, step).toBe(true);
+      await studio.waitForTimeout(process.env.BEAMLY_SHOTS ? 300 : 0);
+      await shot(`tour-${step}`);
+      await studio.getByTestId('tour-next').click();
+    }
+    await expect(tour).toBeHidden();
+    expect(await studio.evaluate(async () => (await (await fetch('/api/settings/app.tour')).json()).value)).toBe(true);
+
+    // ajuda: hora no canto, dúvida escrita à mão, resposta e atalho para o sítio certo
+    await expect(studio.getByTestId('clock')).toHaveText(/^\d{2}:\d{2}$/);
+    await studio.getByTestId('help-open').click();
+    expect(await studio.getByTestId('help-question').count()).toBeGreaterThan(30);
+    await shot('help-1');
+    await studio.getByTestId('help-input').fill('o projtor nao mostra nada');
+    await expect(studio.getByTestId('help-answer')).toContainText('O projetor não mostra nada');
+    await shot('help-2');
+    await studio.getByTestId('help-input').fill('xyzwk');
+    await expect(studio.getByTestId('help-none')).toBeVisible();
+    await studio.getByTestId('help-input').fill('telemóvel');
+    await studio.getByTestId('help-go').click();
+    await expect(studio.getByTestId('devices-view')).toBeVisible();
+    await studio.getByTestId('nav-services').click();
 
     // prepara um slide e tenta projetar
     const post = (path: string, body: unknown) => studio.evaluate(async ([p, b]) => (await fetch(p as string, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) })).json(), [path, body] as const) as Promise<any>;

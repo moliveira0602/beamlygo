@@ -66,7 +66,7 @@ export interface LocalServer {
 const COOKIE = 'beamly_token';
 const idParam = z.object({ id: z.string().min(1).max(64) });
 const nameBody = z.object({ name: z.string().min(1).max(200) });
-const SETTING_KEYS = new Set(['locale', 'display.outputs', 'display.safeMargin', 'app.windowBounds', 'remote.enabled', 'remote.sessionHours', 'shortcuts', 'profile']);
+const SETTING_KEYS = new Set(['locale', 'display.outputs', 'display.safeMargin', 'app.windowBounds', 'remote.enabled', 'remote.sessionHours', 'shortcuts', 'profile', 'app.tour']);
 const DEFAULT_REMOTE_HOURS = 12;
 
 declare module 'fastify' {

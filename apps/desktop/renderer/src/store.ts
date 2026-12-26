@@ -46,6 +46,11 @@ interface Store {
   activation: ActivationStatus | null;
   activationOpen: boolean;
 
+  helpOpen: boolean;
+  tourOpen: boolean;
+
+  setHelpOpen(open: boolean): void;
+  setTourOpen(open: boolean): void;
   setMode(m: Mode): void;
   setQuickFind(open: boolean): void;
   setQuickBible(open: boolean): void;
@@ -76,12 +81,14 @@ export const useBible = () => useStore((s) => s.brand?.bible ?? true);
 export const useStore = create<Store>((set, get) => ({
   view: 'services', status: 'connecting', live: null, liveSlide: null, previewSlide: null, recoverySlide: null,
   services: [], serviceId: null, slides: [], moments: [], library: [], songs: [], media: [], devices: [], timers: [], timersAt: 0, bindings: DEFAULT_BINDINGS,
-  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, outlineTick: 0, brand: null, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(), activation: null, activationOpen: false,
+  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, outlineTick: 0, brand: null, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(), activation: null, activationOpen: false, helpOpen: false, tourOpen: false,
 
   setMode: (mode) => { localStorage.setItem('beamly.mode', mode); set(mode === 'volunteer' ? { mode, view: 'services', quickFind: false } : { mode }); },
   setView: (view) => set({ view }),
   setQuickFind: (quickFind) => set({ quickFind }),
   setQuickBible: (quickBible) => set({ quickBible }),
+  setHelpOpen: (helpOpen) => set({ helpOpen }),
+  setTourOpen: (tourOpen) => set({ tourOpen }),
   setActivationOpen: (activationOpen) => set({ activationOpen }),
   send: (cmd) => conn?.send(cmd),
   notify: (toast) => { set({ toast }); setTimeout(() => get().toast === toast && set({ toast: null }), 3500); },
