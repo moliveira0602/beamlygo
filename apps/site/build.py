@@ -37,7 +37,7 @@ groups = [
 
 faq = [
  ("Precisa de internet?", "Não. A projeção, a biblioteca, a Bíblia e os ficheiros ficam no computador. A internet só serve para descarregar fundos da Pexels, se quiser usá-los."),
- ("Em que computadores funciona?", "Em macOS com Apple Silicon e em Windows 10 ou 11 de 64 bits. A versão para Windows está em testes e ainda não foi validada num computador real com projetor: experimente-a antes de um culto."),
+ ("Em que computadores funciona?", "Em macOS com Apple Silicon e em Windows 10 ou 11 de 64 bits. Antes do primeiro culto, experimente no computador e no projetor que vai usar."),
  ("Que Bíblias vêm incluídas?", "Almeida 1911 (domínio público) e Bíblia Livre (CC BY 4.0: Diego Santos, Mario Sérgio e Marco Teles). Também pode importar uma tradução em formato SQLite do OpenLP, se tiver os direitos de a usar."),
  ("Quanto custa?", "Estamos em fase de testes e não há preços nem pagamentos. Quem participa usa o Beamly sem custo."),
  ("Preciso de uma conta?", "Não. Descarrega, instala e pede a ativação na própria app, com o seu nome, a igreja, a cidade e um email. Enquanto espera, pode preparar cultos, letras e Bíblia; projetar fica disponível quando aceitarmos o pedido. Só precisa de internet até a ativação chegar: depois, o Beamly funciona sem ela."),
@@ -211,7 +211,7 @@ html = f"""<!doctype html>
   <h2 data-reveal="text">Descarregar o Beamly</h2>
   <p class="sub" data-reveal="fade">Versão 0.15.0, em testes e sem custo. Instale no computador que usa no culto.</p>
   <div class="dl-grelha" data-reveal="group">
-    <div class="dl"><h3>{ic("janela")}Windows</h3><p>Windows 10 ou 11, 64 bits. Ainda em testes: experimente antes de um culto.</p>{btn("Descarregar para Windows", "download.php?os=windows", extra="download")}
+    <div class="dl"><h3>{ic("janela")}Windows</h3><p>Windows 10 ou 11, 64 bits. Experimente antes de um culto.</p>{btn("Descarregar para Windows", "download.php?os=windows", extra="download")}
       <details><summary>O Windows mostra um aviso?</summary><p>O instalador ainda não tem assinatura digital, por isso o Windows pode dizer que não reconhece a aplicação. Se o descarregou de beamly.live, escolha <b>Mais informações</b> e depois <b>Executar mesmo assim</b>.</p></details></div>
     <div class="dl"><h3>{ic("computador")}Mac</h3><p>macOS com Apple Silicon (M1 ou mais recente).</p>{btn("Descarregar para Mac", "download.php?os=mac", extra="download")}
       <details><summary>O Mac não deixa abrir?</summary><p>A aplicação ainda não tem assinatura da Apple. Arraste-a para Aplicações, tente abri-la uma vez e depois vá a <b>Definições do Sistema</b>, <b>Privacidade e segurança</b>, e escolha <b>Abrir mesmo assim</b>.</p></details></div>
@@ -245,7 +245,7 @@ html = f"""<!doctype html>
       <div class="brand"><img src="assets/logo.svg" alt="Beamly" width="132" height="36"><p><b>Servindo quem serve.</b>Software de apresentação para igrejas: letras, Bíblia, palco e comando remoto no computador da igreja.</p>{btn("Descarregar", "#descarregar")}</div>
       <nav aria-label="Produto"><h2>Produto</h2><a href="#telemovel">Comando pelo telemóvel</a><a href="#funcionalidades">Funcionalidades</a><a href="#ecras">Central de telas</a><a href="#tudo">Tudo incluído</a><a href="#descarregar">Descarregar</a></nav>
       <nav aria-label="Para a equipa"><h2>Para a equipa</h2><a href="#modos">Voluntário e Operador</a><a href="#perguntas">Perguntas frequentes</a><a href="#participar" data-form>Falar connosco</a><a href="mailto:ola@beamly.live">ola@beamly.live</a></nav>
-      <div><h2>Estado</h2><ul class="status"><li>{ic("versao")}Versão 0.15.0, em testes</li><li>{ic("computador")}macOS (Apple Silicon)</li><li>{ic("janela")}Windows, em testes</li><li>{ic("offline")}Funciona sem internet</li></ul></div>
+      <div><h2>Estado</h2><ul class="status"><li>{ic("versao")}Versão 0.15.0, em testes</li><li>{ic("computador")}macOS (Apple Silicon)</li><li>{ic("janela")}Windows 10 e 11</li><li>{ic("offline")}Funciona sem internet</li></ul></div>
     </div>
     <div class="foot-bottom"><div class="legal-group"><p>© 2026 Beamly. Todos os direitos reservados.</p><details class="credits"><summary>Créditos</summary><p>Bíblias incluídas: Almeida 1911 (domínio público) e Bíblia Livre (CC BY 4.0: Diego Santos, Mario Sérgio e Marco Teles). Fotografias: Pexels.</p></details><a href="privacidade.html">Privacidade</a></div><p class="gloria">Feito para a glória de Deus.</p></div>
   </div>
