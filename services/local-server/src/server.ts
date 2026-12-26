@@ -151,10 +151,11 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
       // o formulário explica-o: com a ativação, o estado da instalação passa a ser enviado (pode desligar-se nas Configurações)
       if (!telemetry.status().decided) void telemetry.set(true, true).catch(() => {});
     },
+    onBlocked: () => live.shutOff(),
     onChange() { live.broadcastState(); live.broadcastChanged('activation'); },
   });
-  // um bloqueio que chegue depois de já haver projeção só vale na próxima abertura
-  live.locked = () => activation.locked() ? 'not_activated' : activation.blocked() && !live.aired ? 'access_blocked' : false;
+  live.locked = () => activation.locked() ? 'not_activated' : activation.blocked() ? 'access_blocked' : false;
+  if (activation.blocked()) live.shutOff(); // abre sem nada por retomar
   app.get('/api/activation', localOperator, async () => activation.status());
   app.post('/api/activation', localOperator, async (req, reply) => {
     const b = ActivationRequest.safeParse(req.body);

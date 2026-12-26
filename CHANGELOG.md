@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.1 — 2026-12-26
+
+- **Bloqueio imediato:** a app confirma o acesso a cada 15 segundos e, se for bloqueada, limpa o ecrã mesmo a meio de um culto.
+- **Painel:** ao bloquear, avisa se a versão instalada não obedece.
+
 ## 0.16.0 — 2026-12-26
 
 - **Painel:** botão **Bloquear** e **Desbloquear** nas igrejas ativadas e na ficha de cada instalação.

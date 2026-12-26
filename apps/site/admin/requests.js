@@ -73,7 +73,9 @@ function blockButton(id, who) {
   if (!state.blocked) return null;
   const el = button('', async () => {
     const block = !isBlocked(id);
-    if (block && !confirm(`Bloquear o acesso de ${who}?\n\nDeixa de projetar quando a app receber a ordem (até 10 minutos, com internet). Um culto em curso não é interrompido.`)) return;
+    const version = state.list.find((i) => i.id === id)?.app_version;
+    const old = version && version.localeCompare('0.16.1', undefined, { numeric: true }) < 0;
+    if (block && !confirm(`Bloquear o acesso de ${who}?\n\nO ecrã é limpo em segundos, mesmo a meio de um culto, se o computador tiver internet.${old ? `\n\nATENÇÃO: esta app está na versão ${version}. O bloqueio só é imediato a partir da 0.16.1; antes da 0.16.0 não há bloqueio.` : ''}`)) return;
     if (!DEMO) {
       const table = sb.from('blocked_installations');
       const { error } = await (block ? table.insert({ id }) : table.delete().eq('id', id));

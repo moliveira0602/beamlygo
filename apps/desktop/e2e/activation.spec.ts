@@ -89,11 +89,10 @@ test('ativação: o pedido é enviado, só projeta depois de aceite', async () =
     await expect.poll(() => calls.some((c) => c.path === 'report_status' && c.body.p_report.churchName === 'Igreja de Teste')).toBe(true);
     await shot('act-4');
 
-    // bloqueada no painel: aparece o aviso, e o que já está no ar continua
+    // bloqueada no painel: sem tocar em nada, o ecrã é limpo e aparece o aviso
     blocked = true;
-    await post('/api/activation/check', {});
-    await expect(studio.getByTestId('blocked-bar')).toContainText('foi bloqueado');
-    expect(await live()).not.toBeNull();
+    await expect(studio.getByTestId('blocked-bar')).toContainText('foi bloqueado', { timeout: 30_000 });
+    await expect.poll(live).toBeNull();
     await shot('blocked');
   } finally {
     await app.close();

@@ -32,8 +32,6 @@ export class LiveService {
   onSlideChange: ((prev: string | null, next: string | null) => void) | null = null;
   /** true enquanto a instalação não estiver ativada: prepara-se tudo, mas nada vai para o ar. */
   locked: () => false | 'not_activated' | 'access_blocked' = () => false;
-  /** já houve alguma coisa no ar desde que a app abriu */
-  aired = false;
   private readonly clients = new Set<Client>();
   private readonly seen = new Map<string, true>(); // idempotência de comandos (LRU simples)
   /** Momento no ar desde quando (só em memória: após reinício fica desconhecido, nunca inventado). */
@@ -308,6 +306,18 @@ export class LiveService {
     else this.send(client, { v: PROTOCOL_VERSION, type: 'nack', id, code: res.code, message: res.code });
   }
 
+  /** Tira tudo do ecrã, sem passar pelo Safe Mode: só o bloqueio de acesso o usa. */
+  shutOff(): void {
+    this.state = { ...this.state, live: null, overlay: null, blank: false, recovery: null, seq: this.state.seq + 1 };
+    this.db.tx(() => {
+      this.db.saveLiveState(this.state);
+      this.db.appendLiveEvent('access.blocked', {});
+    });
+    for (const t of this.timers.dtos()) if (t.projected) this.timers.project(t.id, false);
+    this.broadcastState();
+    this.broadcastTimers();
+  }
+
   /** Executa um comando com verificação de permissão pelo papel (nunca só na UI). */
   execute(role: Role, command: Command): { ok: true } | { ok: false; code: string } {
     if (!ROLE_COMMANDS[role].includes(command.type)) return { ok: false, code: 'forbidden' };
@@ -326,10 +336,8 @@ export class LiveService {
       : this.orderedSlides();
     const result = applyCommand(this.state, command, slides);
     if (!result.ok) return { ok: false, code: result.code };
-    const onAir = !!(result.state.live || result.state.overlay);
-    const lock = onAir && this.locked();
+    const lock = (result.state.live || result.state.overlay) && this.locked();
     if (lock) return { ok: false, code: lock };
-    this.aired ||= onAir;
 
     this.db.tx(() => {
       this.db.saveLiveState(result.state);

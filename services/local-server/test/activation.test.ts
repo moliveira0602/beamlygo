@@ -105,16 +105,14 @@ describe('ativação', () => {
     expect(project()).toEqual({ ok: true });
   });
 
-  it('um bloqueio que chega a meio de um culto não o interrompe: vale na abertura seguinte', async () => {
+  it('um bloqueio a meio de um culto limpa o ecrã de imediato', async () => {
     answer = 'approved';
     await call('POST', '', form);
     expect(project()).toEqual({ ok: true });
     block = true;
     await call('POST', '/check');
-    expect(project()).toEqual({ ok: true });
-    await srv.close(); await boot();
-    srv.live.execute('operator', { type: 'live.clear' } as never);
-    expect(project()).toMatchObject({ code: 'access_blocked' });
+    expect(srv.live.current).toMatchObject({ live: null, overlay: null, recovery: null });
+    expect(project()).toEqual({ ok: false, code: 'access_blocked' });
   });
 
   it('sem Supabase configurado não há ativação, e a rede não chega a estas rotas', async () => {
