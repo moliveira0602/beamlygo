@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 — 2026-12-26
+
+- **Painel:** botão **Bloquear** e **Desbloquear** nas igrejas ativadas e na ficha de cada instalação.
+- **App:** uma instalação bloqueada continua a abrir e a preparar cultos, mas não projeta. Um culto em curso nunca é interrompido.
+- **Privacidade:** a política explica a confirmação periódica de acesso.
+
 ## 0.15.0 — 2026-12-26
 
 - **Visita guiada:** no primeiro acesso de uma instalação nova, sete passos curtos mostram onde está cada coisa. Pode saltar-se e voltar a ver-se pela Ajuda.

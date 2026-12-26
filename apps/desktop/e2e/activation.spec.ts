@@ -8,6 +8,7 @@ import { join } from 'node:path';
 /** Instalação nova: pedir a ativação, preparar sem projetar e, depois de aceite, projetar. O Supabase e o site são falsos. */
 test('ativação: o pedido é enviado, só projeta depois de aceite', async () => {
   let answer = 'pending';
+  let blocked = false;
   const calls: Array<{ path: string; body: any }> = [];
   const cloud = createServer((req, res) => {
     let raw = '';
@@ -16,7 +17,7 @@ test('ativação: o pedido é enviado, só projeta depois de aceite', async () =
       const path = req.url!.split('/').at(-1)!;
       calls.push({ path, body: JSON.parse(raw) });
       res.setHeader('content-type', 'application/json');
-      res.end(JSON.stringify(path === 'report_status' ? 'ok' : answer));
+      res.end(JSON.stringify(path === 'report_status' ? 'ok' : path === 'installation_blocked' ? blocked : answer));
     });
   });
   await new Promise<void>((r) => cloud.listen(0, '127.0.0.1', r));
@@ -87,6 +88,13 @@ test('ativação: o pedido é enviado, só projeta depois de aceite', async () =
     await expect.poll(async () => { await studio.keyboard.press('ArrowRight'); return (await live()) !== null; }, { timeout: 15_000 }).toBe(true);
     await expect.poll(() => calls.some((c) => c.path === 'report_status' && c.body.p_report.churchName === 'Igreja de Teste')).toBe(true);
     await shot('act-4');
+
+    // bloqueada no painel: aparece o aviso, e o que já está no ar continua
+    blocked = true;
+    await post('/api/activation/check', {});
+    await expect(studio.getByTestId('blocked-bar')).toContainText('foi bloqueado');
+    expect(await live()).not.toBeNull();
+    await shot('blocked');
   } finally {
     await app.close();
     cloud.close();

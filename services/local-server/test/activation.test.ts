@@ -9,6 +9,7 @@ let dir: string;
 let srv: LocalServer;
 let op: string;
 let answer: string;
+let block: boolean;
 let mailOk: boolean;
 let offline: boolean;
 let calls: string[];
@@ -20,12 +21,12 @@ async function boot(telemetry: typeof cloud | null = cloud) {
     if (offline) throw new Error('offline');
     calls.push(url.split('/').at(-1)!);
     if (url.endsWith('ativacao.php')) return new Response('{}', { status: mailOk ? 200 : 500 });
-    return new Response(JSON.stringify(url.endsWith('report_status') ? 'ok' : answer));
+    return new Response(JSON.stringify(url.endsWith('report_status') ? 'ok' : url.endsWith('installation_blocked') ? block : answer));
   }) as unknown as typeof fetch;
   srv = await startLocalServer({ dataDir: dir, version: '1.0.0', lanPort: 0, telemetry: telemetry ?? undefined, telemetryFetch: fake });
   op = srv.issueDevice('operator', 'Studio').token;
 }
-beforeEach(async () => { dir = mkdtempSync(join(tmpdir(), 'beamly-act-')); answer = 'pending'; mailOk = true; offline = false; calls = []; await boot(); });
+beforeEach(async () => { dir = mkdtempSync(join(tmpdir(), 'beamly-act-')); answer = 'pending'; block = false; mailOk = true; offline = false; calls = []; await boot(); });
 afterEach(async () => { await srv.close(); rmSync(dir, { recursive: true, force: true }); });
 
 const call = async (method: string, path = '', body?: unknown) => {
@@ -88,6 +89,32 @@ describe('ativação', () => {
     srv.db.raw.prepare("DELETE FROM settings WHERE key = 'activation'").run();
     await srv.close(); await boot();
     expect((await call('GET')).body).toMatchObject({ required: false, status: 'active' });
+  });
+
+  it('bloqueada no painel: deixa de projetar, mesmo sem internet depois, e volta ao desbloquear', async () => {
+    answer = 'approved';
+    await call('POST', '', form);
+    block = true;
+    expect((await call('POST', '/check')).body).toMatchObject({ blocked: true });
+    expect(project()).toEqual({ ok: false, code: 'access_blocked' });
+    await srv.close(); offline = true; await boot();
+    expect((await call('GET')).body.blocked).toBe(true);
+    expect(project()).toEqual({ ok: false, code: 'access_blocked' });
+    offline = false; block = false;
+    expect((await call('POST', '/check')).body).toMatchObject({ blocked: false });
+    expect(project()).toEqual({ ok: true });
+  });
+
+  it('um bloqueio que chega a meio de um culto não o interrompe: vale na abertura seguinte', async () => {
+    answer = 'approved';
+    await call('POST', '', form);
+    expect(project()).toEqual({ ok: true });
+    block = true;
+    await call('POST', '/check');
+    expect(project()).toEqual({ ok: true });
+    await srv.close(); await boot();
+    srv.live.execute('operator', { type: 'live.clear' } as never);
+    expect(project()).toMatchObject({ code: 'access_blocked' });
   });
 
   it('sem Supabase configurado não há ativação, e a rede não chega a estas rotas', async () => {

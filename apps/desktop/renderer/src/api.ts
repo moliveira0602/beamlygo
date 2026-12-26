@@ -131,7 +131,7 @@ export const mediaUrl = (hash: string) => `/media/${hash}`;
 
 export interface TelemetryStatus { configured: boolean; decided: boolean; enabled: boolean; shareIdentity: boolean; installationId: string | null; lastSentAt: string | null; lastError: string | null }
 export interface ActivationForm { churchName: string; city: string; contactName: string; email: string; phone: string }
-export interface ActivationStatus { required: boolean; status: 'none' | 'pending' | 'denied' | 'active'; request: ActivationForm | null }
+export interface ActivationStatus { required: boolean; status: 'none' | 'pending' | 'denied' | 'active'; request: ActivationForm | null; blocked: boolean }
 export const activationApi = {
   get: () => req<ActivationStatus>('GET', '/api/activation'),
   request: (form: ActivationForm) => req<ActivationStatus>('POST', '/api/activation', form),

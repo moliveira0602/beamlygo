@@ -1,6 +1,7 @@
 /**
  * Ativação: uma instalação nova prepara tudo, mas só projeta depois de a equipa do Beamly aceitar o pedido.
- * Precisa de internet só até ser aceite. Uma vez ativa, fica ativa: nunca volta a bloquear, com ou sem rede.
+ * Precisa de internet só até ser aceite. Uma vez ativa, funciona sem rede.
+ * A equipa pode bloquear uma instalação no painel; a app fica a saber quando tem internet e nunca corta um culto em curso.
  * As instalações anteriores a esta função contam como ativas.
  */
 import { platform } from 'node:os';
@@ -25,6 +26,8 @@ export interface ActivationDeps {
   cloud: Cloud;
   version: string;
   identity(): { installationId: string; secret: string };
+  /** o estado da instalação está a ser enviado: o painel conhece-a */
+  shares(): boolean;
   /** a app passou a poder projetar */
   onActive(): void;
   onChange(): void;
@@ -32,6 +35,8 @@ export interface ActivationDeps {
 
 const KEY = 'activation';
 const POLL_MS = 2 * 60_000;
+const BLOCK_KEY = 'access.blocked';
+const BLOCK_MS = 10 * 60_000;
 
 export function createActivation(deps: ActivationDeps) {
   const { db, cloud } = deps;
@@ -52,25 +57,36 @@ export function createActivation(deps: ActivationDeps) {
     if (next === 'active') deps.onActive();
     deps.onChange();
   }
+  const blocked = () => cloud.configured && db.getSetting<boolean>(BLOCK_KEY, false) === true;
+  async function checkBlock() {
+    // quem nunca pediu ativação nem partilha o estado não envia nada
+    if (!cloud.configured || (!load().request && !deps.shares())) return;
+    const answer = await cloud.rpc('installation_blocked', { p_id: deps.identity().installationId });
+    if (typeof answer !== 'boolean' || answer === blocked()) return; // sem rede ou resposta estranha: fica como está
+    db.setSetting(BLOCK_KEY, answer);
+    deps.onChange();
+  }
   async function notify() {
     const { installationId, secret } = deps.identity();
     if (await cloud.notify(installationId, secret).catch(() => false)) db.setSetting(KEY, { ...load(), notified: true } satisfies State);
   }
   async function check() {
     const s = load();
-    if (!cloud.configured || s.status === 'active' || s.status === 'none') return;
+    if (!cloud.configured || s.status === 'none') return;
+    if (s.status === 'active') return checkBlock();
     const { installationId, secret } = deps.identity();
     apply(await cloud.rpc('activation_status', { p_id: installationId, p_secret: secret }));
     if (load().status === 'pending' && !load().notified) await notify();
   }
   const status = () => {
     const s = load();
-    return { required: locked(), status: cloud.configured ? s.status : 'active' as Status, request: s.request };
+    return { required: locked(), status: cloud.configured ? s.status : 'active' as Status, request: s.request, blocked: blocked() };
   };
 
   let timer: NodeJS.Timeout | undefined;
+  let blockTimer: NodeJS.Timeout | undefined;
   return {
-    locked, status,
+    locked, blocked, status,
     async check() { await check(); return status(); },
     async request(r: ActivationRequest) {
       if (!locked()) return status();
@@ -86,12 +102,17 @@ export function createActivation(deps: ActivationDeps) {
       return status();
     },
     start() {
+      if (!cloud.configured) return;
+      const ask = () => void checkBlock().catch(() => {});
+      blockTimer = setInterval(ask, BLOCK_MS);
+      blockTimer.unref();
+      ask();
       if (!locked()) return;
       const poll = () => { if (locked()) void check().catch(() => {}); else clearInterval(timer); };
       timer = setInterval(poll, POLL_MS);
       timer.unref();
       poll();
     },
-    stop() { clearInterval(timer); },
+    stop() { clearInterval(timer); clearInterval(blockTimer); },
   };
 }

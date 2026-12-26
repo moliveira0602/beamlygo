@@ -146,13 +146,15 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
   const telemetry = createTelemetry({ db, media, live, dataDir: opts.dataDir, version: opts.version, cloud });
   const activation = createActivation({
     db, cloud, version: opts.version, identity: telemetry.identity,
+    shares: () => telemetry.status().enabled,
     onActive() {
       // o formulário explica-o: com a ativação, o estado da instalação passa a ser enviado (pode desligar-se nas Configurações)
       if (!telemetry.status().decided) void telemetry.set(true, true).catch(() => {});
     },
     onChange() { live.broadcastState(); live.broadcastChanged('activation'); },
   });
-  live.locked = activation.locked;
+  // um bloqueio que chegue depois de já haver projeção só vale na próxima abertura
+  live.locked = () => activation.locked() ? 'not_activated' : activation.blocked() && !live.aired ? 'access_blocked' : false;
   app.get('/api/activation', localOperator, async () => activation.status());
   app.post('/api/activation', localOperator, async (req, reply) => {
     const b = ActivationRequest.safeParse(req.body);

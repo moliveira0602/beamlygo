@@ -1,5 +1,5 @@
 'use strict';
-/* global loadClients, clientsView, loadRequests, requestsView */
+/* global loadClients, clientsView, loadRequests, requestsView, loadBlocks, blockButton, blockedBadge */
 /* Painel do Beamly. Tudo o que vem das instalações é texto de terceiros: entra na página só por textContent. */
 
 const cfg = window.BEAMLY_SUPABASE || {};
@@ -19,7 +19,7 @@ const PRESENCE = { online: 'Ligada agora', recent: 'Últimos 7 dias', idle: 'Úl
 const OS = { win32: 'Windows', darwin: 'macOS', linux: 'Linux' };
 const TITLES = { geral: 'Visão geral', pedidos: 'Pedidos', instalacoes: 'Instalações', alertas: 'Alertas', atividade: 'Atividade', clientes: 'Clientes' };
 
-const state = { list: [], daily: [], events: [], clients: null, requests: null, filters: { q: '', health: '', presence: '', platform: '', archived: false }, sort: ['last_seen', -1] };
+const state = { list: [], daily: [], events: [], clients: null, requests: null, blocked: null, filters: { q: '', health: '', presence: '', platform: '', archived: false }, sort: ['last_seen', -1] };
 const $ = (id) => document.getElementById(id);
 
 /** Cria um elemento. Texto entra sempre como nó de texto. */
@@ -67,7 +67,7 @@ async function all(table, order) {
   }
 }
 async function load() {
-  [state.clients, state.requests] = await Promise.all([loadClients(), loadRequests()]);
+  [state.clients, state.requests, state.blocked] = await Promise.all([loadClients(), loadRequests(), loadBlocks()]);
   if (DEMO) return demo();
   const [list, daily, events] = await Promise.all([
     all('installations', 'last_seen'),
@@ -243,7 +243,7 @@ function table(rows, columns, sortable = false) {
 }
 const COLUMNS = [
   ['Instalação', (i) => [h('button', { className: 'link strong', type: 'button' }, name(i)), h('small', {}, i.city || i.id.slice(0, 8))], 'church_name'],
-  ['Estado', (i) => badge(i.health), 'health'],
+  ['Estado', (i) => [badge(i.health), ' ', blockedBadge(i.id)], 'health'],
   ['Último sinal', (i) => [h('span', { className: `dot ${presence(i)}` }), ago(i.last_seen)], 'last_seen'],
   ['Versão', (i) => [i.app_version, i.app_version !== latest() && h('span', { className: 'badge old' }, 'antiga')], 'app_version'],
   ['Sistema', (i) => `${OS[i.platform] || i.platform} ${i.arch}`, 'platform'],
@@ -405,6 +405,7 @@ async function open(id) {
       h('div', { className: 'acoes' },
         h('button', { className: 'btn primary', type: 'button', onclick: () => save({ admin_label: label.value.trim() || null, admin_notes: notes.value.trim() || null }) }, 'Guardar'),
         h('button', { className: 'btn', type: 'button', onclick: () => save({ archived: !i.archived }).then(() => closeDetail()) }, i.archived ? 'Repor' : 'Arquivar'),
+        blockButton(id, name(i)),
         h('button', { className: 'btn danger', type: 'button', onclick: remove }, 'Apagar')), note),
     card('Histórico', hist));
   dialog.showModal();

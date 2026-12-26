@@ -116,8 +116,8 @@ export const useStore = create<Store>((set, get) => ({
           set({ timers: msg.timers, timersAt: Date.now() });
         } else if (msg.type === 'changed') {
           void get().refresh(msg.what);
-        } else if (msg.type === 'nack' && msg.code === 'not_activated') {
-          get().notify(translate(get().locale, 'act.blocked', undefined, get().brand?.kind));
+        } else if (msg.type === 'nack' && (msg.code === 'not_activated' || msg.code === 'access_blocked')) {
+          get().notify(translate(get().locale, msg.code === 'access_blocked' ? 'block.toast' : 'act.blocked', undefined, get().brand?.kind));
           if (get().activation?.status === 'none') set({ activationOpen: true });
         } else if (msg.type === 'nack' && msg.code !== 'start_of_service' && msg.code !== 'end_of_service') {
           get().notify(`${msg.code}`);

@@ -59,16 +59,45 @@ function requestsView() {
   ].filter(Boolean);
 }
 
+// ───────── Bloqueio de acesso ─────────
+async function loadBlocks() {
+  if (DEMO) return state.blocked || new Set();
+  const { data, error } = await sb.from('blocked_installations').select('id');
+  return error ? null : new Set(data.map((b) => b.id)); // sem a migração não há botões
+}
+const isBlocked = (id) => !!state.blocked?.has(id);
+const blockedBadge = (id) => (isBlocked(id) ? h('span', { className: 'badge critical' }, 'Bloqueada') : null);
+
+/** Botão que bloqueia e desbloqueia; atualiza-se sozinho, também dentro da ficha. */
+function blockButton(id, who) {
+  if (!state.blocked) return null;
+  const el = button('', async () => {
+    const block = !isBlocked(id);
+    if (block && !confirm(`Bloquear o acesso de ${who}?\n\nDeixa de projetar quando a app receber a ordem (até 10 minutos, com internet). Um culto em curso não é interrompido.`)) return;
+    if (!DEMO) {
+      const table = sb.from('blocked_installations');
+      const { error } = await (block ? table.insert({ id }) : table.delete().eq('id', id));
+      if (error && error.code !== '23505') { alert('Não foi possível guardar.'); return; } // 23505: já estava bloqueada
+    }
+    state.blocked[block ? 'add' : 'delete'](id);
+    paint();
+    render();
+  });
+  const paint = () => { el.textContent = isBlocked(id) ? 'Desbloquear' : 'Bloquear'; el.className = `btn ${isBlocked(id) ? '' : 'danger'}`; };
+  paint();
+  return el;
+}
+
 /** No separador "Clientes": as igrejas aceites, com o contacto e a ficha da instalação. */
 function activatedCard() {
   const rows = (state.requests || []).filter((r) => r.status === 'approved').map((r) => {
     const installed = state.list.find((i) => i.id === r.id);
     return h('tr', {},
-      h('td', {}, h('b', {}, r.church_name), h('small', {}, r.city)),
+      h('td', {}, h('b', {}, r.church_name), ' ', blockedBadge(r.id), h('small', {}, r.city)),
       h('td', {}, contact(r)),
       h('td', { 'data-rotulo': 'Ativada' }, when(r.decided_at || r.requested_at)),
       h('td', { 'data-rotulo': 'Último sinal' }, installed ? ago(installed.last_seen) : 'ainda não'),
-      h('td', {}, h('div', { className: 'acoes' }, installed ? button('Ver ficha', () => open(r.id)) : null, button('Apagar', () => eraseRequest(r), 'danger'))));
+      h('td', {}, h('div', { className: 'acoes' }, installed ? button('Ver ficha', () => open(r.id)) : null, blockButton(r.id, r.church_name), button('Apagar', () => eraseRequest(r), 'danger'))));
   });
   return card(`Igrejas ativadas (${rows.length})`, rows.length ? h('div', { className: 'scroll' }, h('table', { className: 'cartoes' },
     h('thead', {}, h('tr', {}, ['Igreja', 'Contacto', 'Ativada', 'Último sinal', ''].map((t) => h('th', {}, t)))),
