@@ -211,9 +211,9 @@ html = f"""<!doctype html>
   <h2 data-reveal="text">Descarregar o Beamly</h2>
   <p class="sub" data-reveal="fade">Versão 0.17.5, em testes e sem custo. Instale no computador que usa no culto.</p>
   <div class="dl-grelha" data-reveal="group">
-    <div class="dl"><h3>{ic("janela")}Windows</h3><p>Windows 10 ou 11, 64 bits. Experimente antes de um culto.</p>{btn("Descarregar para Windows", "download.php?os=windows", extra="download")}
+    <div class="dl"><h3>{ic("janela")}Windows</h3><p>Windows 10 ou 11, 64 bits. Experimente antes de um culto.</p>{btn("Descarregar para Windows", "download.php?os=windows", extra="download")}<small class="dl-versao">Versão 0.17.5</small>
       <details><summary>O Windows mostra um aviso?</summary><p>O instalador ainda não tem assinatura digital, por isso o Windows pode dizer que não reconhece a aplicação. Se o descarregou de beamly.live, escolha <b>Mais informações</b> e depois <b>Executar mesmo assim</b>.</p></details></div>
-    <div class="dl"><h3>{ic("computador")}Mac</h3><p>macOS com Apple Silicon (M1 ou mais recente).</p>{btn("Descarregar para Mac", "download.php?os=mac", extra="download")}
+    <div class="dl"><h3>{ic("computador")}Mac</h3><p>macOS com Apple Silicon (M1 ou mais recente).</p>{btn("Descarregar para Mac", "download.php?os=mac", extra="download")}<small class="dl-versao">Versão 0.17.5</small>
       <details><summary>O Mac não deixa abrir?</summary><p>A aplicação ainda não tem assinatura da Apple. Arraste-a para Aplicações, tente abri-la uma vez e depois vá a <b>Definições do Sistema</b>, <b>Privacidade e segurança</b>, e escolha <b>Abrir mesmo assim</b>.</p></details></div>
   </div>
   <ol class="steps dl-passos" data-reveal="group"><li><b>1</b><span>Instale e abra o Beamly</span></li><li><b>2</b><span>Peça a ativação na própria app</span></li><li><b>3</b><span>Prepare o culto enquanto respondemos</span></li><li><b>4</b><span>Pedido aceite, já pode projetar</span></li></ol>
