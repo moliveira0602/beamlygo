@@ -30,6 +30,8 @@ export class LiveService {
   private state: LiveState;
   /** chamado quando o slide no ar muda (nunca pode impedir a projeção: erros são engolidos) */
   onSlideChange: ((prev: string | null, next: string | null) => void) | null = null;
+  /** true enquanto a instalação não estiver ativada: prepara-se tudo, mas nada vai para o ar. */
+  locked: () => boolean = () => false;
   private readonly clients = new Set<Client>();
   private readonly seen = new Map<string, true>(); // idempotência de comandos (LRU simples)
   /** Momento no ar desde quando (só em memória: após reinício fica desconhecido, nunca inventado). */
@@ -322,6 +324,7 @@ export class LiveService {
       : this.orderedSlides();
     const result = applyCommand(this.state, command, slides);
     if (!result.ok) return { ok: false, code: result.code };
+    if ((result.state.live || result.state.overlay) && this.locked()) return { ok: false, code: 'not_activated' };
 
     this.db.tx(() => {
       this.db.saveLiveState(result.state);

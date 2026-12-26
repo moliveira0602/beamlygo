@@ -21,7 +21,9 @@ import { registerTimerRoutes } from './timer-routes';
 import { LiveService } from './live-service';
 import { MediaStore, sniffMime } from './media';
 import { SECURITY_HEADERS, buildCsp, isAllowedHost, isLanAllowedRoute, isLoopbackAddress, isSameOrigin, lanAddresses, localAddresses } from './security';
-import { createTelemetry, type TelemetryConfig } from './telemetry.ts';
+import { ActivationRequest, createActivation } from './activation.ts';
+import { createCloud, type TelemetryConfig } from './cloud.ts';
+import { createTelemetry } from './telemetry.ts';
 
 const MAX_WS_PER_DEVICE = 6;
 const MAX_WRONG_CODES = 12;
@@ -140,7 +142,28 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
   const destructive = { onRequest: [need('operator'), unlessSafe] };
 
   // ───────── Estado da instalação (opcional, com autorização) ─────────
-  const telemetry = createTelemetry({ db, media, live, dataDir: opts.dataDir, version: opts.version, config: opts.telemetry, fetch: opts.telemetryFetch });
+  const cloud = createCloud(opts.telemetry, opts.telemetryFetch);
+  const telemetry = createTelemetry({ db, media, live, dataDir: opts.dataDir, version: opts.version, cloud });
+  const activation = createActivation({
+    db, cloud, version: opts.version, identity: telemetry.identity,
+    onActive() {
+      // o formulário explica-o: com a ativação, o estado da instalação passa a ser enviado (pode desligar-se nas Configurações)
+      if (!telemetry.status().decided) void telemetry.set(true, true).catch(() => {});
+    },
+    onChange() { live.broadcastState(); live.broadcastChanged('activation'); },
+  });
+  live.locked = activation.locked;
+  app.get('/api/activation', localOperator, async () => activation.status());
+  app.post('/api/activation', localOperator, async (req, reply) => {
+    const b = ActivationRequest.safeParse(req.body);
+    if (!b.success) return reply.code(400).send({ error: 'bad_request' });
+    try { return await activation.request(b.data); }
+    catch (e) { return reply.code(502).send({ error: (e as Error).message === 'try_later' ? 'try_later' : 'unreachable' }); }
+  });
+  app.post('/api/activation/check', localOperator, async (_req, reply) => {
+    try { return await activation.check(); }
+    catch { return reply.code(502).send({ error: 'unreachable' }); }
+  });
   app.get('/api/telemetry', localOperator, async () => telemetry.status());
   app.put('/api/telemetry', localOperator, async (req, reply) => {
     const b = z.object({ enabled: z.boolean(), shareIdentity: z.boolean() }).safeParse(req.body);
@@ -148,8 +171,11 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
     return telemetry.set(b.data.enabled, b.data.shareIdentity);
   });
   app.delete('/api/telemetry', localOperator, async (_req, reply) => {
-    try { return await telemetry.forget(); }
-    catch { return reply.code(502).send({ error: 'unreachable' }); }
+    try {
+      const s = await telemetry.forget();
+      await activation.check().catch(() => {}); // um pedido pendente também foi apagado
+      return s;
+    } catch { return reply.code(502).send({ error: 'unreachable' }); }
   });
 
   // ───────── Público (sem dados sensíveis) ─────────
@@ -662,11 +688,12 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
   if (db.getSetting('remote.enabled', false)) await lan.enable().catch(() => {});
 
   telemetry.start();
+  activation.start();
 
   return {
     url: `http://127.0.0.1:${port}`, port, host, db, live, media,
     issueDevice: (role, name, ttlHours) => db.createDevice(role, name, ttlHours ?? null),
     lan,
-    close: async () => { telemetry.stop(); await stopListener().catch(() => {}); live.closeAll(); await app.close(); db.close(); },
+    close: async () => { telemetry.stop(); activation.stop(); await stopListener().catch(() => {}); live.closeAll(); await app.close(); db.close(); },
   };
 }

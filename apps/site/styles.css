@@ -464,3 +464,15 @@ html:has(.pedido[open]) { overflow: hidden; }
 @media (max-width: 640px) { .hero h1 .g1, .hero h1 .g3 { display: block; text-wrap: balance; } .hero h1 br { display: none; } .hero .lead { text-wrap: pretty; } }
 /* tablets em retrato: com o "Entrar", dois atalhos saem para o cabeçalho caber numa linha */
 @media (max-width: 780px) and (min-width: 641px) { .nav nav a[href="#tudo"], .nav nav a[href="#telemovel"] { display: none; } .nav > a.logo { flex-shrink: 0; } }
+
+/* descarregar: um cartão por sistema e os quatro passos até projetar */
+.dl-grelha { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; max-width: 880px; margin: 3rem auto 0; }
+.dl { min-width: 0; padding: clamp(1.4rem, 3vw, 2rem); border: 1px solid var(--line); border-radius: var(--r); background: var(--card); }
+.dl h3 { display: flex; align-items: center; gap: .7rem; font-size: 1.4rem; }
+.dl > p { min-height: 3.2em; margin: .7rem 0 1.4rem; color: var(--muted); }
+.dl .btn { display: flex; justify-content: center; }
+.dl details { margin-top: 1.1rem; font-size: .92rem; } .dl summary { cursor: pointer; padding: .4rem 0; color: var(--muted); } .dl summary:hover { color: var(--white); }
+.dl details p { margin-top: .4rem; color: var(--muted); } .dl details b { color: var(--white); font-weight: 600; }
+.dl-passos { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 880px; margin-inline: auto; }
+@media (max-width: 760px) { .dl-grelha, .dl-passos { grid-template-columns: minmax(0, 1fr); } .dl > p { min-height: 0; } }
+.dl summary { align-items: center; justify-content: space-between; } .dl summary::after { content: ""; flex: none; width: .5rem; height: .5rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; rotate: 45deg; transition: rotate .2s; } .dl details[open] summary::after { rotate: 225deg; }

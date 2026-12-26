@@ -12,6 +12,7 @@ import { ExtraBar, QuickBible } from './views/QuickBible';
 import { Sidebar } from './views/Sidebar';
 import { ProfileView } from './views/Profile';
 import { SettingsView } from './views/Settings';
+import { Activation } from './views/Activation';
 import { TelemetryPrompt } from './views/Telemetry';
 
 function runShortcut(action: string) {
@@ -77,6 +78,7 @@ export function App() {
     <div className="flex h-full">
       <Sidebar />
       <main className="flex min-w-0 flex-1 flex-col">
+        <Activation />
         <ExtraBar />
         <div className="flex min-h-0 min-w-0 flex-1">
         {view === 'services' && <ServicesView />}

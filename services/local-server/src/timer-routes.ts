@@ -47,6 +47,7 @@ export function registerTimerRoutes(c: { app: FastifyInstance; live: LiveService
     const { id } = idParam.parse(req.params);
     const b = z.object({ on: z.boolean() }).safeParse(req.body);
     if (!b.success) return reply.code(400).send({ error: 'bad_request' });
+    if (b.data.on && live.locked()) return reply.code(403).send({ error: 'not_activated' });
     if (!live.timers.project(id, b.data.on)) return reply.code(404).send({ error: 'not_found' });
     changed();
     return { ok: true };

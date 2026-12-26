@@ -157,7 +157,7 @@ export type ServerMessage =
   /** a Central mandou este ecrã de palco mostrar outro layout */
   | { v: 1; type: 'layout'; layout: string }
   | { v: 1; type: 'timers'; timers: TimerDto[] }
-  | { v: 1; type: 'changed'; what: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs' | 'outline'; serviceId?: string };
+  | { v: 1; type: 'changed'; what: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs' | 'outline' | 'activation'; serviceId?: string };
 
 // ───────────── Cronómetros livres ─────────────
 export const TimerDto = z.object({

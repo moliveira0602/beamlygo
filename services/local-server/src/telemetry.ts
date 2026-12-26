@@ -7,9 +7,9 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { statfs } from 'node:fs/promises';
 import { arch, platform, release } from 'node:os';
 import type { BeamlyDb } from '@beamly/database';
+import type { Cloud } from './cloud.ts';
 import type { MediaStore } from './media.ts';
 
-export interface TelemetryConfig { url: string; publishableKey: string }
 interface State { decided: boolean; enabled: boolean; shareIdentity: boolean; installationId: string; secret: string; lastSentAt: string | null; lastError: string | null }
 
 export interface TelemetryDeps {
@@ -18,16 +18,15 @@ export interface TelemetryDeps {
   dataDir: string;
   version: string;
   live: { countRole(role: 'display'): number; readonly lanClientCount: number; readonly current: { recovery?: unknown } };
-  config?: TelemetryConfig;
-  fetch?: typeof fetch;
+  cloud: Cloud;
 }
 
 const KEY = 'telemetry';
 const GB = 1024 ** 3;
 
 export function createTelemetry(deps: TelemetryDeps) {
-  const { db, config } = deps;
-  const configured = !!config?.url && !!config.publishableKey;
+  const { db, cloud } = deps;
+  const { configured, rpc } = cloud;
   const startedAt = Date.now();
   const load = (): State => db.getSetting<State | null>(KEY, null)
     ?? { decided: false, enabled: false, shareIdentity: false, installationId: randomUUID(), secret: randomBytes(32).toString('hex'), lastSentAt: null, lastError: null };
@@ -60,14 +59,6 @@ export function createTelemetry(deps: TelemetryDeps) {
     };
   }
 
-  async function rpc(name: string, body: unknown) {
-    const res = await (deps.fetch ?? fetch)(`${config!.url.replace(/\/$/, '')}/rest/v1/rpc/${name}`, {
-      method: 'POST', headers: { apikey: config!.publishableKey, 'content-type': 'application/json' },
-      body: JSON.stringify(body), signal: AbortSignal.timeout(15_000),
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  }
-
   // um pedido de cada vez: "apagar" espera pelo envio em curso, e o envio seguinte já vê o envio desligado
   let queue: Promise<unknown> = Promise.resolve();
   function inTurn<T>(job: () => Promise<T>): Promise<T> {
@@ -95,6 +86,8 @@ export function createTelemetry(deps: TelemetryDeps) {
   let timers: NodeJS.Timeout[] = [];
   return {
     status,
+    /** Identificador e segredo desta instalação (cria-os na primeira vez). */
+    identity() { const s = load(); save(s); return { installationId: s.installationId, secret: s.secret }; },
     send,
     report,
     async set(enabled: boolean, shareIdentity: boolean) {

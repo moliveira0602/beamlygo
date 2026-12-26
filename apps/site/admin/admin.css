@@ -197,3 +197,10 @@ dialog.saindo { animation: sai .18s ease-in forwards; }
   .painel nav b { margin-left: 0; }
   .conta .link, #sair { min-height: 36px; }
 }
+
+/* pedidos de ativação */
+.pedidos { display: grid; gap: .7rem; margin: 0; padding: 0; list-style: none; }
+.pedidos li { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: 1rem; border: 1px solid var(--line); border-radius: 12px; }
+.pedido-quem { display: grid; gap: .15rem; min-width: 0; overflow-wrap: anywhere; } .pedido-quem small { color: var(--muted); }
+.aviso { padding: .8rem 1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+@media (max-width: 760px) { .pedidos li { grid-template-columns: minmax(0, 1fr); } .pedidos .acoes .btn { flex: 1; min-height: 44px; } }

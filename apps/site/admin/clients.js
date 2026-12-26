@@ -1,5 +1,5 @@
 'use strict';
-/* global DEMO, sb, state, render, h, card, empty */
+/* global DEMO, sb, state, render, h, card, empty, activatedCard */
 /* Separador "Clientes". Usa as peças de app.js (h, card, empty, when…), chamadas só depois de tudo carregado. */
 
 const PLAN_NAMES = { teste: 'Teste' };
@@ -42,7 +42,7 @@ async function act(body, done) {
 }
 
 function clientsView() {
-  if (!state.clients) return [card('Falta preparar o Supabase', empty('Execute a migração 20261226000000_area_cliente.sql no SQL Editor.'))];
+  if (!state.clients) return [activatedCard(), card('Falta preparar o Supabase', empty('Execute a migração 20261226000000_area_cliente.sql no SQL Editor.'))];
   const field = (key, label, type = 'text') => h('label', {}, label,
     h('input', { type, value: invite[key], required: key === 'email', maxLength: key === 'contactName' ? 80 : 120, oninput: (e) => { invite[key] = e.target.value; } }));
   const form = h('form', { className: 'convite', onsubmit: (e) => { e.preventDefault(); void act({ action: 'invite', email: invite.email, churchName: invite.churchName, contactName: invite.contactName }, 'Convite criado. Envie esta ligação à igreja:'); } },
@@ -72,8 +72,8 @@ function clientsView() {
     h('td', { 'data-rotulo': 'Acesso' }, h('span', { className: `badge ${c.active ? 'ok' : 'attention'}` }, c.active ? 'Ativo' : 'Suspenso')),
     h('td', { 'data-rotulo': 'Último download' }, c.last_download ? when(c.last_download) : 'ainda não'),
     h('td', {}, actions(c))));
-  return [card('Convidar uma igreja', form, result || null),
-    card(`Clientes (${state.clients.length})`, rows.length ? h('div', { className: 'scroll' }, h('table', { className: 'cartoes' },
+  return [activatedCard(), card('Convidar uma igreja', form, result || null),
+    card(`Contas no site (${state.clients.length})`, rows.length ? h('div', { className: 'scroll' }, h('table', { className: 'cartoes' },
       h('thead', {}, h('tr', {}, ['Igreja', 'Plano', 'Acesso', 'Último download', ''].map((t) => h('th', {}, t)))),
       h('tbody', {}, rows))) : empty('Ainda não há clientes. Crie o primeiro convite acima.'))];
 }

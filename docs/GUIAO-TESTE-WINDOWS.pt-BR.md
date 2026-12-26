@@ -1,4 +1,4 @@
-# Testar o Beamly 0.13.2 no Windows
+# Testar o Beamly 0.14.0 no Windows
 
 Obrigado por ajudar. É a primeira vez que o Beamly roda em um computador Windows de verdade, por isso **é normal encontrar falhas**, e é isso que queremos saber. Leva cerca de 30 minutos.
 
@@ -9,7 +9,8 @@ Obrigado por ajudar. É a primeira vez que o Beamly roda em um computador Window
 - Um computador com Windows 10 ou 11 (64 bits)
 - Um projetor ou uma TV ligada como segunda tela
 - Um celular na mesma rede Wi-Fi
-- O arquivo `Beamly-0.13.2-x64.exe`, que enviamos para você
+- O arquivo `Beamly-0.14.0-x64.exe`, baixado de beamly.live
+- Internet, para pedir a ativação
 
 No Windows, pressione **Windows + P** e escolha **Estender** (não "Duplicar").
 
@@ -22,6 +23,8 @@ Para cada passo, anote **OK**, **Falhou** ou **Não testei**.
 | 1.1 | Abra o arquivo `.exe` | O Windows pode mostrar um aviso azul, porque o app ainda não é assinado. Clique em **Mais informações** → **Executar assim mesmo** | |
 | 1.2 | Siga a instalação | Termina sem erros | |
 | 1.3 | Abra o Beamly | A janela abre, com texto legível e nada cortado nem sobreposto | |
+| 1.4 | Em **Solicitar ativação**, preencha os dados e clique em **Enviar pedido** | No topo aparece "Pedido enviado". Já dá para preparar o culto | |
+| 1.5 | Quando avisarmos que o pedido foi aceito, clique em **Verificar agora** | O aviso some e já é possível projetar | |
 
 ## 2. Preparar e projetar
 

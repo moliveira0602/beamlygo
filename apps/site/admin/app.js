@@ -1,5 +1,5 @@
 'use strict';
-/* global loadClients, clientsView */
+/* global loadClients, clientsView, loadRequests, requestsView */
 /* Painel do Beamly. Tudo o que vem das instalações é texto de terceiros: entra na página só por textContent. */
 
 const cfg = window.BEAMLY_SUPABASE || {};
@@ -17,9 +17,9 @@ const ISSUES = {
 const HEALTH = { ok: 'Saudável', attention: 'Atenção', critical: 'Crítico' };
 const PRESENCE = { online: 'Ligada agora', recent: 'Últimos 7 dias', idle: 'Últimos 30 dias', inactive: 'Sem sinal há 30+ dias' };
 const OS = { win32: 'Windows', darwin: 'macOS', linux: 'Linux' };
-const TITLES = { geral: 'Visão geral', instalacoes: 'Instalações', alertas: 'Alertas', atividade: 'Atividade', clientes: 'Clientes' };
+const TITLES = { geral: 'Visão geral', pedidos: 'Pedidos', instalacoes: 'Instalações', alertas: 'Alertas', atividade: 'Atividade', clientes: 'Clientes' };
 
-const state = { list: [], daily: [], events: [], clients: null, filters: { q: '', health: '', presence: '', platform: '', archived: false }, sort: ['last_seen', -1] };
+const state = { list: [], daily: [], events: [], clients: null, requests: null, filters: { q: '', health: '', presence: '', platform: '', archived: false }, sort: ['last_seen', -1] };
 const $ = (id) => document.getElementById(id);
 
 /** Cria um elemento. Texto entra sempre como nó de texto. */
@@ -67,7 +67,7 @@ async function all(table, order) {
   }
 }
 async function load() {
-  state.clients = await loadClients();
+  [state.clients, state.requests] = await Promise.all([loadClients(), loadRequests()]);
   if (DEMO) return demo();
   const [list, daily, events] = await Promise.all([
     all('installations', 'last_seen'),
@@ -326,7 +326,7 @@ const timeline = (events, withName) => events.length ? h('ul', { className: 'tim
   return h('li', {}, h('time', {}, when(e.at)), withName && i ? h('button', { className: 'link strong', type: 'button', onclick: () => open(i.id) }, name(i)) : null, h('span', {}, describe(e)));
 })) : empty('Sem acontecimentos.');
 
-const VIEWS = { clientes: () => clientsView(), geral: overview, instalacoes: installations, alertas: alerts, atividade: () => [card('Últimos 100 acontecimentos', timeline(state.events, true))] };
+const VIEWS = { pedidos: () => requestsView(), clientes: () => clientsView(), geral: overview, instalacoes: installations, alertas: alerts, atividade: () => [card('Últimos 100 acontecimentos', timeline(state.events, true))] };
 let settle;
 function moveMarker() {
   const link = document.querySelector('nav a[aria-current]');
@@ -344,6 +344,9 @@ function render(animate = false) {
   const count = active().filter((i) => i.health !== 'ok').length;
   $('n-alertas').hidden = !count;
   $('n-alertas').textContent = String(count);
+  const waiting = (state.requests || []).filter((r) => r.status === 'pending').length;
+  $('n-pedidos').hidden = !waiting;
+  $('n-pedidos').textContent = String(waiting);
   entering = animate;
   if (animate) {
     clearTimeout(settle);

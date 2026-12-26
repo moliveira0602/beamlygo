@@ -40,8 +40,11 @@ export function TelemetryPrompt() {
   const t = useT();
   const volunteer = useStore((s) => s.mode === 'volunteer');
   const onAir = useStore((s) => !!s.live?.live);
+  // com um pedido de ativação por decidir, o envio do estado já está explicado no formulário
+  const activating = useStore((s) => s.activation?.required ?? true);
+  const requested = useStore((s) => !!s.activation?.request);
   const [status, setStatus] = useTelemetry();
-  if (!status?.configured || status.decided || volunteer || onAir) return null;
+  if (activating || requested || !status?.configured || status.decided || volunteer || onAir) return null;
   const answer = (yes: boolean) => void telemetryApi.set(yes, false).then(setStatus);
   return (
     <div className="page-card fixed bottom-4 right-4 z-30 max-w-sm shadow-lg" data-testid="telemetry-prompt">

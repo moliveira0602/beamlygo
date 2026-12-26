@@ -11,6 +11,7 @@
 <script src="../assets/vendor/supabase.js" defer></script>
 <script src="config.js" defer></script>
 <script src="clients.js" defer></script>
+<script src="requests.js" defer></script>
 <script src="app.js" defer></script>
 </head>
 <body class="painel">
@@ -19,6 +20,7 @@
   <nav aria-label="Painel">
     <i id="marcador" aria-hidden="true"></i>
     <a href="#geral"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg><span>Visão geral</span></a>
+    <a href="#pedidos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13V5h16v8M4 13h5l1.5 3h3L15 13h5v6H4z"/></svg><span>Pedidos</span><b id="n-pedidos" hidden></b></a>
     <a href="#clientes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20a6 6 0 0 1 12 0M16 5a3.5 3.5 0 0 1 0 6M18 14.5a6 6 0 0 1 3 5.5"/></svg><span>Clientes</span></a>
     <a href="#instalacoes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v11H3zM8 20h8M12 16v4"/></svg><span>Instalações</span></a>
     <a href="#alertas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></svg><span>Alertas</span><b id="n-alertas" hidden></b></a>

@@ -42,9 +42,25 @@ function latest(string $dir): array {
     return array_values($found);
 }
 
+function deliver(string $dir, string $file): never {
+    @set_time_limit(0);
+    while (ob_get_level()) ob_end_clean();
+    header('Content-Type: application/octet-stream');
+    header('Content-Disposition: attachment; filename="' . $file . '"');
+    header('Content-Length: ' . filesize($dir . '/' . $file));
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'HEAD') readfile($dir . '/' . $file);
+    exit;
+}
+
 header('Cache-Control: no-store');
 header('X-Content-Type-Options: nosniff');
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') fail(405, 'Método não permitido.');
+// Download público, a partir da página inicial (?os=windows ou ?os=mac): a app só projeta depois de ativada.
+$method = $_SERVER['REQUEST_METHOD'] ?? '';
+if ($method === 'GET' || $method === 'HEAD') {
+    foreach (latest($dir) as $build) if ($build['os'] === ($_GET['os'] ?? '')) deliver($dir, $build['file']);
+    fail(404, 'Ficheiro indisponível. Escreva para ola@beamly.live.');
+}
+if ($method !== 'POST') fail(405, 'Método não permitido.');
 $token = (string) ($_POST['token'] ?? '');
 if (!preg_match('/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/', $token)) fail(401, 'Inicie sessão de novo.');
 
@@ -61,9 +77,4 @@ if ($status === 401) fail(401, 'A sessão expirou. Volte à página e entre de n
 if (str_contains((string) $reply, 'too_many_downloads')) fail(429, 'Fez muitos downloads seguidos. Tente daqui a uma hora.');
 if ($status !== 201) fail(403, 'A sua conta não tem acesso a downloads. Escreva para ola@beamly.live.');
 
-@set_time_limit(0);
-while (ob_get_level()) ob_end_clean();
-header('Content-Type: application/octet-stream');
-header('Content-Disposition: attachment; filename="' . $file . '"');
-header('Content-Length: ' . filesize($dir . '/' . $file));
-readfile($dir . '/' . $file);
+deliver($dir, $file);

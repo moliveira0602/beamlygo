@@ -4,7 +4,7 @@ import type { Command, LiveState, Moment, PublicSlide, ServerMessage, Brand, Ser
 import { connect, type ConnStatus, type Connection } from '@beamly/ui';
 import { safeStatus } from '@beamly/core';
 import { DEFAULT_BINDINGS, resolveBindings, type Bindings } from '@beamly/ui/shortcuts';
-import { api, ApiError, type DeviceInfo, type LibraryItem, type MediaRow } from './api';
+import { activationApi, api, ApiError, type ActivationStatus, type DeviceInfo, type LibraryItem, type MediaRow } from './api';
 
 export type View = 'services' | 'library' | 'bible' | 'media' | 'devices' | 'profile' | 'settings';
 /** Modo de operação: controla a complexidade da interface (não é uma permissão). */
@@ -42,15 +42,19 @@ interface Store {
   quickFind: boolean;
   quickBible: boolean;
   mode: Mode;
+  /** null enquanto não se sabe */
+  activation: ActivationStatus | null;
+  activationOpen: boolean;
 
   setMode(m: Mode): void;
   setQuickFind(open: boolean): void;
   setQuickBible(open: boolean): void;
+  setActivationOpen(open: boolean): void;
   setView(v: View): void;
   send(cmd: Command): void;
   init(): Promise<void>;
   openService(id: string): Promise<void>;
-  refresh(what?: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs' | 'outline'): Promise<void>;
+  refresh(what?: 'services' | 'slides' | 'library' | 'media' | 'devices' | 'safe' | 'moments' | 'bible' | 'songs' | 'outline' | 'activation'): Promise<void>;
   /** corre uma ação destrutiva; se o servidor a recusar por Safe Mode, avisa em vez de falhar em silêncio */
   guarded(fn: () => Promise<unknown>): Promise<boolean>;
   setLocale(l: Locale): Promise<void>;
@@ -72,12 +76,13 @@ export const useBible = () => useStore((s) => s.brand?.bible ?? true);
 export const useStore = create<Store>((set, get) => ({
   view: 'services', status: 'connecting', live: null, liveSlide: null, previewSlide: null, recoverySlide: null,
   services: [], serviceId: null, slides: [], moments: [], library: [], songs: [], media: [], devices: [], timers: [], timersAt: 0, bindings: DEFAULT_BINDINGS,
-  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, outlineTick: 0, brand: null, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(),
+  locale: detectLocale(navigator.languages ?? [navigator.language]), margin: 0, outlineTick: 0, brand: null, toast: null, safeManual: false, quickFind: false, quickBible: false, mode: loadMode(), activation: null, activationOpen: false,
 
   setMode: (mode) => { localStorage.setItem('beamly.mode', mode); set(mode === 'volunteer' ? { mode, view: 'services', quickFind: false } : { mode }); },
   setView: (view) => set({ view }),
   setQuickFind: (quickFind) => set({ quickFind }),
   setQuickBible: (quickBible) => set({ quickBible }),
+  setActivationOpen: (activationOpen) => set({ activationOpen }),
   send: (cmd) => conn?.send(cmd),
   notify: (toast) => { set({ toast }); setTimeout(() => get().toast === toast && set({ toast: null }), 3500); },
 
@@ -104,12 +109,15 @@ export const useStore = create<Store>((set, get) => ({
           set({ timers: msg.timers, timersAt: Date.now() });
         } else if (msg.type === 'changed') {
           void get().refresh(msg.what);
+        } else if (msg.type === 'nack' && msg.code === 'not_activated') {
+          get().notify(translate(get().locale, 'act.blocked', undefined, get().brand?.kind));
+          if (get().activation?.status === 'none') set({ activationOpen: true });
         } else if (msg.type === 'nack' && msg.code !== 'start_of_service' && msg.code !== 'end_of_service') {
           get().notify(`${msg.code}`);
         }
       },
     });
-    await Promise.all([get().refresh('services'), get().refresh('library'), get().refresh('songs'), get().refresh('media'), get().refresh('devices'), get().refresh('safe')]);
+    await Promise.all([get().refresh('services'), get().refresh('library'), get().refresh('songs'), get().refresh('media'), get().refresh('devices'), get().refresh('safe'), get().refresh('activation')]);
   },
 
   async refresh(what) {
@@ -124,6 +132,7 @@ export const useStore = create<Store>((set, get) => ({
     if (all || what === 'media') jobs.push(api.media().then((media) => set({ media })));
     if (all || what === 'devices') jobs.push(api.devices().then((devices) => set({ devices })));
     if (all || what === 'safe') jobs.push(api.safe().then((s) => set({ safeManual: s.manual })));
+    if (all || what === 'activation') jobs.push(activationApi.get().then((activation) => set({ activation })));
     await Promise.allSettled(jobs);
   },
 

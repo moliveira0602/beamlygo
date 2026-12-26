@@ -21,6 +21,12 @@ Ver a política de privacidade do site. As apps só podem chamar `report_status`
 - A chave publicável é pública: alguém pode registar instalações falsas. Há um limite de 30 registos novos por hora (5 por endereço) e pode apagá-las no painel. Os downloads estão limitados a 20 por hora e por conta. Ambos os limites vêm de `migrations/20261227000000_limites.sql` (executar no SQL Editor, depois das outras).
 - "Ligada agora" significa que houve um envio nos últimos 15 minutos (a app envia de 10 em 10).
 
+## Ativação das instalações
+
+1. No **SQL Editor**, execute `migrations/20261228000000_ativacao.sql` (uma vez, depois das outras).
+2. A app pede a ativação com `request_activation` e pergunta pela resposta com `activation_status`. O aviso por email sai de `apps/site/ativacao.php` (o endereço do site está em `config.public.json`, campo `site`).
+3. Aceite ou negue no separador **Pedidos** do painel. Uma instalação ativada nunca volta a bloquear.
+
 ## Área de cliente (convites e downloads)
 
 1. No **SQL Editor**, execute `migrations/20261226000000_area_cliente.sql` (uma vez).

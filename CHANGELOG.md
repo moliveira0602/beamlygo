@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0 — 2026-12-26
+
+- **Ativação:** uma instalação nova pede a ativação na primeira abertura. Enquanto espera, prepara cultos, letras e Bíblia; projetar fica disponível quando o pedido for aceite. Depois de ativada, funciona sem internet e não volta a bloquear. As instalações já em uso continuam ativas sem pedir nada.
+- **Site:** download para Windows e Mac na página inicial, sem conta.
+- **Painel:** separador **Pedidos**, com Aceitar e Negar, e aviso por email em cada pedido novo. As igrejas aceites aparecem em **Clientes**.
+- **Privacidade:** a política explica os dados do pedido e o estado técnico enviado depois da ativação.
+
 ## 0.13.2 — 2026-12-25
 
 ### Segurança
