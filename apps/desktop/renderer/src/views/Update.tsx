@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react';
-import { Download } from 'lucide-react';
 import { useStore, useT } from '../store';
-import { Ic } from '../ui';
+import { Modal } from '../ui';
 
 const EVERY = 6 * 60 * 60_000;
 
-/** Faixa no topo quando há uma versão nova. Nada é descarregado sem carregar no botão. */
+/**
+ * Janela ao centro quando há uma versão nova. Nada é descarregado sem carregar no botão.
+ * Nunca aparece com conteúdo no ecrã (taparia os comandos a meio de um culto), nem por cima do pedido de ativação ou da visita.
+ */
 export function Update() {
   const t = useT();
-  const notify = useStore((s) => s.notify);
+  const onAir = useStore((s) => !!(s.live?.live || s.live?.overlay));
+  const otherOpen = useStore((s) => s.activationOpen || s.tourOpen);
   const [update, setUpdate] = useState<{ version: string; canInstall: boolean } | null>(null);
   const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<'upd.onAir' | 'upd.failed' | null>(null);
 
   useEffect(() => {
     const ask = () => void window.beamly?.update.check().then(setUpdate);
@@ -20,19 +24,26 @@ export function Update() {
     return () => clearInterval(timer);
   }, []);
 
-  if (!update || hidden) return null;
+  if (!update) return null;
   const install = async () => {
-    setBusy(true);
+    setBusy(true); setProblem(null);
     const result = await window.beamly!.update.install();
-    if (result === 'on_air') notify(t('upd.onAir'));
-    if (result === 'failed') notify(t('upd.failed'));
+    if (result === 'on_air') setProblem('upd.onAir');
+    if (result === 'failed') setProblem('upd.failed');
+    if (result === 'opened') setHidden(true);
     if (result !== 'ok') setBusy(false); // com 'ok' a app fecha-se para instalar
   };
+  // enquanto descarrega, a janela não se fecha
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel-2 px-4 py-2 text-sm" role="status" data-testid="update-bar">
-      <span className="flex min-w-0 flex-1 items-center gap-2"><Ic icon={Download} /><span>{t(busy && update.canInstall ? 'upd.downloading' : update.canInstall ? 'upd.available' : 'upd.manual', { v: update.version })}</span></span>
-      <button className="btn" disabled={busy} onClick={() => setHidden(true)}>{t('upd.later')}</button>
-      <button className="btn btn-primary" disabled={busy} data-testid="update-now" onClick={() => void install()}>{t(update.canInstall ? 'upd.now' : 'upd.get')}</button>
-    </div>
+    <Modal open={!hidden && !otherOpen && (busy || !onAir)} onOpenChange={(open) => { if (!open && !busy) setHidden(true); }} title={t('upd.title')} sticky width={440}>
+      <div data-testid="update-popup">
+        <p className="text-sm text-muted" role="status">{t(busy && update.canInstall ? 'upd.downloading' : update.canInstall ? 'upd.available' : 'upd.manual', { v: update.version })}</p>
+        {problem && <p className="mt-2 text-sm text-warn" role="alert">{t(problem)}</p>}
+        <div className="mt-4 flex justify-end gap-2">
+          <button className="btn" disabled={busy} onClick={() => setHidden(true)}>{t('upd.later')}</button>
+          <button className="btn btn-primary" disabled={busy} data-testid="update-now" onClick={() => void install()}>{t(update.canInstall ? 'upd.now' : 'upd.get')}</button>
+        </div>
+      </div>
+    </Modal>
   );
 }

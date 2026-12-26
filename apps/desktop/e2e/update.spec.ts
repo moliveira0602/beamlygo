@@ -23,10 +23,11 @@ test('atualização: a app avisa que há uma versão nova', async () => {
     const find = () => app.windows().find((w) => w.url().includes('/studio/'));
     await expect.poll(() => !!find(), { timeout: 30_000 }).toBe(true);
     const studio = find()!;
-    await expect(studio.getByTestId('update-bar')).toContainText('99.0.0');
+    await expect(studio.getByTestId('update-popup')).toContainText('99.0.0');
+    await expect(studio.locator('#boot')).toHaveCount(0, { timeout: 10_000 });
     if (process.env.BEAMLY_SHOTS) await studio.screenshot({ path: join(process.env.BEAMLY_SHOTS, 'update.png') });
-    await studio.getByTestId('update-bar').getByRole('button', { name: 'Mais tarde' }).click();
-    await expect(studio.getByTestId('update-bar')).toBeHidden();
+    await studio.getByTestId('update-popup').getByRole('button', { name: 'Mais tarde' }).click();
+    await expect(studio.getByTestId('update-popup')).toBeHidden();
     expect(asked).toEqual(['/download.php?latest=1']);
   } finally {
     await app.close();

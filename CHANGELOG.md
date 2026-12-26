@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.4 — 2026-12-26
+
+- **Aviso de atualização:** passa a ser uma janela ao centro. Não aparece com conteúdo no ecrã.
+
 ## 0.17.3 — 2026-12-26
 
 - Versão sem alterações de funcionalidades, para testar a atualização silenciosa no Windows.
