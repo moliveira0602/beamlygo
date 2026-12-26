@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.1 — 2026-12-26
+
+- Versão sem alterações de funcionalidades, para testar a atualização a partir da app.
+
 ## 0.17.0 — 2026-12-26
 
 - **Aviso de atualização:** quando há uma versão nova, aparece uma faixa no topo da app. No Windows, **Atualizar** descarrega o instalador, confirma o ficheiro e abre-o; no Mac, abre o download. Nunca com conteúdo no ecrã.

@@ -1,4 +1,4 @@
-# Testar o Beamly 0.17.0 no Windows
+# Testar o Beamly 0.17.1 no Windows
 
 Obrigado por ajudar. É a primeira vez que o Beamly roda em um computador Windows de verdade, por isso **é normal encontrar falhas**, e é isso que queremos saber. Leva cerca de 30 minutos.
 
@@ -9,7 +9,7 @@ Obrigado por ajudar. É a primeira vez que o Beamly roda em um computador Window
 - Um computador com Windows 10 ou 11 (64 bits)
 - Um projetor ou uma TV ligada como segunda tela
 - Um celular na mesma rede Wi-Fi
-- O arquivo `Beamly-0.17.0-x64.exe`, baixado de beamly.live
+- O arquivo `Beamly-0.17.1-x64.exe`, baixado de beamly.live
 - Internet, para pedir a ativação
 
 No Windows, pressione **Windows + P** e escolha **Estender** (não "Duplicar").
