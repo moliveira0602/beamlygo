@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.17.3 — 2026-12-26
+
+- Versão sem alterações de funcionalidades, para testar a atualização silenciosa no Windows.
+
 ## 0.17.2 — 2026-12-26
 
 - **Bloqueio total:** uma instalação bloqueada mostra apenas o ecrã de bloqueio; o servidor local recusa alterações e comandos. Nada é apagado.

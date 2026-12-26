@@ -90,7 +90,7 @@ html = f"""<!doctype html>
 <meta property="og:title" content="Beamly | Software de apresentação para igrejas">
 <meta property="og:description" content="Letras, Bíblia, ecrãs de palco e comando pelo telemóvel, a funcionar sem internet.">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Beamly","url":"https://beamly.live/","image":"https://beamly.live/assets/og.jpg","applicationCategory":"MultimediaApplication","operatingSystem":"macOS","softwareVersion":"0.17.2","inLanguage":"pt-PT","description":"Software de apresentação para igrejas: letras, Bíblia, ecrãs de palco e comando pelo telemóvel, a funcionar sem internet."}}</script>
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Beamly","url":"https://beamly.live/","image":"https://beamly.live/assets/og.jpg","applicationCategory":"MultimediaApplication","operatingSystem":"macOS","softwareVersion":"0.17.3","inLanguage":"pt-PT","description":"Software de apresentação para igrejas: letras, Bíblia, ecrãs de palco e comando pelo telemóvel, a funcionar sem internet."}}</script>
 <meta name="theme-color" content="#070B0A">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -203,13 +203,13 @@ html = f"""<!doctype html>
 
 <section class="block" id="tudo">
   <h2 data-reveal="text">Tudo o que o Beamly faz</h2>
-  <p class="sub" data-reveal="fade">Versão 0.17.2, em testes.</p>
+  <p class="sub" data-reveal="fade">Versão 0.17.3, em testes.</p>
   <div class="all" data-reveal="group">{"".join(f'<div><h3><button type="button" class="with-ic ac">{ic(g)}{t}</button></h3><ul class="ticks">{li(i)}</ul></div>' for g,(t,i) in zip(["preparar","projecao","palco","escudo"],groups))}</div>
 </section>
 
 <section class="block baixar" id="descarregar">
   <h2 data-reveal="text">Descarregar o Beamly</h2>
-  <p class="sub" data-reveal="fade">Versão 0.17.2, em testes e sem custo. Instale no computador que usa no culto.</p>
+  <p class="sub" data-reveal="fade">Versão 0.17.3, em testes e sem custo. Instale no computador que usa no culto.</p>
   <div class="dl-grelha" data-reveal="group">
     <div class="dl"><h3>{ic("janela")}Windows</h3><p>Windows 10 ou 11, 64 bits. Experimente antes de um culto.</p>{btn("Descarregar para Windows", "download.php?os=windows", extra="download")}
       <details><summary>O Windows mostra um aviso?</summary><p>O instalador ainda não tem assinatura digital, por isso o Windows pode dizer que não reconhece a aplicação. Se o descarregou de beamly.live, escolha <b>Mais informações</b> e depois <b>Executar mesmo assim</b>.</p></details></div>
@@ -245,7 +245,7 @@ html = f"""<!doctype html>
       <div class="brand"><img src="assets/logo.svg" alt="Beamly" width="132" height="36"><p><b>Servindo quem serve.</b>Software de apresentação para igrejas: letras, Bíblia, palco e comando remoto no computador da igreja.</p>{btn("Descarregar", "#descarregar")}</div>
       <nav aria-label="Produto"><h2>Produto</h2><a href="#telemovel">Comando pelo telemóvel</a><a href="#funcionalidades">Funcionalidades</a><a href="#ecras">Central de telas</a><a href="#tudo">Tudo incluído</a><a href="#descarregar">Descarregar</a></nav>
       <nav aria-label="Para a equipa"><h2>Para a equipa</h2><a href="#modos">Voluntário e Operador</a><a href="#perguntas">Perguntas frequentes</a><a href="#participar" data-form>Falar connosco</a><a href="mailto:ola@beamly.live">ola@beamly.live</a></nav>
-      <div><h2>Estado</h2><ul class="status"><li>{ic("versao")}Versão 0.17.2, em testes</li><li>{ic("computador")}macOS (Apple Silicon)</li><li>{ic("janela")}Windows 10 e 11</li><li>{ic("offline")}Funciona sem internet</li></ul></div>
+      <div><h2>Estado</h2><ul class="status"><li>{ic("versao")}Versão 0.17.3, em testes</li><li>{ic("computador")}macOS (Apple Silicon)</li><li>{ic("janela")}Windows 10 e 11</li><li>{ic("offline")}Funciona sem internet</li></ul></div>
     </div>
     <div class="foot-bottom"><div class="legal-group"><p>© 2026 Beamly. Todos os direitos reservados.</p><details class="credits"><summary>Créditos</summary><p>Bíblias incluídas: Almeida 1911 (domínio público) e Bíblia Livre (CC BY 4.0: Diego Santos, Mario Sérgio e Marco Teles). Fotografias: Pexels.</p></details><a href="privacidade.html">Privacidade</a></div><p class="gloria">Feito para a glória de Deus.</p></div>
   </div>
