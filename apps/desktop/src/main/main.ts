@@ -1,5 +1,5 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, safeStorage, session, shell, utilityProcess, type UtilityProcess } from 'electron';
-import { chmodSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { DEFAULT_BINDINGS, isValidComboKey, resolveBindings } from '@beamly/ui/shortcuts';
 import { openLpToBeamlyJson, OpenLpError } from './openlp';
@@ -8,6 +8,8 @@ import { LOCAL_STAGE_NAME, STAGE_LAYOUT_IDS } from '@beamly/core';
 import { hardenWebContents, loadBounds, lockDownSession, Outputs, SCREEN_ROLES, type ScreenRole, saveBounds, StageWindow } from './windows';
 import { sameOrigin } from './urls';
 import { safeExternalUrl } from './external';
+import { fetchInstaller, findUpdate, type Update } from './update';
+import supabase from '../../../../supabase/config.public.json';
 
 app.setName('Beamly');
 const DATA_DIR = process.env.BEAMLY_DATA_DIR || join(app.getPath('appData'), 'Beamly');
@@ -164,6 +166,8 @@ function registerIpc() {
     if (safe) await shell.openExternal(safe);
     return !!safe;
   });
+  ipcMain.handle('update:check', (e) => (trusted(e) ? checkUpdate() : null));
+  ipcMain.handle('update:install', (e) => (trusted(e) ? installUpdate() : 'failed'));
   ipcMain.handle('outputs:list', (e) => (trusted(e) ? outputs.list() : []));
   ipcMain.handle('outputs:open', (e, id) => { if (trusted(e) && isId(id)) outputs.open(id); });
   ipcMain.handle('outputs:test', (e, id) => { if (trusted(e) && isId(id)) outputs.open(id, true); });
@@ -207,6 +211,37 @@ function registerIpc() {
   ipcMain.handle('stage:state', (e) => (trusted(e) ? { open: stageWin.isOpen, layout: stageWin.currentLayout } : { open: false, layout: 'presenter' }));
   ipcMain.handle('stage:layout', (e, layout) => { if (trusted(e) && typeof layout === 'string' && (STAGE_LAYOUT_IDS as string[]).includes(layout)) stageWin.setLayout(layout); });
   ipcMain.handle('outputs:margin', (e, pct) => { if (trusted(e) && typeof pct === 'number' && pct >= 0 && pct <= 20) { outputs.margin = pct; outputs.reloadAll(); } });
+}
+
+// ───────────── Atualização ─────────────
+// Nos testes automáticos nunca se fala com o site real.
+const UPDATE_SITE = IS_TEST ? process.env.BEAMLY_E2E_SITE ?? '' : supabase.site;
+const UPDATE_OS = process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : '';
+let update: Update | null = null;
+
+async function checkUpdate() {
+  update = UPDATE_SITE && UPDATE_OS ? await findUpdate(UPDATE_SITE, UPDATE_OS, app.getVersion()) : null;
+  // no Mac, instalar por cima sem assinatura da Apple não é possível: abre-se o download
+  return update && { version: update.version, canInstall: UPDATE_OS === 'windows' && !!update.sha256 };
+}
+async function installUpdate(): Promise<'ok' | 'opened' | 'on_air' | 'failed'> {
+  if (!update) return 'failed';
+  try {
+    if (UPDATE_OS !== 'windows' || !update.sha256) {
+      await shell.openExternal(`${UPDATE_SITE}/download.php?os=${UPDATE_OS}`);
+      return 'opened';
+    }
+    // nunca a meio de um culto, nem se este começar durante o download
+    if ((await safeStatus())?.active) return 'on_air';
+    const file = await fetchInstaller(UPDATE_SITE, UPDATE_OS, update, mkdtempSync(join(app.getPath('temp'), 'beamly-update-')));
+    if ((await safeStatus())?.active) return 'on_air';
+    if (await shell.openPath(file)) return 'failed';
+    app.quit();
+    return 'ok';
+  } catch (e) {
+    console.warn(`[beamly] atualização falhou: ${e}`);
+    return 'failed';
+  }
 }
 
 /** Atalho global: funciona mesmo que a janela de projeção cubra o Studio (um só monitor). */

@@ -26,6 +26,11 @@ export interface BeamlyBridge {
     setMargin(pct: number): Promise<void>;
     onChange(cb: () => void): () => void;
   };
+  update: {
+    /** versão nova disponível; canInstall: a app descarrega e abre o instalador */
+    check(): Promise<{ version: string; canInstall: boolean } | null>;
+    install(): Promise<'ok' | 'opened' | 'on_air' | 'failed'>;
+  };
   bible: {
     /** abre o diálogo de ficheiros, lê e analisa a Bíblia no servidor local; devolve só o resumo */
     pick(): Promise<BiblePick>;

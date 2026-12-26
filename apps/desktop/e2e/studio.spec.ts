@@ -58,7 +58,7 @@ test('fluxo completo: criar culto, projetar, segurança do renderer e recuperaç
   expect(probe.require).toBe('undefined');
   expect(probe.process).toBe('undefined');
   expect(probe.cookie).not.toContain('beamly_token'); // httpOnly: JS não lê o token
-  expect(probe.api).toEqual(['bible', 'dataDir', 'onShortcut', 'openExternal', 'outputs', 'platform', 'setProjectionKey', 'stage', 'version']);
+  expect(probe.api).toEqual(['bible', 'dataDir', 'onShortcut', 'openExternal', 'outputs', 'platform', 'setProjectionKey', 'stage', 'update', 'version']);
 
   // ── Preloader: aparece no arranque e sai quando os dados chegam (nunca fica a tapar a app) ──
   await expect(studio.locator('#boot')).toHaveCount(0, { timeout: 8000 });

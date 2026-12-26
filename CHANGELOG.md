@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.0 — 2026-12-26
+
+- **Aviso de atualização:** quando há uma versão nova, aparece uma faixa no topo da app. No Windows, **Atualizar** descarrega o instalador, confirma o ficheiro e abre-o; no Mac, abre o download. Nunca com conteúdo no ecrã.
+- **Privacidade:** a política explica a consulta de versões ao beamly.live.
+
 ## 0.16.1 — 2026-12-26
 
 - **Bloqueio imediato:** a app confirma o acesso a cada 15 segundos e, se for bloqueada, limpa o ecrã mesmo a meio de um culto.

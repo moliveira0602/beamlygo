@@ -36,7 +36,9 @@ function latest(string $dir): array {
         if (!preg_match('/^Beamly-(\d+\.\d+\.\d+)-(x64\.exe|arm64\.dmg)$/', basename($path), $m)) continue;
         $os = $m[2] === 'x64.exe' ? 'windows' : 'mac';
         if (!isset($found[$os]) || version_compare($m[1], $found[$os]['version'], '>')) {
-            $found[$os] = ['os' => $os, 'version' => $m[1], 'file' => basename($path), 'size' => filesize($path)];
+            // o publish-installers.sh grava o SHA-256 ao lado; a app confirma-o antes de instalar
+            $sum = trim((string) @file_get_contents($path . '.sha256'));
+            $found[$os] = ['os' => $os, 'version' => $m[1], 'file' => basename($path), 'size' => filesize($path), 'sha256' => preg_match('/^[0-9a-f]{64}$/', $sum) ? $sum : null];
         }
     }
     return array_values($found);
@@ -57,6 +59,10 @@ header('X-Content-Type-Options: nosniff');
 // Download público, a partir da página inicial (?os=windows ou ?os=mac): a app só projeta depois de ativada.
 $method = $_SERVER['REQUEST_METHOD'] ?? '';
 if ($method === 'GET' || $method === 'HEAD') {
+    if (isset($_GET['latest'])) { // a app pergunta se há versão nova
+        header('Content-Type: application/json');
+        exit(json_encode(latest($dir)));
+    }
     foreach (latest($dir) as $build) if ($build['os'] === ($_GET['os'] ?? '')) deliver($dir, $build['file']);
     fail(404, 'Ficheiro indisponível. Escreva para ola@beamly.live.');
 }

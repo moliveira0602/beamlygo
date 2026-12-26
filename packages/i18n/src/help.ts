@@ -86,7 +86,7 @@ const ptPT: Texts = {
   locked: ['Porque não consigo apagar nem mudar definições?', 'O [[safe.off]] está ligado. Liga-se sozinho enquanto há algo no ecrã, para evitar acidentes.\nClique em [[live.stop]] e, se o ligou à mão, desligue-o na barra lateral.', 'bloqueado cadeado modo seguro eliminar cinzento desativado'],
   crash: ['E se o computador se desligar a meio do culto?', 'Abra o Beamly outra vez. Ele mostra o que estava no ar e pergunta se quer retomar. O ecrã fica preto até decidir, e nada do que gravou se perde.', 'fechou bloqueou falhou recuperar reiniciar luz energia retomar'],
   data: ['Onde ficam os meus dados? Como faço uma cópia?', 'Tudo fica neste computador, na [[set.data]] indicada em [[nav.settings]]. Para fazer uma cópia de segurança, feche o Beamly e copie essa pasta para uma pen ou um disco externo.', 'backup guardar cópia segurança pasta privacidade trocar computador'],
-  update: ['Como atualizo o Beamly?', 'Veja a sua versão em [[nav.settings]]. Descarregue a mais recente em beamly.live, feche a app e instale por cima. Os cultos, as letras e as definições mantêm-se.', 'versão nova atualização instalar descarregar'],
+  update: ['Como atualizo o Beamly?', 'Quando houver uma versão nova, aparece um aviso no topo: clique no botão para atualizar. Também pode descarregá-la em beamly.live e instalar por cima. A sua versão está em [[nav.settings]]. Os cultos, as letras e as definições mantêm-se.', 'versão nova atualização instalar descarregar'],
   language: ['Como mudo o idioma?', 'Em [[nav.settings]], escolha em [[set.language]]. Há português de Portugal e do Brasil, inglês e espanhol.', 'língua português inglês espanhol brasil traduzir'],
 };
 
@@ -125,7 +125,7 @@ const ptBR: Texts = {
   locked: ['Por que não consigo apagar nem mudar configurações?', 'O [[safe.off]] está ligado. Ele se liga sozinho enquanto há algo na tela, para evitar acidentes.\nClique em [[live.stop]] e, se você ligou à mão, desligue na barra lateral.', 'bloqueado cadeado modo seguro excluir cinza desativado'],
   crash: ['E se o computador desligar no meio do culto?', 'Abra o Beamly de novo. Ele mostra o que estava no ar e pergunta se você quer retomar. A tela fica preta até você decidir, e nada do que foi salvo se perde.', 'fechou travou falhou recuperar reiniciar luz energia retomar'],
   data: ['Onde ficam os meus dados? Como faço uma cópia?', 'Tudo fica neste computador, na [[set.data]] indicada em [[nav.settings]]. Para fazer uma cópia de segurança, feche o Beamly e copie essa pasta para um pen drive ou HD externo.', 'backup salvar cópia segurança pasta privacidade trocar computador'],
-  update: ['Como atualizo o Beamly?', 'Veja a sua versão em [[nav.settings]]. Baixe a mais recente em beamly.live, feche o app e instale por cima. Os cultos, as letras e as configurações continuam.', 'versão nova atualização instalar baixar'],
+  update: ['Como atualizo o Beamly?', 'Quando houver uma versão nova, aparece um aviso no topo: clique no botão para atualizar. Também pode baixá-la em beamly.live e instalar por cima. A sua versão está em [[nav.settings]]. Os cultos, as letras e as configurações continuam.', 'versão nova atualização instalar baixar'],
   language: ['Como mudo o idioma?', 'Em [[nav.settings]], escolha em [[set.language]]. Há português do Brasil e de Portugal, inglês e espanhol.', 'língua português inglês espanhol brasil traduzir'],
 };
 

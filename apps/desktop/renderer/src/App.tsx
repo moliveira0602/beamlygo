@@ -15,6 +15,7 @@ import { SettingsView } from './views/Settings';
 import { Activation } from './views/Activation';
 import { Help } from './views/Help';
 import { TopBar } from './views/TopBar';
+import { Update } from './views/Update';
 import { Tour } from './views/Tour';
 import { TelemetryPrompt } from './views/Telemetry';
 
@@ -83,6 +84,7 @@ export function App() {
       <main className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         <Activation />
+        <Update />
         <ExtraBar />
         <div className="flex min-h-0 min-w-0 flex-1">
         {view === 'services' && <ServicesView />}

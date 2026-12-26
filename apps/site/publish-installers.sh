@@ -15,5 +15,7 @@ ssh -p "$PORT" -o BatchMode=yes "$HOST" 'mkdir -p ~/beamly-downloads && chmod 75
 for f in "${FILES[@]}"; do
   # envia com outro nome e só depois troca, para ninguém descarregar um ficheiro a meio
   scp -P "$PORT" -o BatchMode=yes "$f" "$HOST:beamly-downloads/.$f.parte"
+  sum=$(shasum -a 256 "$f" | cut -d' ' -f1)
+  ssh -p "$PORT" -o BatchMode=yes "$HOST" "echo $sum > ~/beamly-downloads/$f.sha256"
   ssh -p "$PORT" -o BatchMode=yes "$HOST" "mv ~/beamly-downloads/.$f.parte ~/beamly-downloads/$f && ls -l ~/beamly-downloads/$f"
 done
