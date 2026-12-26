@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Ban, KeyRound } from 'lucide-react';
+import { KeyRound } from 'lucide-react';
 import { activationApi, ApiError, type ActivationForm } from '../api';
 import { useStore, useT } from '../store';
 import { Ic, Modal } from '../ui';
@@ -28,19 +28,6 @@ export function Activation() {
   }, [status, notify, setOpen, t]);
   useEffect(() => { if (open) { setForm(activation?.request ?? EMPTY); setError(''); } }, [open, activation?.request]);
 
-  if (activation?.blocked) {
-    const recheck = async () => {
-      setBusy(true);
-      try { await activationApi.check(); await refresh('activation'); } catch { notify(t('act.offline')); }
-      setBusy(false);
-    };
-    return (
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-panel-2 px-4 py-2 text-sm" role="alert" data-testid="blocked-bar">
-        <span className="flex min-w-0 flex-1 items-center gap-2"><Ic icon={Ban} /><span>{t('block.bar')}</span></span>
-        <button className="btn" disabled={busy} onClick={() => void recheck()}>{t('act.check')}</button>
-      </div>
-    );
-  }
   if (!activation?.required) return null;
   const failed = (e: unknown) => t(e instanceof ApiError && e.code === 'try_later' ? 'act.later' : 'act.offline');
   const submit = async (e: FormEvent) => {

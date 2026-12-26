@@ -36,7 +36,8 @@ const call = async (method: string, path = '', body?: unknown) => {
 function project() {
   const s = srv.db.listServices()[0] ?? srv.db.createService('Domingo');
   if (!srv.db.listSlides(s.id).length) srv.db.addSlides(s.id, [{ kind: 'song', title: 'A', text: 'x', reference: null, groupLabel: null, backgroundMediaId: null } as never]);
-  expect(srv.live.execute('operator', { type: 'service.load', serviceId: s.id }).ok).toBe(true);
+  const loaded = srv.live.execute('operator', { type: 'service.load', serviceId: s.id });
+  if (!loaded.ok) return loaded; // bloqueada: nem abrir o culto
   expect(srv.live.execute('operator', { type: 'preview.select', slideId: srv.db.listSlides(s.id)[0]!.id }).ok).toBe(true);
   return srv.live.execute('operator', { type: 'live.take' });
 }
@@ -96,7 +97,8 @@ describe('ativação', () => {
     await call('POST', '', form);
     block = true;
     expect((await call('POST', '/check')).body).toMatchObject({ blocked: true });
-    expect(project()).toEqual({ ok: false, code: 'access_blocked' });
+    const write = () => fetch(`${srv.url}/api/services`, { method: 'POST', headers: { authorization: `Bearer ${op}`, 'content-type': 'application/json' }, body: '{"name":"x"}' });
+    expect((await write()).status).toBe(403);
     await srv.close(); offline = true; await boot();
     expect((await call('GET')).body.blocked).toBe(true);
     expect(project()).toEqual({ ok: false, code: 'access_blocked' });

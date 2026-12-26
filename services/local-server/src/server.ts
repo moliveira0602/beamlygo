@@ -100,6 +100,11 @@ export async function startLocalServer(opts: LocalServerOptions): Promise<LocalS
     // Pedidos vindos da rede: só a superfície do Remote/Display (allowlist), nunca a gestão.
     if (isLan(req) && !isLanAllowedRoute(req.method, req.url.split('?')[0]!)) return reply.code(403).send({ error: 'lan_forbidden' });
   });
+  // Bloqueada no painel: o servidor local não aceita alterações de ninguém (só perguntar se já foi desbloqueada).
+  app.addHook('onRequest', async (req, reply) => {
+    if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS' || req.url.startsWith('/api/activation')) return;
+    if (activation.blocked()) return reply.code(403).send({ error: 'access_blocked' });
+  });
   app.addHook('onSend', async (_req, reply, payload) => {
     const type = String(reply.getHeader('content-type') ?? '');
     if (type.startsWith('text/html')) reply.header('Content-Security-Policy', buildCsp(_req.headers.host));

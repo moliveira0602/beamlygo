@@ -1,4 +1,5 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, safeStorage, session, shell, utilityProcess, type UtilityProcess } from 'electron';
+import { spawn } from 'node:child_process';
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { DEFAULT_BINDINGS, isValidComboKey, resolveBindings } from '@beamly/ui/shortcuts';
@@ -224,6 +225,15 @@ async function checkUpdate() {
   // no Mac, instalar por cima sem assinatura da Apple não é possível: abre-se o download
   return update && { version: update.version, canInstall: UPDATE_OS === 'windows' && !!update.sha256 };
 }
+/** Instala sem janelas por cima da instalação atual e volta a abrir a app (opções do instalador NSIS do electron-builder). */
+function runSilently(file: string): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, ['--updated', '/S', '--force-run'], { detached: true, stdio: 'ignore' });
+    child.once('error', reject);
+    child.once('spawn', () => { child.unref(); resolve(); });
+  });
+}
+
 async function installUpdate(): Promise<'ok' | 'opened' | 'on_air' | 'failed'> {
   if (!update) return 'failed';
   try {
@@ -235,7 +245,7 @@ async function installUpdate(): Promise<'ok' | 'opened' | 'on_air' | 'failed'> {
     if ((await safeStatus())?.active) return 'on_air';
     const file = await fetchInstaller(UPDATE_SITE, UPDATE_OS, update, mkdtempSync(join(app.getPath('temp'), 'beamly-update-')));
     if ((await safeStatus())?.active) return 'on_air';
-    if (await shell.openPath(file)) return 'failed';
+    await runSilently(file);
     app.quit();
     return 'ok';
   } catch (e) {

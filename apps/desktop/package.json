@@ -1,6 +1,6 @@
 {
   "name": "@beamly/desktop",
-  "version": "0.17.1",
+  "version": "0.17.2",
   "private": true,
   "type": "module",
   "description": "Beamly Studio — produção de cultos e projeção",

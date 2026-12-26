@@ -91,9 +91,19 @@ test('ativação: o pedido é enviado, só projeta depois de aceite', async () =
 
     // bloqueada no painel: sem tocar em nada, o ecrã é limpo e aparece o aviso
     blocked = true;
-    await expect(studio.getByTestId('blocked-bar')).toContainText('foi bloqueado', { timeout: 30_000 });
+    await expect(studio.getByTestId('blocked-screen')).toContainText('foi bloqueado', { timeout: 30_000 });
+    await expect(studio.getByTestId('nav-services')).toHaveCount(0);
     await expect.poll(live).toBeNull();
     await shot('blocked');
+    await studio.keyboard.press('ArrowRight');
+    await studio.keyboard.press('Meta+k');
+    await expect(studio.getByRole('dialog')).toHaveCount(0);
+    expect(await live()).toBeNull();
+
+    // desbloqueada: a app volta sozinha
+    blocked = false;
+    await studio.getByTestId('blocked-check').click();
+    await expect(studio.getByTestId('nav-services')).toBeVisible();
   } finally {
     await app.close();
     cloud.close();

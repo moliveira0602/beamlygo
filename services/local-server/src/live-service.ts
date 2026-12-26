@@ -321,6 +321,7 @@ export class LiveService {
   /** Executa um comando com verificação de permissão pelo papel (nunca só na UI). */
   execute(role: Role, command: Command): { ok: true } | { ok: false; code: string } {
     if (!ROLE_COMMANDS[role].includes(command.type)) return { ok: false, code: 'forbidden' };
+    if (this.locked() === 'access_blocked') return { ok: false, code: 'access_blocked' };
     if (command.type === 'timer.start' || command.type === 'timer.pause' || command.type === 'timer.reset') {
       // Cronómetros não tocam no estado do ar: não passam pelo redutor nem pelo Safe Mode.
       const done = command.type === 'timer.start' ? this.timers.start(command.id) : command.type === 'timer.pause' ? this.timers.pause(command.id) : this.timers.reset(command.id);

@@ -16,12 +16,13 @@ import { Activation } from './views/Activation';
 import { Help } from './views/Help';
 import { TopBar } from './views/TopBar';
 import { Update } from './views/Update';
+import { Blocked } from './views/Blocked';
 import { Tour } from './views/Tour';
 import { TelemetryPrompt } from './views/Telemetry';
 
 function runShortcut(action: string) {
   const s = useStore.getState();
-  if (s.view !== 'services' || !s.serviceId) return;
+  if (s.activation?.blocked || s.view !== 'services' || !s.serviceId) return;
   const idx = s.slides.findIndex((x) => x.id === s.live?.preview?.slideId);
   switch (action as ShortcutAction) {
     case 'next': return s.send({ type: s.mode === 'volunteer' && upNext(s.slides, s.live).chosen ? 'live.take' : 'live.next' });
@@ -45,7 +46,7 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target) || document.querySelector('[role="dialog"]')) return;
+      if (useStore.getState().activation?.blocked || isTypingTarget(e.target) || document.querySelector('[role="dialog"]')) return;
       // Esc com um extra (versículo avulso) no ar: volta ao culto.
       if (e.key === 'Escape' && !e.metaKey && !e.ctrlKey && !e.altKey && useStore.getState().live?.overlay) { e.preventDefault(); useStore.getState().send({ type: 'overlay.clear' }); return; }
       const a = actionForKey(e, useStore.getState().bindings);
@@ -78,6 +79,8 @@ export function App() {
   }, []);
 
   const bible = useBible();
+  const blocked = useStore((s) => s.activation?.blocked);
+  if (blocked) return <Blocked />;
   return (
     <div className="flex h-full">
       <Sidebar />
